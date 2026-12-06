@@ -1,0 +1,24 @@
+import {css,sendStyle} from './style.mjs';
+import {setTimeout as wait} from 'node:timers/promises';
+const port=Number(process.argv[2]);
+if(!Number.isInteger(port)||port<1||port>65535)throw Error('端口无效');
+const base='127.0.0.1:'+port, source=css();
+const until=Date.now()+45000;
+let result=false;
+while(Date.now()<until&&!result){
+ const res=await fetch('http://'+base+'/json/list',{redirect:'error',signal:AbortSignal.timeout(4000)});
+ if(!res.ok)throw Error('本机接口未就绪');
+ for(const t of await res.json()){
+  if(t.type!=='page'||!/^app:\/\/(?:-|codex)\//.test(t.url)||!/^[-\w]+$/.test(t.id))continue;
+  const url=new URL(t.webSocketDebuggerUrl);
+  if(url.protocol!=='ws:'||!['localhost','127.0.0.1'].includes(url.hostname)||Number(url.port)!==port||url.pathname!=='/devtools/page/'+t.id||url.search||url.hash||url.username||url.password)continue;
+  const status=await sendStyle('ws://'+base+url.pathname,source,true);
+  if(status===false)throw Error("窗口地址已改变，已跳过");
+  if(status?.ready&&status.rules){
+    result=true;console.log("匹配到的导航图标数量",status.icons);
+    console.log(status.composer?'已找到输入框，装饰区高度 '+status.band:'主窗口已载入样式。打开聊天后查看输入框上方。');
+  }
+ }
+ if(!result)await wait(900);
+}
+if(!result)throw Error('未找到兼容的主窗口。请核对客户端版本。');

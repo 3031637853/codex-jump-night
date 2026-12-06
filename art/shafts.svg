@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 510" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="mist"><stop offset="0" stop-color="#d6edff" stop-opacity="0.0000"/>
+<stop offset="0.18" stop-color="#d6edff" stop-opacity="0.0085"/>
+<stop offset="0.32" stop-color="#d6edff" stop-opacity="0.0244"/>
+<stop offset="0.39" stop-color="#d6edff" stop-opacity="0.0519"/>
+<stop offset="0.435" stop-color="#d6edff" stop-opacity="0.1007"/>
+<stop offset="0.51" stop-color="#d6edff" stop-opacity="0.1060"/>
+<stop offset="0.59" stop-color="#d6edff" stop-opacity="0.0837"/>
+<stop offset="0.64" stop-color="#d6edff" stop-opacity="0.0339"/>
+<stop offset="0.8" stop-color="#d6edff" stop-opacity="0.0106"/>
+<stop offset="1" stop-color="#d6edff" stop-opacity="0.0000"/>
+</linearGradient>
+  <linearGradient id="depth" x2="0" y2="1"><stop stop-color="white"/><stop offset=".39" stop-color="white" stop-opacity=".54"/><stop offset=".76" stop-color="white" stop-opacity=".12"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+  <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="510"><rect width="460" height="333" fill="url(#depth)"/></mask>
+ </defs>
+ <g mask="url(#fade)"><rect transform="matrix(1 0 -.72 1 422 0)" x="-38" width="76" height="333" fill="url(#mist)"/></g>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "albums": "cycle",
+  "stickers": "cycle",
+  "events": {
+    "start": "05-start.png",
+    "wait": "06-wait.png",
+    "done": "01-done.png",
+    "retry": "07-retry.png",
+    "thanks": "03-thanks.png",
+    "empty": "04-empty.png"
+  }
+}

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 510" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="mist"><stop offset="0" stop-color="#d6edff" stop-opacity="0.0000"/>
+<stop offset="0.18" stop-color="#d6edff" stop-opacity="0.0124"/>
+<stop offset="0.32" stop-color="#d6edff" stop-opacity="0.0357"/>
+<stop offset="0.39" stop-color="#d6edff" stop-opacity="0.0760"/>
+<stop offset="0.435" stop-color="#d6edff" stop-opacity="0.1472"/>
+<stop offset="0.51" stop-color="#d6edff" stop-opacity="0.1550"/>
+<stop offset="0.59" stop-color="#d6edff" stop-opacity="0.1225"/>
+<stop offset="0.64" stop-color="#d6edff" stop-opacity="0.0496"/>
+<stop offset="0.8" stop-color="#d6edff" stop-opacity="0.0155"/>
+<stop offset="1" stop-color="#d6edff" stop-opacity="0.0000"/>
+</linearGradient>
+  <linearGradient id="depth" x2="0" y2="1"><stop stop-color="white"/><stop offset=".39" stop-color="white" stop-opacity=".54"/><stop offset=".76" stop-color="white" stop-opacity=".12"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+  <mask id="fade" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="510"><rect width="460" height="460" fill="url(#depth)"/></mask>
+ <pattern id="litDots" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(22)"><circle cx="4" cy="4" r="1.15" fill="#e4fbff"/></pattern>
+ <mask id="lit"><rect transform="matrix(1 0 -.72 1 350 0)" x="-103" width="206" height="460" fill="url(#mist)"/></mask></defs>
+ <g mask="url(#fade)"><rect transform="matrix(1 0 -.72 1 350 0)" x="-103" width="206" height="460" fill="url(#mist)"/></g>
+<g mask="url(#fade)"><rect width="460" height="510" fill="url(#litDots)" mask="url(#lit)"/></g></svg>

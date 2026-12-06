@@ -1,0 +1,179 @@
+<!doctype html><html class="dark" data-theme="dark" lang="zh-CN"><meta charset="utf-8"><title>Jump Night · 离线预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color:#f1f2f5;background:#191e27}button,textarea,select{font:inherit;color:inherit;background:none;border:0}button{cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:3px 6px;border-radius:8px}button:hover{background:#ffffff12}svg{width:18px;height:18px;flex:none;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}body>[data-app-shell-frame]{height:100vh;display:grid;grid-template-columns:52px 347px minmax(0,1fr);grid-template-rows:36px minmax(0,1fr)}.bar{grid-column:1/-1;display:flex;align-items:center;gap:23px;padding:0 13px;color:#c7c5cf}.spacer{flex:1}nav{display:flex;flex-direction:column;align-items:center;padding:13px 0 8px;gap:8px;border-right:1px solid #ffffff14}nav button{width:36px;height:36px;justify-content:center}nav svg{width:21px;height:21px}nav hr{width:23px;border:0;border-top:1px solid #ffffff22;margin:0}.avatar{border-radius:50%;background:#227ab4;font-size:10px;padding:5px}
+aside{min-height:0}aside>div{height:100%;overflow:auto;padding:11px 16px 12px 8px;scrollbar-width:thin;scrollbar-color:#ffffff26 transparent}.switch{display:flex;align-items:center;height:40px}.switch button:first-child{font-size:18px;font-weight:650}.switch button:first-child svg{width:13px}.row{display:flex;align-items:center;height:32px;padding:0 8px;gap:8px}.row small{margin-left:auto;background:#ffffff24;border-radius:18px;padding:2px 6px}.label{margin:15px 8px 8px;color:#c0b9c8}.project{margin-top:9px}.chat{padding:5px 10px 5px 32px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.active{background:#ffffff15;font-weight:600}.active span{float:right}
+main{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border:1px solid #ffffff10;border-radius:12px 0 0 12px;overflow:hidden}
+header{height:59px;flex:none;display:flex;align-items:center;padding:0 19px;gap:12px;font-weight:600}header svg{width:16px;height:16px}header button{padding:3px}
+article,footer{width:min(736px,calc(100% - 68px));margin:0 auto}article{flex:1;overflow:auto;scrollbar-width:none;line-height:1.8}article p{margin:13px 0}article h3{font-size:16px;margin:10px 0 4px}ul{padding-left:28px;margin:0}a{color:#99ccff}.mine{width:70%;margin:40px 0 40px auto;border-radius:22px;background:#ffffff13;padding:11px 16px}.muted{color:#b6bdca}footer{padding-bottom:15px}section{height:98px;border-radius:21px;padding:11px 12px;display:flex;flex-direction:column}textarea{resize:none;width:100%;flex:1;line-height:1.55}section>div{display:flex;align-items:center;gap:9px;font-size:12px}.send{border-radius:50%;background:#fff;color:#222;width:28px;height:28px;justify-content:center;font-size:19px}.access{color:#ffb57e}.tick{position:absolute;left:17px;top:48%;width:6px;height:86px;background:repeating-linear-gradient(#ffffff40 0 1px,transparent 1px 10px)}
+@media(max-width:1000px){body>[data-app-shell-frame]{grid-template-columns:48px 240px minmax(0,1fr)}}
+@media(max-width:760px){body>[data-app-shell-frame]{grid-template-columns:minmax(0,1fr)}aside,nav,.tick,.bar span:not(.spacer){display:none}article,footer{width:calc(100% - 40px)}.mine{width:88%}section>div{gap:4px}.access{display:none}}
+.model{min-width:0;max-width:60%}.model button{height:28px;gap:7px;white-space:nowrap}.model button span:first-child{overflow:hidden;text-overflow:ellipsis}
+#picker{position:fixed;inset:auto;margin:0;width:min(256px,calc(100vw - 24px));border:0;padding:8px;z-index:20;font-size:13px;overflow:auto}
+#picker [hidden]{display:none!important}
+#powerTop{display:grid;grid-template-columns:30px 1fr 30px;align-items:start;text-align:center}
+#powerTop button{display:flex;justify-content:center}
+#powerTop [data-model-picker-view-toggle]{flex-direction:column;gap:0;padding:0}
+#powerTop strong{font-size:15px}
+#current{color:#c6d1de;font-size:12px}
+#fast[aria-pressed=true]{color:#ffcc86;background:#ffcc861c}
+[data-model-picker-power-slider]{position:relative;margin:10px 5px 1px;height:24px;border-radius:14px;background:#ffffff20}
+.Range-demo{position:absolute;inset:0 auto 0 0;border-radius:14px 0 0 14px}
+.dots{display:flex;justify-content:space-between;padding:0 12px;align-items:center;height:100%;position:relative}
+.dots i{width:4px;height:4px;background:#b8c2cf;border-radius:50%}.dots i.past{background:#594765}
+.Thumb-demo{position:absolute;top:-2px;width:28px;height:28px;transform:translateX(-50%);border-radius:50%}
+#power{position:absolute;inset:-3px 0;width:100%;height:30px;opacity:0;margin:0;cursor:pointer}
+[data-model-picker-power-slider]:has(:focus-visible){outline:2px solid #99eedd;outline-offset:3px}
+#models>small{display:block;padding:1px 6px 4px;color:#aab8c9}
+#choices button{width:100%;min-height:29px;display:flex;justify-content:space-between;text-align:left;padding:4px 6px;line-height:1.4}
+#choices{max-height:min(266px,55vh);overflow:auto}#choices small{display:block;color:#b4bfcb;font-size:11px}
+#meter{position:relative;width:28px;height:28px;display:grid;place-items:center;cursor:help}
+#meter svg{width:24px;height:24px;stroke-width:2;overflow:visible}
+#meter [class^=symbol]{position:absolute;color:var(--color-usage-meter-symbol);font-size:13px}
+#meter [class^=low-]{color:#ff888b}
+#meterTip{display:none;position:fixed;bottom:52px;left:48px;padding:8px 12px;background:#202833;border:1px solid #546371;border-radius:10px;font-size:12px;z-index:40}
+#meter:is(:hover,:focus-visible) #meterTip{display:block}
+.send{padding:0;flex:none}.send svg{width:18px;height:18px}.mic{width:16px;height:16px}.status{width:13px;height:13px;border:1.5px solid #afbac9;border-top-color:transparent;border-radius:50%;flex:none}
+@media(max-width:480px){.model{max-width:57%}.model button{gap:4px;padding-inline:6px!important}.status{display:none}}</style>
+<body><div data-app-shell-frame>
+<div class="bar" data-app-shell-main-titlebar>◫　 ‹　 › <span>文件　　编辑　　视图　　帮助</span><span class="spacer"></span> −　　 □　　 ×</div>
+<nav data-app-navigation-rail></nav>
+<aside class="app-shell-left-panel"><div data-sidebar-navigation-root>
+<div class="switch"><button id="switch" aria-haspopup="menu" aria-expanded="false">Codex <svg viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></svg></button><span class="spacer"></span><button aria-label="筛选"></button><button aria-label="搜索"></button></div>
+<button class="row" id="new"><span>新聊天</span></button><div class="row"><span>♧　31</span><small>23</small></div><div class="label">项目</div><div id="projects"></div></div></aside>
+<main data-app-shell-main-surface="default">
+<header><svg viewBox="0 0 20 20"><path d="M2 5q0-1 1-1h6l2 2h6q1 0 1 1v8q0 1-1 1H3q-1 0-1-1zM2 9h16"/></svg>批量改文件名<span class="spacer"></span><button>•••</button><button aria-label="分享"><svg viewBox="0 0 20 20"><path d="M10 12V2m-4 4 4-4 4 4M3 10v6h14v-6"/></svg></button><button aria-label="选项"><svg viewBox="0 0 20 20"><path d="M8 5h9M8 10h9M8 15h9M2 5h1M2 10h1M2 15h1"/></svg></button><button aria-label="侧面板"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="2"/><path d="M13 3v14"/></svg></button></header>
+<div class="tick"></div><article class="markdown"><div class="mine" data-user-message-bubble>帮我写个脚本，按拍摄日期给照片改名。先让我看看改完是什么样，别直接动文件。</div>
+<p>可以先生成一份对照表。比如同一天拍了两张照片，预览里会这样排。</p>
+<table data-markdown-table style="width:100%;text-align:left;border-spacing:0"><thead><tr><th>原文件名</th><th>新文件名</th></tr></thead><tbody><tr><td>IMG_0831.jpg</td><td>2026-08-31_001.jpg</td></tr><tr><td>IMG_0832.jpg</td><td>2026-08-31_002.jpg</td></tr></tbody></table>
+<div class="mine" data-user-message-bubble>那没有拍摄日期的呢？还有，万一重名了别给我覆盖了。</div>
+<p>这两种都跳过，在对照表里写清原因。你确认后，脚本只改没有冲突的文件。</p>
+<div id="working" hidden style="margin-top:12px"><span class="cadencedShimmer-demo" style="display:inline-block;position:relative;color:#92969c;font-weight:500">正在思考<span aria-hidden="true" class="cadencedShimmerSweep-demo" style="position:absolute;inset:0;pointer-events:none;mask-image:linear-gradient(transparent,transparent)"><span class="cadencedShimmerHighlight-demo" style="display:block">正在思考</span></span></span></div></article>
+<footer><div class="ComposerLayoutRoot-XCKS7O ComposerSurface-kBJVbE" style="border-radius:22px"><section><textarea placeholder="有问题，尽管问"></textarea><div>＋　<button class="access" data-composer-navigation-target="permissions" aria-expanded="false"><span data-composer-dropdown-foreground="warning">完全访问</span></button><span class="spacer"></span><span class="status"></span><div class="model" data-composer-model-picker><button id="model" aria-haspopup="menu" aria-controls="picker" aria-expanded="false"><span class="ModelPickerTriggerContent-demo">GPT-6.2 Astra</span><span class="ModelPickerTriggerEffortLabel-demo">高</span><svg viewBox="0 0 20 20" style="width:12px"><path d="m5 8 5 5 5-5"/></svg></button></div>
+<button id="dictate" aria-label="听写" title="模拟听写" style="padding:3px"><svg class="mic" viewBox="0 0 20 20"><rect x="7" y="2" width="6" height="10" rx="3"/><path d="M4 10a6 6 0 0 0 12 0M10 16v2"/></svg></button>
+<button class="send" aria-label="发送" aria-busy="false" title="模拟发送"><svg viewBox="0 0 20 20"><path d="M10 17V3m-6 6 6-6 6 6"/></svg></button></div></section></div></footer></main></div>
+<div id="picker" role="group" data-model-picker-view="simple" popover>
+<div id="effort"><div id="powerTop"><button id="fast" aria-label="快速模式" aria-pressed="false"><svg viewBox="0 0 20 20" style="width:15px;opacity:.8"><path d="M11 2 3 11h6l-1 7 9-10h-7z"/></svg></button>
+<button data-model-picker-view-toggle aria-label="选择模型"><span class="ViewToggleContent-demo" style="display:grid;padding:3px 12px"><strong>高</strong><span id="current">GPT-6.2 Astra ›</span></span></button>
+<button id="reset" aria-label="重置思考强度"><svg viewBox="0 0 20 20" style="width:15px;opacity:.8"><path d="M3 4v4h4M3 8a7 7 0 1 1 0 5"/></svg></button></div>
+<div data-model-picker-power-slider><div class="Range-demo"></div><div class="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="Thumb-demo"></div><input id="power" type="range" min="0" max="5" step="1" value="2" aria-label="思考强度"></div></div>
+<div id="models" hidden><small>选择模型</small><div role="menu" id="choices" class="ModelList-demo"></div></div></div>
+<script>
+const trigger=document.querySelector('#model'),picker=document.querySelector('#picker'),send=document.querySelector('.send');
+const $=s=>document.querySelector(s),levels=['轻量','中','高','超高','极高','最大'],slider=$('#power');
+function positionMenu(){const b=trigger.getBoundingClientRect();picker.style.right=Math.max(12,innerWidth-b.right)+'px';picker.style.bottom=(innerHeight-b.top+10)+'px';picker.style.maxHeight=Math.max(100,b.top-20)+'px'}
+function view(list){$('#effort').hidden=list;$('#models').hidden=!list;picker.dataset.modelPickerView=list?'models':'simple';positionMenu()}
+function update(){const n=Number(slider.value),label=levels[n],x='calc(14px + (100% - 28px) * '+n+' / 5)';
+ $('.Range-demo').style.width=x;$('.Thumb-demo').style.left=x;$('#powerTop strong').textContent=trigger.children[1].textContent=label;slider.setAttribute('aria-valuetext',label);
+ document.querySelectorAll('.dots i').forEach((el,i)=>el.classList.toggle('past',i<n))}
+slider.oninput=update;update();
+$('#fast').onclick=e=>e.currentTarget.setAttribute('aria-pressed',String(e.currentTarget.getAttribute('aria-pressed')!=='true'));
+$('#reset').onclick=()=>{slider.value=2;update()};
+trigger.onclick=()=>{view(false);picker.togglePopover()};
+window.addEventListener('resize',positionMenu);
+picker.ontoggle=()=>trigger.setAttribute('aria-expanded',String(picker.matches(':popover-open')));
+$('[data-model-picker-view-toggle]').onclick=()=>{view(true);$('#choices [aria-checked=true]').focus({preventScroll:true})};
+picker.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#models').hidden){e.preventDefault();e.stopPropagation();view(false);$('[data-model-picker-view-toggle]').focus()}});
+const names=['默认','GPT-6.2 Sol','GPT-6.2 Astra','GPT-6.1 Terra','GPT-6.1 Sol','GPT-6 Astra','GPT-6 Sol','GPT-6 Luna','GPT-5.6 Luna'];
+function choose(name){for(const item of $('#choices').children){const active=item.dataset.name===name;item.setAttribute('aria-checked',String(active));item.lastElementChild.textContent=active?'✓':'';if(active)item.dataset.modelSelected='true';else delete item.dataset.modelSelected}
+ trigger.children[0].textContent=name;$('#current').textContent=name+' ›'}
+for(const name of names){const el=document.createElement('button');el.dataset.name=name;el.setAttribute('role','menuitemradio');el.innerHTML='<span>'+name+(name==='默认'?'<small>推荐模型集</small>':'')+'</span><span></span>';el.onclick=()=>{choose(name);view(false);$('[data-model-picker-view-toggle]').focus()};$('#choices').append(el)}
+choose('GPT-6.2 Astra');
+const mic=$('#dictate'),idleMic=mic.innerHTML;
+mic.onclick=()=>{const on=mic.getAttribute('aria-label')==='听写';mic.setAttribute('aria-label',on?'停止听写':'听写');mic.title=on?'模拟停止听写':'模拟听写';mic.innerHTML=on?'<svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="2" fill="currentColor"/></svg>':idleMic};
+let pulseTimer,restTimer;
+function previewThinking(busy){
+ const label=document.querySelector('.cadencedShimmer-demo');
+ const rest=()=>label.classList.remove('cadencedShimmerActive-demo');
+ clearInterval(pulseTimer);clearTimeout(restTimer);rest();
+ if(!busy)return;
+ function pulse(){label.classList.add('cadencedShimmerActive-demo');restTimer=setTimeout(rest,1000)}
+ pulse();pulseTimer=setInterval(pulse,3000)
+}
+send.onclick=()=>{const busy=send.getAttribute('aria-label')==='发送';send.setAttribute('aria-label',busy?'停止':'发送');previewThinking(busy);document.querySelector('#working').hidden=!busy;send.title=busy?'模拟停止':'模拟发送';send.querySelector('svg').innerHTML=busy?'<rect x="4" y="4" width="12" height="12"/>':'<path d="M10 17V3m-6 6 6-6 6 6"/>'};
+const glyph='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/></svg>';
+const rail=document.querySelector('nav');
+for(const [id,title] of [['home','主页'],['space','空间'],['automations','自动化'],['activity','活动'],['more','更多'],['pull-requests','代码审查'],['plugins','插件'],['projects','项目'],['history','历史记录'],['sites','站点'],['gpts','GPT'],['maps','地图'],['images','图像']]){
+ if(id==='pull-requests')rail.insertAdjacentHTML('beforeend','<hr>');
+ rail.insertAdjacentHTML('beforeend','<button data-sidebar-destination="builtin:'+id+'" aria-label="'+title+'" '+(id==='home'?'aria-current="page"':'')+'>'+glyph+'</button>');
+}
+rail.insertAdjacentHTML('beforeend','<span class="spacer"></span><span id="meter" tabindex="0" aria-label="剩余额度示例"><svg viewBox="2.5 2.5 27 27"><g class="segment-demo plan-demo"><path d="M6.42 7.97A12.5 12.5 0 0 1 25.58 7.97" stroke="var(--color-usage-meter-track)"/><path d="M6.42 7.97A12.5 12.5 0 0 1 25.58 7.97" pathLength="100" stroke-dasharray="100" stroke-dashoffset="23"/></g><g class="segment-demo plan-demo"><path d="M3.69 13.83A12.5 12.5 0 1 0 28.31 13.83" stroke="var(--color-usage-meter-track)"/><path d="M3.69 13.83A12.5 12.5 0 1 0 28.31 13.83" pathLength="100" stroke-dasharray="100" stroke-dashoffset="38"/></g></svg><span class="symbol-demo">◆</span><span id="meterTip">示例额度<hr>5 小时　剩余 77%<br>本周　　剩余 62%</span></span><span class="avatar">MJ</span>');
+document.querySelectorAll('.switch button:not(#switch),#new').forEach(e=>e.insertAdjacentHTML('afterbegin',glyph));
+document.querySelector('#switch').onclick=e=>e.currentTarget.setAttribute('aria-expanded',e.currentTarget.getAttribute('aria-expanded')!=='true');
+for(const [name,...rows] of [['小工具','批量改文件名','清理重复照片','导出文件列表'],['课程作业','整理实验报告'],['个人网站','调整手机端布局','压缩图片'],['Blender 建模','检查模型拓扑','整理角色素材','调整动画'],['相册','按日期分组'],['笔记','整理本周待办']]){
+ document.querySelector('#projects').insertAdjacentHTML('beforeend','<div class="row project" data-sidebar-project-expandable aria-expanded="true"><span data-sidebar-project-kind="local" data-sidebar-project-drop-zone="project-icon">'+glyph+'</span>'+name+'</div>'+rows.map(t=>'<div class="chat '+(t==='批量改文件名'?'active':'')+'">'+(t==='批量改文件名'?'<span>◌</span>':'')+t+'</div>').join(''));
+}
+</script><script>
+for(const row of document.querySelectorAll('.project')){
+ row.style.cursor='pointer';
+ row.onclick=()=>{const open=row.getAttribute('aria-expanded')!=='true';row.setAttribute('aria-expanded',String(open));for(let e=row.nextElementSibling;e&&e.matches('.chat');e=e.nextElementSibling)e.style.display=open?'':'none'};
+}
+</script><script>
+if(location.hash==='#home'){
+ document.querySelector('article').hidden=true;
+ document.querySelector('.tick').hidden=true;
+ document.querySelector('header').style.visibility='hidden';
+ const f=document.querySelector('footer');
+ f.style.marginBlock='auto';
+ f.style.textAlign='left';
+ const host=f.firstElementChild;
+ const root=document.createElement('div');
+ root.dataset.codexComposerRoot='';
+ root.dataset.composerPlacement='home';
+ host.before(root);
+ root.insertAdjacentHTML('beforebegin','<div class="flex flex-col items-center gap-6" style="display:flex;flex-direction:column;align-items:center;margin-bottom:24px"><div aria-hidden="true" class="size-14">◯</div><div class="heading-xl" data-feature="game-source" style="font-size:25px;text-align:center">我们应该在<button style="padding:0;border-bottom:1px dotted">小工具</button>中做些什么？</div></div>');
+ root.innerHTML='<div data-composer-rail data-composer-rail-placement="above"><div data-composer-utility-rail data-composer-rail-item="present" style="display:flex;align-items:center;height:40px;padding:0 8px;overflow:auto;white-space:nowrap"><button type="button">▣　此计算机</button><button type="button">▱　小工具</button></div></div>';
+ root.append(host);
+ host.classList.remove('ComposerSurface-kBJVbE');
+ host.dataset.composerLayout='';
+ host.style.borderRadius='0';
+ host.firstElementChild.classList.add('ComposerSurface-demo');
+}
+if(location.hash==='#queue'){
+ const rail=document.createElement('div');
+ rail.dataset.composerRail='';rail.dataset.composerRailPlacement='above';
+ rail.innerHTML='<div data-composer-rail-item="present" class="bg-surface-elevated-secondary"><div class="flex max-h-[30dvh] flex-col gap-px overflow-y-auto" style="max-height:30vh;overflow:auto"><div class="vertical-scroll-fade-mask" style="overflow:auto;max-height:30vh"></div></div></div>';
+ const list=rail.querySelector('.vertical-scroll-fade-mask');
+ for(const text of ['重名的文件单独列出来。','再加个撤销改名的功能。']){
+   const row=document.createElement('div');
+   row.innerHTML='<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;min-width:0"><span aria-hidden="true">⠿</span><span style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></span><button data-markdown-copy="exclude" aria-label="立即发送">↗</button><button aria-label="编辑消息">✎</button><button aria-label="移除消息">×</button></div>';
+   const label=row.querySelector('span+span');label.textContent=text;label.title=text;
+   const [send,edit,remove]=row.querySelectorAll('button');
+   remove.onclick=()=>{row.remove();if(!list.children.length)rail.remove()};
+   send.onclick=()=>{const message=document.createElement('div');message.className='mine';message.textContent=label.textContent;document.querySelector('article').append(message);remove.click()};
+   edit.onclick=()=>{label.contentEditable='true';label.style.whiteSpace='normal';label.focus()};
+   label.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();label.blur()}};
+   label.onblur=()=>{label.contentEditable='false';label.style.whiteSpace='nowrap';label.title=label.textContent};
+   list.append(row);
+ }
+ document.querySelector('footer').prepend(rail);
+}
+if(['#goal','#queue'].includes(location.hash)){
+ const f=document.querySelector('footer'),editor=f.querySelector('[class*="ComposerLayoutRoot-"]');
+ f.dataset.codexComposerRoot='';f.dataset.composerPlacement='thread';
+ const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;position:relative';
+ editor.before(wrap);wrap.append(editor);
+ if(location.hash==='#goal'){
+
+   f.insertAdjacentHTML('afterbegin','<div data-composer-rail data-composer-rail-placement="above" style="position:relative"><div data-composer-rail-item="present" style="display:flex;align-items:center;gap:12px;padding:0 14px;height:37px"><button aria-expanded="false" style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">◎　进行中的目标　<span class="muted">按拍摄日期整理照片</span></button><span class="muted">2m</span><button aria-label="展开目标">⤢</button></div></div>');
+   const row=f.firstElementChild,buttons=row.querySelectorAll('button');
+   for(const b of buttons)b.onclick=()=>{
+     const open=buttons[0].getAttribute('aria-expanded')!=='true';
+     buttons[0].setAttribute('aria-expanded',String(open));
+     if(open)row.insertAdjacentHTML('beforeend','<div style="padding:8px 16px 14px">先列出原文件名和新文件名。重名的单独标出来，等我确认再改。</div>');
+     else row.lastElementChild.remove();
+   };
+ }
+}
+const modes=[['','聊天'],['#home','新聊天'],['#goal','目标'],['#queue','队列']];
+const menu=document.createElement('div');
+menu.style.cssText='position:fixed;z-index:40;top:6px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;font-size:12px;padding:3px 10px;border-radius:12px;background:#222e3c;white-space:nowrap';
+menu.textContent='离线预览';
+for(const [hash,label] of modes){
+ const a=document.createElement('a');a.href=location.href.split("#")[0]+hash;a.textContent=label;
+ a.style.cssText='color:'+(location.hash===hash?'#a1edd5':'#d5dae2')+';text-decoration:'+(location.hash===hash?'underline':'none');
+ menu.append(a);
+}
+document.body.append(menu);
+window.addEventListener('hashchange',()=>location.reload());
+document.querySelector('#new').onclick=()=>location.hash='home';
+</script></body></html>

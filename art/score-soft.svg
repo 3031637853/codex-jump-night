@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" opacity=".14" viewBox="0 0 260 105">
+ <defs>
+  <linearGradient id="r"><stop stop-color="#ffccaa"/><stop offset=".36" stop-color="#99ccff"/><stop offset=".66" stop-color="#ffaacc"/><stop offset="1" stop-color="#99eedd"/></linearGradient>
+  <path id="staff" d="M-10 33C70 105 153 -20 270 53" fill="none" stroke="url(#r)" stroke-width="1"/>
+  <path id="star" d="M0-9Q1-1 7 0Q1 1 0 9Q-1 1-7 0Q-1-1 0-9" fill="#ffe4a1"/>
+  <path id="petal" d="M0-1C-5-5-14-12-8-19Q-4-22 0-18Q5-22 9-18C13-12 4-5 0-1"/>
+  <g id="flower"><use xlink:href="#petal"/><use xlink:href="#petal" transform="rotate(90)"/><use xlink:href="#petal" transform="rotate(180)"/><use xlink:href="#petal" transform="rotate(270)"/><circle r="1.8" fill="#fff4c3"/></g>
+  <g id="note"><ellipse rx="5.5" ry="3.9" transform="rotate(-22)"/><path d="M4 0V-20Q15-16 11-9Q11-14 6-15V0Z"/></g>
+ </defs>
+ <g opacity=".38"><use xlink:href="#staff"/><use xlink:href="#staff" y="6"/><use xlink:href="#staff" y="12"/><use xlink:href="#staff" y="18"/><use xlink:href="#staff" y="24"/></g>
+ <use xlink:href="#flower" transform="translate(28 55) rotate(-21) scale(.64)" fill="#ffccaa"/>
+ <use xlink:href="#flower" transform="translate(94 58) rotate(18) scale(.55)" fill="#99ccff"/>
+ <use xlink:href="#flower" transform="translate(158 32) rotate(-14) scale(.72)" fill="#ffaacc"/>
+ <use xlink:href="#flower" transform="translate(227 51) rotate(23) scale(.65)" fill="#99eedd"/>
+ <use xlink:href="#note" transform="translate(61 69) rotate(10)" fill="#f8dcaa"/>
+ <use xlink:href="#note" transform="translate(192 42) rotate(9) scale(.83)" fill="#d2dfff"/>
+ <use xlink:href="#star" transform="translate(65 25) scale(.76)"/><use xlink:href="#star" transform="translate(122 74)"/><use xlink:href="#star" transform="translate(213 14) scale(.64)"/><use xlink:href="#star" transform="translate(16 83) scale(.5)"/>
+ <g fill="#ffdba0"><circle cx="77" cy="32" r="1.6"/><circle cx="133" cy="81" r="1.4"/><circle cx="203" cy="19" r="1.2"/><circle cx="246" cy="79" r="1.8"/></g>
+</svg>

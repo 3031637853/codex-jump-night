@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN" class="dark"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jump Night · 输入区按钮</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#191e27;color:#e0e6ed;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:720px;margin:auto;padding:24px 28px 28px}h1{font-size:20px;margin:0 0 4px;color:#b7efdc}p{font-size:13px;color:#b7c1d1;margin:0 0 18px}
+.ComposerLayoutRoot-samples::before{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+figure{margin:0;padding:18px 3px 12px;text-align:center;background:#222c35;border-radius:14px}
+button{cursor:pointer;display:inline-grid;place-items:center;border:none;width:48px;height:48px;background:none;color:#fff;vertical-align:middle;padding:0}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+figcaption{margin-top:9px;font-size:14px} @media(max-width:450px){.grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+<main data-app-shell-main-surface><h1>Jump Night　·　输入区按钮</h1><p>点击试试四色花瓣，也可以用 Tab 选中后按回车。这里不会发送消息或开启麦克风。</p>
+<div class="ComposerLayoutRoot-samples grid"></div></main>
+<script>
+const states=[
+ ['发送','<path d="M10 16V4m-5 5 5-5 5 5"/>'],
+ ['停止','<rect x="5" y="5" width="10" height="10"/>'],
+ ['暂停','<path d="M7 5v10m6-10v10" stroke-width="3"/>'],
+ ['继续','<path d="M6 4.5 15 10l-9 5.5Z" fill="currentColor"/>'],
+ ['听写','<rect x="7" y="2" width="6" height="10" rx="3"/><path d="M4 10a6 6 0 0 0 12 0M10 16v2"/>'],
+ ['停止听写','<rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor"/>'],
+ ['语音模式','<path d="M2 9v2m4-6v10m4-13v16m4-12v8m4-6v4" stroke-width="2.2"/>'],
+ ['排队','<path d="M3 5h10M3 10h7M3 15h5m4-2h6m-3-3v6"/>']
+];
+for(const [label,path] of states)document.querySelector('.grid').insertAdjacentHTML('beforeend','<figure><button aria-label="'+label+'" '+(label==='语音模式'?'data-composer-voice-start="true"':'')+'><svg viewBox="0 0 20 20">'+path+'</svg></button><figcaption>'+label+'</figcaption></figure>');
+</script></html>

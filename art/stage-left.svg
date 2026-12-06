@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 410" fill="none">
+ <defs>
+  <linearGradient id="silk" x2="1" y2=".7"><stop stop-color="#ffcda5"/><stop offset=".53" stop-color="#ffacce"/><stop offset="1" stop-color="#a4ccff"/></linearGradient>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-20)"><circle cx="5" cy="5" r="1.25" fill="#ffd2bc"/></pattern>
+  <path id="leaf" d="M-5-5C-39-5-79-11-78-41Q-77-61-58-60Q-58-81-36-80C-9-79-6-38-5-5Z"/>
+  <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+  <linearGradient id="veil"><stop stop-color="white" stop-opacity="0"/><stop offset=".17" stop-color="white"/><stop offset=".74" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></linearGradient>
+  <mask id="fade"><rect width="320" height="410" fill="url(#veil)"/></mask>
+ </defs>
+ <g mask="url(#fade)">
+  <path d="M0 76 235 333 0 203Z" fill="url(#dots)" opacity=".24"/>
+  <g stroke="url(#silk)">
+   <path d="M-26 29Q65 271 339 340" opacity=".32"/>
+   <path d="M-37 27Q61 285 341 350" stroke-width="4" opacity=".13"/>
+   <g transform="translate(122 192) rotate(18)" stroke-width="1.8" opacity=".32" fill="#ffacc9" fill-opacity=".15">
+    <use href="#leaf"/><use href="#leaf" transform="rotate(90)"/><use href="#leaf" transform="rotate(180)"/><use href="#leaf" transform="rotate(270)"/>
+   </g>
+  </g>
+  <g opacity=".72">
+   <use href="#star" transform="translate(207 114)" fill="#ffccaa"/>
+   <use href="#star" transform="translate(226 129) scale(.45)" fill="#ffaacc"/>
+   <use href="#star" transform="translate(85 294) scale(.7)" fill="#99eedd"/>
+   <use href="#star" transform="translate(252 319) scale(.8)" fill="#99ccff"/>
+   <path d="m183 273 9-5-3 11z" fill="#ffccaa"/><circle cx="167" cy="87" r="2" fill="#ffc0da"/>
+  </g>
+ </g>
+</svg>

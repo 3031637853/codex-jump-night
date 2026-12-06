@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="34" viewBox="0 0 40 34">
+ <defs><path id="curl" d="M13 5C6 8 2 14 2 20c0 4 2.4 6.6 5.9 6.6a5.2 5.2 0 0 0 5.2-5.3c0-3.3-2.5-5.2-5.5-5.1C8.2 12.7 10.6 9.5 14.4 7Z"/></defs>
+ <g xmlns:xlink="http://www.w3.org/1999/xlink"><use xlink:href="#curl" fill="#8fdac0"/><use xlink:href="#curl" x="14" fill="#75b9ae"/></g>
+ <path fill="#f5d597" d="M33 1Q34 7 38 8Q34 9 33 15Q32 9 28 8Q32 7 33 1"/>
+</svg>
