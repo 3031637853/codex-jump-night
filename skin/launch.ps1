@@ -17,7 +17,6 @@ try {
  } else {
    Write-Host 'Jump Night 将启动官方 Codex。本机调试端口会保持到 Codex 完全退出。'
    Write-Host '同机程序可能通过该端口读取或操作页面。请仅在可信电脑上使用。'
-   if((Read-Host '输入 YES 继续，其他输入取消') -cne 'YES'){exit 0}
    $listener=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
    $listener.Start();$port=$listener.LocalEndpoint.Port;$listener.Stop()
    Add-Type -TypeDefinition @"
@@ -52,7 +51,6 @@ public static class JumpActivation {
  $observer=Start-Process -FilePath $node -ArgumentList @(('"{0}"' -f $watch),$port) -WindowStyle Hidden -PassThru
  if($observer.WaitForExit(800) -and $observer.ExitCode -ne 0){throw 'Jump Night window observer failed.'}
  Write-Host '样式已应用。完全退出后从原快捷方式启动即可恢复。'
- Start-Sleep -Seconds 3
 } catch {
  Write-Host $_.Exception.Message -ForegroundColor Yellow
  Write-Host '若本次已启动调试模式，请完全退出 Codex 以关闭端口。'
