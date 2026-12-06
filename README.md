@@ -1,6 +1,6 @@
 # Jump Night for Codex
 
-平时挺喜欢玩《世界计划》，比较喜欢 MORE MORE JUMP！正好写代码又经常用 Codex，所以就想着干脆给自己做套 MMJ 的皮肤，想着应该也有别的烤批在用 Codex，就把代码也整理了一下发GitHub。
+平时挺喜欢玩PJSK，比较喜欢 MORE MORE JUMP！正好写代码又经常用 Codex，所以就想着干脆给自己做套 MMJ 的皮肤，想着应该也有别的烤批在用 Codex，就把代码也整理了一下发GitHub。
 
 不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1201.5006.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。Mac 和 Linux 暂时还没做。
 
@@ -40,17 +40,45 @@
 
 右边有空位的时候，表情会从输入框旁边冒出来。如果开了分栏，旁边放不下，它就会挪到 Logo 上面。
 
-| 平时聊天 | 右边打开文件时 |
-| :---: | :---: |
-| <img src="docs/sticker-wide.png" width="300" alt="实乃理在输入框右侧"> | <img src="docs/sticker-split.png" width="300" alt="遥在队徽上方"> |
+**平时聊天**
+
+![实乃理在输入框右侧](docs/sticker-wide.png)
+
+**右侧分栏打开时**
+
+![遥在队徽上方](docs/sticker-split.png)
 
 有几张还会在聊天的时候自己冒出来。比如发出去的消息进了队列，雫就会出来说「放轻松哦」。下面是默认的搭配，想换的话可以直接改[表情配置](#表情怎么配)。
 
-| 开始回复 | 消息排队 | 回复结束 | 点击重试 |
-| :---: | :---: | :---: | :---: |
-| <img src="art/stickers/05-start.png" width="132" alt="爱莉，交给我吧"> | <img src="art/stickers/06-wait.png" width="132" alt="雫，放轻松哦"> | <img src="art/stickers/01-done.png" width="132" alt="实乃理，嘿嘿"> | <img src="art/stickers/07-retry.png" width="132" alt="实乃理，再来一次"> |
-| **给回复点赞** | **搜索没有结果** | **点队徽** | **点队徽** |
-| <img src="art/stickers/03-thanks.png" width="132" alt="遥，谢谢"> | <img src="art/stickers/04-empty.png" width="132" alt="雫，哎呀"> | <img src="art/stickers/02-welcome.png" width="132" alt="遥，一起加油吧"> | <img src="art/stickers/08-pass.png" width="132" alt="雫，太好了呢"> |
+**开始回复**
+
+![爱莉，交给我吧](art/stickers/05-start.png)
+
+**消息排队**
+
+![雫，放轻松哦](art/stickers/06-wait.png)
+
+**回复结束**
+
+![实乃理，嘿嘿](art/stickers/01-done.png)
+
+**点击重试**
+
+![实乃理，再来一次](art/stickers/07-retry.png)
+
+**给回复点赞**
+
+![遥，谢谢](art/stickers/03-thanks.png)
+
+**搜索没有结果**
+
+![雫，哎呀](art/stickers/04-empty.png)
+
+另外两张默认只在点队徽时出现。
+
+![遥，一起加油吧](art/stickers/02-welcome.png)
+
+![雫，太好了呢](art/stickers/08-pass.png)
 
 ### 输入框和模型选择
 
@@ -62,9 +90,13 @@
 
 选模型和调思考强度的时候我把点击特效关了，免得挡住选项。点输入框右下角的模型名就能调思考强度，再点面板里的模型名就能换模型。等 Codex 开始思考，「正在思考」这几个字上会有一道彩色的光扫过去。
 
-| 思考强度 | 模型列表 |
-| :---: | :---: |
-| <img src="docs/effort.png" width="257" alt="思考强度滑块"> | <img src="docs/models.png" width="257" alt="模型列表和当前选项"> |
+**思考强度**
+
+![思考强度滑块](docs/effort.png)
+
+**模型列表**
+
+![模型列表和当前选项](docs/models.png)
 
 ### 项目侧栏和剩余额度
 
@@ -223,13 +255,10 @@ python skin/test-media.py
 
 这几项会检查预览交互、目标和队列的布局，以及换图配置。预览测试会更新 `docs` 里的部分截图。如果还想重新录制 README 里的动图，运行 `python skin/capture-gallery.py`。
 
-## 素材与致谢
+## 素材来源
 
-本项目为非官方同人制作，与 OpenAI、SEGA、Colorful Palette 及游戏运营方无隶属关系。角色、标志、游戏表情和插画归各自权利人所有。仓库收录素材不代表授予再分发或商用许可。
+插画、表情包和组合 Logo 都来自《世界计划》官方公开素材。
 
-- [MORE MORE JUMP！组合介绍](https://pjsekai.sega.jp/character/unite02/index.html)
-- [四周年插画 · 上倉エク](https://pjsekai.sega.jp/4th/gallery/illustration/index.html)
-- [五周年插画 · 八三](https://pjsekai.sega.jp/5th/gallery/illustration/index.html)
-- [六周年插画 · Tiv](https://pjsekai.sega.jp/6th/gallery/index.html)
+## 开源协议
 
-Windows 换肤方案参考了 [Codex Dynamic Skin](https://github.com/CCDawn/Codex-Dynamic-Skin) 和 [Backdrop for Codex](https://github.com/TogawaSakiko-desuwa/backdrop-for-codex)。
+项目代码采用 [MIT 协议](LICENSE) 开源。
