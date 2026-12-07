@@ -556,6 +556,8 @@
          color:#d1f6ea!important;border-radius:16px 16px 0 0;
          box-shadow:inset 0 -1px #bceee621,inset 0 1px #ffffff19;
        }
+       /* Match the native 12px bottom inset without moving the sticky toolbar. */
+       & > [data-code-block-source] {padding-block-start:12px!important}
        & :is([data-code-block-source],pre,pre>code){background:transparent!important;box-shadow:none}
      }
      & :is(.markdown,.prose,[data-turn-key],[data-message-author-role]) {
@@ -1392,4 +1394,112 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
      background:url(@spark.svg) left calc((1lh - 1.08em)/2)/1.08em auto no-repeat;
    }
  }
+}
+
+/* Menus share the dark glass surface. Keep the app's positioning and scrolling. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme=dark]) {
+  & :is([data-jn-context],[data-native-menu-surface]:has([role=menu]),[data-radix-menu-content],[data-radix-context-menu-content]):not(:has([data-model-picker-view])) {
+   background:linear-gradient(135deg,#30384afc,#202c39fc 55%,#203b40fc)!important;
+   border:1px solid #a2e5d445!important;border-radius:16px!important;
+   box-shadow:inset 0 1px #d7fff21a,0 8px 24px #09132252!important;color:#edf5f8;
+   & [role^=menuitem]{border-radius:9px!important}
+   & [role^=menuitem]:not(:disabled,[aria-disabled=true]):is(:hover,:focus-visible,[data-highlighted]){background-color:#90e4cd22!important}
+  }
+  & [data-jn-context] {
+   position:fixed;inset:auto;margin:0;padding:6px;width:min(246px,calc(100vw - 16px));
+   max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+   font:inherit;font-size:13px;-webkit-app-region:no-drag;
+   & button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:32px;padding:6px 12px;margin:2px 0;text-align:start;overflow-wrap:anywhere;color:inherit}
+   & button span{color:#99e6cf;font-size:16px}
+   & button:focus-visible{outline:1px solid #8ee3cc;outline-offset:-2px}
+   & button:disabled{opacity:.45}
+   & button[data-danger]{color:#ffacb6}
+   & hr{height:1px;margin:5px 9px;border:0;background:#a5cbd029}
+  }
+ }
+}
+
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme=dark]) [data-jn-context][data-jn-edit] {
+  width:min(232px,calc(100vw - 16px));
+  &[data-jn-page-menu] {
+   width:min(184px,calc(100vw - 16px));
+   & button{padding-inline-start:35px;background-image:url(@leaf.svg);background-position:10px center;background-size:15px;background-repeat:no-repeat}
+  }
+  & button span{font-size:12px;color:#a8c6cd;font-variant-numeric:tabular-nums}
+  & small{display:block;margin:5px 6px 1px;padding:9px 3px 4px 23px;border-top:1px solid #a5cbd029;
+    background:url(@leaf.svg) 3px 11px/14px 14px no-repeat;color:#b3c8d1;font-size:11px;line-height:18px}
+ }
+ [data-jn-edit-hint]{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);z-index:2147483646;
+  background:#233540;color:#e6fff6;padding:10px 16px;border:1px solid #87cab7;border-radius:14px;pointer-events:none}
+}
+
+/* Sent-message editing uses a separate form. Match its controls even when
+   attachments or mention suggestions introduce extra wrappers. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme=dark]) :is(
+   form.rounded-3xl:has([data-codex-escape-boundary]),
+   :is([data-turn-key],[data-history-message-id],[data-message-author-role]) form:has([contenteditable=true],textarea)
+ ):has(button[type=submit]):not(:has([data-composer-rail],[data-request-input-submit])) {
+   --edit-rim:inset 0 0 0 1.5px #a8ddcf80,inset 0 2px 0 #dcfff348,inset 0 -2px 0 #548b8366;
+   background:linear-gradient(120deg,#34474f,#23383f 43%,#21443f),#243b40!important;
+   border-radius:22px!important;color:#edf8f6!important;
+   box-shadow:var(--edit-rim),0 5px 16px #07172226!important;
+   transition:box-shadow .22s ease;
+   &:focus-within {box-shadow:var(--edit-rim),0 0 0 1px #94e4ca59,0 3px 15px #73dfbc14!important}
+   & [data-codex-escape-boundary].overflow-y-auto {padding:17px 20px 6px!important;scrollbar-color:#84b9ad77 transparent}
+   & :is([contenteditable=true],textarea) {background:transparent!important;color:#f2f8f7!important;caret-color:#9defd7;line-height:1.6}
+   & :is([contenteditable=true],textarea)::selection {background:#45786e;color:white}
+   & div:has(> button[type=submit]) {
+     display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;
+     padding:4px 16px 15px!important;gap:9px!important;
+     & > button {min-height:32px;padding-inline:16px!important;border:0!important;border-radius:16px!important;background:#293d46!important;color:#e1f2f0!important;box-shadow:inset 0 0 0 1px #acd9d347!important}
+     & > button[type=submit] {background:#9ce5cf!important;color:#15342f!important;font-weight:600}
+     & > button[type=submit]:not([aria-busy=true]):not(:has(svg))::before {content:"";position:static;display:inline-block;flex:none;width:16px;height:16px;margin-right:6px;background:#184d41;mask:url(@leaf.svg) center/contain no-repeat;pointer-events:none}
+     & > button:enabled:hover {filter:brightness(1.1)}
+     & > button:focus-visible {outline:2px solid #c1f6e7;outline-offset:2px}
+     & > button:disabled {opacity:.5}
+   }
+   @media(max-width:560px) {
+     & [data-codex-escape-boundary].overflow-y-auto {padding:14px 15px 4px!important}
+     & div:has(> button[type=submit]) {padding:3px 12px 12px!important;gap:7px!important}
+   }
+   @media(prefers-reduced-motion:reduce){transition:none}
+ }
+}
+
+/* EarTrumpet tray mixer (https://eartrumpet.app/), channel ordering and aligned values.
+   Maintained Nov 2026: https://github.com/file-new-project. Jump Night uses its own menu surface. */
+html [data-jn-audio]:popover-open {
+ position:fixed;inset:auto;margin:0;box-sizing:border-box;width:min(312px,calc(100vw - 16px));
+ max-height:calc(100vh - 16px);overflow:auto;overscroll-behavior:contain;
+ padding:0 15px 9px;border:1px solid #a2e5d455;border-radius:17px;
+ background:linear-gradient(122deg,transparent 58%,#c9fff609 58% 63%,transparent 63% 64%,#c9fff605 64% 66%,transparent 66%) top/100% 44px no-repeat,
+ linear-gradient(128deg,#303649fc,#202d3cfc 57%,#203b40fc);
+ color:#edf6fa;color-scheme:dark;box-shadow:inset 0 1px #d7fff21a,0 8px 24px #09132252;
+ font:13px/1.4 system-ui;-webkit-app-region:no-drag;
+ & > div:first-child {height:44px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #afdad527;margin-bottom:6px}
+ & strong {padding-left:26px;background:url(@leaf.svg) left center/20px no-repeat;font-size:14px;font-weight:600}
+ & label {display:flex;align-items:center;gap:8px;color:#cedce4;cursor:pointer;font-size:12px;min-height:32px}
+ & input {margin:0;cursor:pointer;appearance:none;box-sizing:border-box}
+ & input[type=checkbox] {width:32px;height:18px;border:1px solid #82949e;border-radius:12px;background:#364554;display:grid;align-items:center;padding:2px}
+ & input[type=checkbox]::before {content:'';width:12px;height:12px;border-radius:50%;background:#edf7ff}
+ & input[type=checkbox]:checked {background:#9ae4cc;border-color:#9ae4cc}
+ & input[type=checkbox]:checked::before {justify-self:end;background:#193d37}
+ & [data-channel] {--tint:#92e5ce;display:grid;grid-template-columns:30px max-content minmax(0,1fr) 38px;gap:9px;align-items:center;min-height:41px}
+ & [data-channel=voice] {--tint:#a9caff}
+ & button {display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;cursor:pointer;color:var(--tint);
+   background:color-mix(in srgb,var(--tint) 10%,transparent);border:1px solid color-mix(in srgb,var(--tint) 29%,transparent)}
+ & button:enabled:hover {background:color-mix(in srgb,var(--tint) 22%,transparent)}
+ & button:enabled:active {transform:scale(.94)}
+ & svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ & output {text-align:right;color:var(--tint);font-variant-numeric:tabular-nums;font-size:12px}
+ & input[type=range] {width:100%;min-width:0;height:30px;background:transparent;border:none;padding:0}
+ & input[type=range]::-webkit-slider-runnable-track {height:5px;border-radius:10px;background:linear-gradient(90deg,var(--tint) var(--level),#536471 var(--level))}
+ & input[type=range]::-webkit-slider-thumb {appearance:none;width:14px;height:14px;margin-top:-4.5px;border:2px solid var(--tint);background:#effffa;border-radius:50%;box-shadow:0 1px 4px #00142180}
+ & :is(button,input):focus-visible {outline:2px solid #a5ebda;outline-offset:2px;border-radius:12px}
+ &[data-muted=true] [data-channel] {opacity:.55}
+ & :disabled {cursor:default}
+ @media(forced-colors:active){& input {appearance:auto}}
 }

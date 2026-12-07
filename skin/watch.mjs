@@ -7,9 +7,12 @@ const base='127.0.0.1:'+port;
 const info=await (await fetch('http://'+base+'/json/version',{redirect:'error',signal:AbortSignal.timeout(4000)})).json();
 const u=new URL(info.webSocketDebuggerUrl);
 if(u.protocol!=='ws:'||u.host!==base||!/^\/devtools\/browser\/[-\w]+$/.test(u.pathname)||u.username||u.password||u.search||u.hash)throw Error('Unexpected endpoint');
+if(process.env.JN_BROWSER_PATH && u.pathname!==process.env.JN_BROWSER_PATH)throw Error("Unexpected browser session");
+if(process.env.JN_BROWSER_PATH || process.platform!=="win32")start();else {
 const lock=net.createServer(c=>c.destroy());
 lock.on('error',e=>process.exit(e.code==='EADDRINUSE'?0:1));
 lock.listen('\\\\.\\pipe\\JumpNight-'+u.pathname.split('/').pop(),start);
+}
 function start(){
  const ws=new WebSocket(u), pages=new Map(),pending=new Map();
  let serial=0;

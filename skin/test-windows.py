@@ -29,8 +29,9 @@ try:
    other.reload();other.wait_for_function(check,timeout=6000)
    assert other.evaluate('document.adoptedStyleSheets.length')==1
    assert ready.evaluate('globalThis.__jumpNightLocalSheet.alreadyLoaded')
-   other.evaluate("""()=>{document.documentElement.dataset.theme='dark';document.body.innerHTML='<div class="bg-surface-elevated-secondary shadow-lg"><div data-mention-list-scroll-area></div></div><div data-expand-search data-sticky></div><div data-library-card><div class="space-preview-stage"></div></div><div class="rounded-3xl bg-surface-elevated"><button data-request-input-dismiss></button></div>'}""")
-   assert other.evaluate("""['.shadow-lg','[data-expand-search]','.space-preview-stage','.rounded-3xl'].every((q,i)=>getComputedStyle(document.querySelector(q),i===1?'::before':null).backgroundImage.includes('gradient'))""")
+   other.evaluate("""()=>{document.documentElement.dataset.theme='dark';document.body.innerHTML='<div class="bg-surface-elevated-secondary shadow-lg"><div data-mention-list-scroll-area></div></div><main><div data-expand-search data-sticky="true"><div class="content-test mx-auto"></div></div></main><div data-library-card><div class="space-preview-stage"></div></div><div class="rounded-3xl bg-surface-elevated"><button data-request-input-dismiss></button></div>'}""")
+   other.wait_for_selector('[data-jn-has~=dismiss]',state='attached',timeout=4000)
+   assert other.evaluate("""['.shadow-lg','[data-expand-search] > .content-test','.space-preview-stage','.rounded-3xl'].every((q,i)=>getComputedStyle(document.querySelector(q),i===1?'::before':null).backgroundImage.includes('gradient'))""")
   finally:b.close()
   assert proc.wait(timeout=6)==0
   builds=proc.stdout.read().splitlines()

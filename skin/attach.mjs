@@ -6,6 +6,10 @@ const base='127.0.0.1:'+port, source=css();
 const until=Date.now()+45000;
 let result=false;
 while(Date.now()<until&&!result){
+ if(process.env.JN_BROWSER_PATH){
+  const info=await (await fetch("http://"+base+"/json/version",{redirect:"error",signal:AbortSignal.timeout(4000)})).json();
+  if(info.webSocketDebuggerUrl!=="ws://"+base+process.env.JN_BROWSER_PATH)throw Error("Unexpected browser session");
+ }
  const res=await fetch('http://'+base+'/json/list',{redirect:'error',signal:AbortSignal.timeout(4000)});
  if(!res.ok)throw Error('本机接口未就绪');
  for(const t of await res.json()){

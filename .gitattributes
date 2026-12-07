@@ -2,3 +2,5 @@
 *.cmd text eol=crlf
 *.png binary
 *.webp binary
+*.command text eol=lf
+*.sh text eol=lf
