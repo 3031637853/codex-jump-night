@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         AudioBufferSourceNode.prototype.start=function(...args){plays.push(this.buffer.duration);return start.apply(this,args)}""")
         p.goto((root/'交互预览.html').as_uri())
         data=[base64.b64encode(f.read_bytes()).decode() for f in (root/'art/audio').glob('*.mp3')]
-        assert len(data)==16
+        assert len(data)==20
         assert p.evaluate("""async files=>{
           const ctx=new OfflineAudioContext(1,1,44100);
           for(const s of files){
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
         p.keyboard.press('Escape')
         assert not panel.count()
         logo.click(button='right')
-        panel.get_by_role('checkbox').check()
+        panel.get_by_role('button',name='全部静音').click()
         assert panel.get_by_role('slider').first.is_disabled()
         p.set_viewport_size(dict(width=720,height=520))
         p.wait_for_function("()=>document.querySelector('[data-jn-audio]').getBoundingClientRect().right<=innerWidth")
@@ -46,15 +46,15 @@ with sync_playwright() as pw:
         p.wait_for_timeout(200)
         assert p.evaluate('plays.length')==0
         logo.click(button='right')
-        assert panel.get_by_role('checkbox').is_checked()
+        assert panel.get_by_role('button',name='全部静音').get_attribute('aria-pressed')=='true'
         assert panel.locator('input[type=range]').last.input_value()=='45'
-        panel.get_by_role('checkbox').uncheck()
+        panel.get_by_role('button',name='全部静音').click()
         p.evaluate("""()=>{const el=document.createElement('button');el.dataset.codexApprovalSurface='';el.textContent='test';document.body.append(el)}""")
         p.wait_for_function('plays.some(d=>d>1.3)')
         p.reload()
         p.evaluate("""()=>{const el=document.createElement('button');el.ariaLabel='新聊天';document.body.append(el);el.click()}""")
         p.wait_for_function('plays.length===2')
         assert not errors,errors
-        print('16 clips decoded, logo, preview, mute, persistence, approval and new chat passed')
+        print('20 clips decoded, logo, preview, mute, persistence, approval and new chat passed')
     finally:
         b.close()

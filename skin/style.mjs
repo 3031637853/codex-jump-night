@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-export function media(root=fileURLToPath(new URL('../art/',import.meta.url))){
+export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),lazy=false){
  let settings={};
  try{settings=JSON.parse(fs.readFileSync(path.join(root,'media.json'),'utf8').replace(/^\uFEFF/,''))||{}}
  catch(e){console.warn('media.json unavailable, using filename order:',e.message)}
@@ -14,29 +14,43 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url))){
     .filter(f=>f.isFile() && /\.(png|webp|jpe?g|gif|avif)$/i.test(f.name))
     .sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
     .map(({name})=>{
+      if(lazy&&folder==='albums')return {name};
       const type=path.extname(name).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
       return {name,url:'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,name)).toString('base64')};
     });
  }
  return {settings,albums:read('albums'),stickers:read('stickers')};
 }
-export function css(){
+// Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
+export function albumURL(name){
+ const dir=fileURLToPath(new URL('../art/albums/',import.meta.url));
+ try{
+   const entry=fs.readdirSync(dir,{withFileTypes:true}).find(f=>f.isFile()&&f.name===name&&/\.(png|webp|jpe?g|gif|avif)$/i.test(f.name));
+   if(!entry)return null;
+   const type=path.extname(entry.name).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
+   return 'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,entry.name)).toString('base64');
+ }catch{return null}
+}
+export function css(lazy=false){
  const source= fs.readFileSync(new URL('./style.css',import.meta.url),'utf8').replace(/@([a-z-]+\.(svg|png|webp))/g,(_,name)=>{
    const bytes=fs.readFileSync(new URL('../art/'+name,import.meta.url));
    return '"data:image/'+(name.endsWith('svg')?'svg+xml':name.split('.').pop())+';base64,'+bytes.toString('base64')+'"';
  });
  const audio={};
- for(const name of 'done welcome thanks empty start wait retry pass long album new tap menu send notice back'.split(' ')){
+ for(const name of 'done welcome thanks empty start wait retry pass long album new cheer stage save smile tap menu send notice back'.split(' ')){
    const file=new URL('../art/audio/'+name+'.mp3',import.meta.url);
    if(fs.existsSync(file))audio[name]=fs.readFileSync(file).toString('base64');
  }
- return {source,audio,...media()};
+ return {source,audio,...media(undefined,lazy)};
 }
 // Local styling, navigation icons and transient click feedback.
 export function apply({source,settings,albums,stickers,audio={}}){
  const main=document.querySelector('main[data-app-shell-main-surface]');
  if(!document.body)return {ready:false};
  if(main&&getComputedStyle(main).position==="static")main.style.position="relative";
+ // Preserve the visible phase across skin reloads, including the old stepped clock.
+ const previousBeam=document.getAnimations().find(a=>a.animationName==='jn-key-light');
+ const previousPhase=previousBeam ? previousBeam.currentTime-previousBeam.effect.getTiming().delay : null;
  const sheet=new CSSStyleSheet();sheet.replaceSync(source);
  const old=globalThis.__jumpNightLocalSheet;
  document.adoptedStyleSheets=[...document.adoptedStyleSheets.filter(x=>x!==old),sheet];
@@ -64,6 +78,15 @@ export function apply({source,settings,albums,stickers,audio={}}){
  // need layout measurements. CSS animates the small transparent strips.
  globalThis.__jumpNightLight?.();
  const lights=new Map();
+ // CSS drives every frame. This clock is sampled only on mount and pause changes
+ // so a newly mounted sidebar joins the running reflection at the same phase.
+ const nowLight=()=>document.timeline.currentTime??performance.now();
+ let lightOrigin=previousPhase===null?0:nowLight()-previousPhase,pausedAt=null;
+ function setLightPaused(paused){
+   if(paused&&pausedAt===null)pausedAt=nowLight();
+   if(!paused&&pausedAt!==null){lightOrigin+=nowLight()-pausedAt;pausedAt=null}
+   document.documentElement.toggleAttribute('data-jn-light-paused',paused);
+ }
  function align(host){
   const layer=lights.get(host);
   if(!layer)return;
@@ -81,7 +104,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
   for(const host of targets)if(!lights.has(host)){
    const layer=document.createElement('div');
    layer.dataset.jnLight='';layer.setAttribute('aria-hidden','true');layer.inert=true;
-   layer.style.setProperty('--jn-phase',-(document.timeline.currentTime||0)+'ms');
+   layer.style.setProperty('--jn-phase',(lightOrigin-(pausedAt??nowLight()))+'ms');
    for(const side of ['left','right']){
     const strip=document.createElement('i');strip.dataset.jnBeam=side;layer.append(strip);
    }
@@ -114,26 +137,183 @@ export function apply({source,settings,albums,stickers,audio={}}){
  const saved=albums.find(x=>x.name===globalThis.__jumpNightSlide);
  const nextArt=deck(albums,settings.albums,saved?.name);
  const nextSticker=deck(stickers,settings.stickers);
+ // Local calendar, checked whenever a new conversation mounts.
+ function birthday(){
+   const d=new Date();
+   return ({414:['MINORI','cheer','#ffd2ac'],1005:['HARUKA','stage','#b7d8ff'],
+     319:['AIRI','save','#ffc1da'],1206:['SHIZUKU','smile','#a2f3df']})[(d.getMonth()+1)*100+d.getDate()];
+ }
  const labelsArt={'01-four.webp':'四周年 · 上倉エク','02-five.webp':'五周年 · 八三','03-six.webp':'六周年 · Tiv'};
  const card=document.createElement('button');
  card.type='button';card.dataset.jnAlbum='';
  const frames=[document.createElement('span'),document.createElement('span')];
- frames.forEach(f=>{f.setAttribute('aria-hidden','true');card.append(f)});
- let active=1;
+ // Keep the hit target still while the print, foil and ticket stock move independently.
+ const paper=document.createElement('span');
+ paper.className='jn-ticket';paper.setAttribute('aria-hidden','true');
+ paper.innerHTML='<span class="jn-print"></span><span class="jn-stub"><i></i><b></b><small></small><i></i></span>';
+ paper.firstChild.append(...frames);
+ const foil=document.createElement('span');foil.className='jn-foil';
+ paper.append(foil);
+ for(const angle of [-.63,.12,.72]){
+   const glint=document.createElement('span');glint.className='jn-glint';
+   glint.style.setProperty('--angle',angle);paper.append(glint);
+ }
+ card.append(paper);
+ const quietTicket=matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)');
+ // Track only the mounted home pane. The ticket remains the sole click target.
+ let tiltFrame=0,px=0,py=0,tiltPane=null,tiltLife;
+ function restTicket(){
+   cancelAnimationFrame(tiltFrame);tiltFrame=0;
+   if(paper.hasAttribute('style'))paper.removeAttribute('style');
+ }
+ function moveTicket(e){
+   if(e.pointerType==='touch'||quietTicket.matches||document.documentElement.dataset.reducedMotion==='true'||
+      e.target.closest?.('[data-app-shell-tab-panel-controller],[data-app-shell-trailing-sidebar],[data-sidebar-navigation-root],[data-app-navigation-rail]'))return restTicket();
+   px=e.clientX;py=e.clientY;
+   if(tiltFrame)return;
+   tiltFrame=requestAnimationFrame(()=>{
+     tiltFrame=0;
+     const r=card.getBoundingClientRect(),p=tiltPane.getBoundingClientRect();
+     if(!r.width||!r.height||px<p.left||px>p.right||py<p.top||py>p.bottom)return restTicket();
+     // Blend precise near-field tilt with a slower sweep out to each pane edge.
+     function axis(pos,center,half,lo,hi){
+       const d=pos-center,reach=Math.max(half,d<0?center-lo:hi-center);
+       const curve=Math.tanh(d/half)/Math.tanh(reach/half);
+       return Math.max(-1,Math.min(1,.68*curve+.32*d/reach)).toFixed(3);
+     }
+     const x=axis(px,r.left+r.width/2,r.width/2,p.left,p.right);
+     const y=axis(py,r.top+r.height/2,r.height/2,p.top,p.bottom);
+     const distance=Math.hypot(Math.max(0,r.left-px,px-r.right)/r.width,Math.max(0,r.top-py,py-r.bottom)/r.height);
+     const shine=(.55+.45/(1+distance*2)).toFixed(3);
+     const style='--tx:'+x+';--ty:'+y+';--shine:'+shine;
+     if(paper.getAttribute('style')!==style)paper.setAttribute('style',style);
+   });
+ }
+ function bindTilt(pane){
+   if(pane===tiltPane)return;
+   tiltLife?.abort();restTicket();tiltPane=pane;
+   if(!pane)return;
+   tiltLife=new AbortController();
+   const opts={signal:tiltLife.signal,passive:true};
+   pane.addEventListener('pointermove',moveTicket,{...opts,capture:true});
+   pane.addEventListener('pointerleave',restTicket,opts);
+   pane.addEventListener('pointercancel',restTicket,opts);
+   window.addEventListener('blur',restTicket,opts);
+   document.addEventListener('visibilitychange',restTicket,opts);
+   quietTicket.addEventListener('change',restTicket,opts);
+ }
+ let active=1,chosen=saved||nextArt();
+ // The watcher waits for a single filename. A standalone preview already has all URLs.
+ const loaded=new Map();
+ globalThis.__jnReceiveArt=(name,url)=>{
+   if(url){loaded.set(name,url);if(loaded.size>6)loaded.delete(loaded.keys().next().value)}
+   if(chosen?.name!==name)return;
+   if(url)showArt(chosen);
+   else {card.title='插画读取失败，点击重试';card.disabled=false;card.onclick=()=>showArt(chosen)}
+ };
+ // Sample the same center crop as the print. Smooth circular hue bins so
+ // near-red pixels on either side of zero vote together. Ignore paper and ink.
+ const palettes=new WeakMap();
+ async function ticketPalette(url){
+   const image=new Image();image.src=url;await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=64;canvas.height=36;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   const w=image.naturalWidth,h=image.naturalHeight,k=Math.min(w/64,h/36);
+   ctx.drawImage(image,(w-64*k)/2,(h-36*k)/2,64*k,36*k,0,0,64,36);
+   const pixels=ctx.getImageData(0,0,64,36).data,bins=new Float32Array(36);
+   for(let i=0;i<pixels.length;i+=4){
+     const r=pixels[i],g=pixels[i+1],b=pixels[i+2],hi=Math.max(r,g,b),lo=Math.min(r,g,b),c=hi-lo;
+     if(c<15||hi<45||pixels[i+3]<100)continue;
+     const hue=((hi===r?(g-b)/c:hi===g?2+(b-r)/c:4+(r-g)/c)+6)%6*6;
+     const weight=Math.min(105,c)*(1+.45*((i/4)%64)/63);
+     for(let j=Math.floor(hue)-2;j<=Math.ceil(hue)+2;j++)
+       bins[(j+36)%36]+=weight*Math.max(0,1-Math.abs(j-hue)/3);
+   }
+   const peak=Math.max(...bins);
+   if(!peak)return ['#d2dce1','#293843'];
+   const i=bins.indexOf(peak),a=bins[(i+35)%36],b=bins[(i+1)%36];
+   const hue=10*(i+(b-a)/(2*(2*peak-a-b)||1));
+   return ['hsl('+hue+' 66% 82%)','hsl('+hue+' 44% 21%)'];
+ }
+ let tintRevision=0;
+ function tintTicket(item,url,stub,special){
+   const revision=++tintRevision;
+   function paint([base,ink]){
+     if(revision!==tintRevision)return;
+     stub.style.backgroundColor=base;stub.style.color=ink;
+   }
+   if(special){paint([special[2],'#243847']);return}
+   if(!palettes.has(item))palettes.set(item,ticketPalette(url).catch(()=>['#a7e8db','#184a50']));
+   palettes.get(item).then(paint);
+ }
+ // Downsample the still print before Chromium rotates it. Otherwise the idle
+ // compositor can sample the full-resolution artwork without proper filtering.
+ // Keep animated custom files on their native playback path.
+ let printSource,printWidth=0,printTimer;
+ function renderPrint(){
+   const src=printSource,frame=frames[active];
+   if(!src||!src.image.naturalWidth||!frame.clientWidth)return;
+   const width=Math.min(1600,Math.ceil(frame.clientWidth*devicePixelRatio*1.25));
+   if(width===printWidth)return;
+   const height=Math.round(width*frame.clientHeight/frame.clientWidth);
+   if(!height)return;
+   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+   const g=canvas.getContext('2d'),image=src.image,w=image.naturalWidth,h=image.naturalHeight;
+   const k=Math.min(w/width,h/height);
+   g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+   g.drawImage(image,(w-width*k)/2,(h-height*k)/2,width*k,height*k,0,0,width,height);
+   frame.style.backgroundImage='url("'+canvas.toDataURL('image/png')+'")';
+   printWidth=width;
+ }
+ function setPrint(item,url){
+   frames[active].style.backgroundImage='url("'+url+'")';
+   printSource=null;printWidth=0;
+   // WebP animation is flagged in VP8X. APNG declares acTL before IDAT.
+   const header=atob(url.slice(url.indexOf(',')+1).slice(0,4096));
+   const webp=/[.]webp$/i.test(item.name);
+   if(webp&&header.slice(12,16)==='VP8X'&&(header.charCodeAt(20)&2))return;
+   if(/[.]png$/i.test(item.name)&&(!header.includes('IDAT')||header.includes('acTL')))return;
+   if(!/[.](webp|png|jpe?g)$/i.test(item.name))return;
+   const image=new Image(),src=printSource={image};
+   image.src=url;
+   image.decode().then(()=>{if(src===printSource)renderPrint()}).catch(()=>{});
+ }
+ function resizePrint(){
+   clearTimeout(printTimer);
+   if(!printWidth)renderPrint();else printTimer=setTimeout(renderPrint,120);
+ }
+ const printSize=new ResizeObserver(resizePrint);
+ printSize.observe(paper.firstChild,{box:'device-pixel-content-box'});
  function showArt(item){
    if(!item)return;
+   chosen=item;
+   const url=item.url||loaded.get(item.name);
+   if(!url){
+     globalThis.__jnWantedArt=item.name;
+     globalThis.__jnWakeArt?.(item.name);
+     return;
+   }
+   globalThis.__jnWantedArt=null;
+   card.disabled=albums.length<2;
+   card.onclick=albums.length>1?()=>showArt(nextArt()):null;
    globalThis.__jumpNightSlide=item.name;
    frames[active].classList.remove('jn-current');
    active=1-active;
-   frames[active].style.backgroundImage='url("'+item.url+'")';
+   setPrint(item,url);
    frames[active].classList.add('jn-current');
-   card.title=(labelsArt[item.name]||item.name)+(albums.length>1?'　·　点击切换下一张':'');
+   const anniversary={'01-four.webp':'04','02-five.webp':'05','03-six.webp':'06'}[item.name];
+   paper.querySelector('b').textContent=anniversary||String(albums.indexOf(item)+1).padStart(2,'0');
+   const birthdayToday=birthday();
+   const stub=paper.querySelector('.jn-stub');
+   tintTicket(item,url,stub,birthdayToday);
+   paper.querySelector('small').textContent=birthdayToday?birthdayToday[0]+' ♡':anniversary?'ANNIV.':'NO.';
+   card.title=(birthdayToday?birthdayToday[0]+' 生日 · ':'')+(labelsArt[item.name]||item.name)+(albums.length>1?'　·　点击切换下一张':'');
    card.setAttribute('aria-label',card.title);
  }
- showArt(saved||nextArt());
+ globalThis.__jnWantedArt=null;
  if(albums.length>1)card.onclick=()=>showArt(nextArt());
  else {card.disabled=true;card.style.cursor='default'}
- let albumHost;
+ let albumHost,greetUntil=0;
  function markAlbumHost(next){
    if(next===albumHost)return;
    albumHost?.removeAttribute('data-jn-album-host');
@@ -142,18 +322,22 @@ export function apply({source,settings,albums,stickers,audio={}}){
  document.querySelectorAll('[data-jn-album-host]').forEach(e=>e.removeAttribute('data-jn-album-host'));
  function syncAlbum(){
    const host=document.querySelector(homeSelector);
-   if(!albums.length||!host){markAlbumHost(null);if(card.parentNode)card.remove();return}
+   if(!albums.length||!host){bindTilt(null);globalThis.__jnWantedArt=null;markAlbumHost(null);if(card.parentNode)card.remove();return}
+   if(!card.isConnected)showArt(chosen);
    // The project picker lives inside the native greeting. Leave it mounted.
    // During the project transition both titles may exist briefly.
    const panel=host.closest('main[data-app-shell-main-surface]');
    const titles=panel.querySelectorAll('.heading-xl[data-feature="game-source"]');
    const anchor=titles[titles.length-1]||host.closest('[data-home-feed-composer]')||host;
    if(card.nextSibling!==anchor)anchor.before(card);
+   bindTilt(card.closest('[data-request-input-activity-root],[data-includes-composer]')||
+     card.closest('[data-app-shell-main-content-layout]')||panel);
    markAlbumHost(titles.length?anchor.parentElement:null);
+   if(greetUntil)requestAnimationFrame(greet);
  }
  syncAlbum();
  // A sibling escapes the native scroll clip without changing attachment scrolling.
- const surface='main[data-app-shell-main-surface] [class*="ComposerLayoutRoot-"]:not(.ComposerLayoutRoot-samples)';
+ const surface=':is(main[data-app-shell-main-surface],[data-image-preview-composer]) [class*="ComposerLayoutRoot-"]:not(.ComposerLayoutRoot-samples)';
  globalThis.__jnRim?.disconnect();
  const rim=globalThis.__jnRim=new ResizeObserver(entries=>{
    for(const {target:m,contentRect:{width:w,height:h}} of entries){
@@ -314,13 +498,24 @@ export function apply({source,settings,albums,stickers,audio={}}){
  syncPages();syncMenus();
  const count=paint();
  const homeBits='.heading-xl[data-feature="game-source"],[data-home-feed-composer],[data-composer-placement],main[data-app-shell-main-surface],[data-jn-album]';
- const markBits='[data-jn-mark],[class*="ComposerLayoutRoot-"]';
+ const markBits='[data-image-preview-composer],[data-jn-mark],[class*="ComposerLayoutRoot-"]';
  const navBits=scope+',main[data-app-shell-main-surface],[data-app-shell-frame]';
  // Inspect each changed subtree once. A mounted inspector can contain thousands
  // of elements, but only these structural nodes need a skin update.
- const structural=[pageBits,menus,splitSelector,markBits,homeBits,navBits].join(',');
+ // Only animate the visible panel. The positioning wrapper belongs to Codex.
+ const popupSelector=[
+   '[role=menu]','[role=listbox]','[role=tooltip]','[data-radix-menu-content]',
+   '[data-radix-context-menu-content]','[data-radix-menubar-content]',
+   '[data-radix-popper-content-wrapper]>[role=dialog]','[data-menu-overlay-surface]',
+   '[data-model-picker-view]','[data-reaction-picker-surface]','[data-symbol-picker]',
+   '[data-selection-action-popover]','[data-command-menu-variant=standalone]',
+   '[data-summary-panel-variant=summary]','[data-jn-usage]','[popover]:popover-open'
+ ].join(',');
+ const structural=[pageBits,menus,splitSelector,markBits,homeBits,navBits,popupSelector].join(',');
  let nav=false,pages=false,menu=false,split=false,marks=false,album=false,meter=false,paintFrame=0;
  function note(n){
+   if(!n.isConnected){if(presented.has(n))forgetPopup(n)}
+   else if(n.matches(popupSelector))nativePopup(n);
    pages ||= n.matches(pageBits);
    menu ||= n.matches(menus);
    split ||= n.matches(splitSelector);
@@ -384,6 +579,11 @@ export function apply({source,settings,albums,stickers,audio={}}){
  for(const e of document.querySelectorAll(candidates))matchHost(e);
  const local=new MutationObserver(records=>{
    for(const r of records){
+     if(r.target.closest('[data-jn-burst],[data-jn-audio]'))continue;
+     if(r.attributeName==='aria-valuenow'){
+       if(r.target.closest('[data-model-picker-power-slider]'))stepBeat(r.target);
+       continue;
+     }
      if(r.type==='childList'){
        let elements=false;
        for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
@@ -406,15 +606,21 @@ export function apply({source,settings,albums,stickers,audio={}}){
  globalThis.__jnRelations?.disconnect();globalThis.__jnRelations=local;
  local.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:[
    'class','role','data-composer-rail-item','data-jn-progress','data-model-picker-view',
-   'data-composer-dropdown-foreground','data-model-picker-power-slider','data-highlighted'
+   'data-composer-dropdown-foreground','data-model-picker-power-slider','data-highlighted','aria-valuenow'
  ]});
  const observer=new MutationObserver(records=>{
    for(const r of records){
      const t=r.target;
+     if(t.closest('[data-jn-burst],[data-jn-audio]'))continue;
      if(r.type==='attributes'){
        const k=r.attributeName;
        menu ||= t.matches(menus);
-       if(k==='data-state')continue;
+       if(k==='data-state'){
+         if(t.matches(popupSelector)){
+           if(t.dataset.state==='closed')forgetPopup(t);else nativePopup(t);
+         }
+         continue;
+       }
        meter ||= k==='stroke-dashoffset';
        album ||= k==='data-composer-placement'||k==='data-home-feed-composer';
        nav ||= !!t.closest(scope);
@@ -435,7 +641,101 @@ export function apply({source,settings,albums,stickers,audio={}}){
  const clicks=globalThis.__jumpNightClicks=new AbortController();
  // Local visual feedback only. Never dispatch composer actions or inspect message text.
  const signal=clicks.signal,html=document.documentElement;
+ // Draw one focus ring around the field, including its search icon. Resolve
+ // the shell only on focus, since toolbar and settings fields nest differently.
+ let field=null,ring=null;
+ function clearField(){
+   field?.removeAttribute('data-jn-field');
+   ring?.removeAttribute('data-jn-field-ring');
+   field=ring=null;
+ }
+ function focusField(el){
+   clearField();
+   if(!el?.matches?.('input:not([type]),input:is([type=text],[type=search],[type=url],[type=email],[type=password]),textarea')||
+      el.closest('.monaco-editor,.cm-editor,.xterm,[data-codex-terminal],[data-codex-composer-root],[aria-invalid=true]')||
+      el.matches(':user-invalid'))return;
+   const address=el.matches('[data-browser-sidebar-address-input]')&&el.closest('[class*="--viewer-control-height:3rem"]');
+   ring=address||null;
+   for(let n=el.parentElement,i=0;!ring&&n&&i<4;i++,n=n.parentElement){
+     if(n.matches('body,main,[role=dialog],[role=listbox]')||n.clientHeight>el.offsetHeight+28)break;
+     if(n.clientWidth>=el.offsetWidth&&parseFloat(getComputedStyle(n).borderTopLeftRadius)>=5)ring=n;
+   }
+   if(!ring)ring=el;
+   const square=parseFloat(getComputedStyle(ring).borderTopLeftRadius)<5;
+   field=el;
+   ring.setAttribute('data-jn-field-ring',address?'address':square?'plain':'rounded');
+   field.setAttribute('data-jn-field',field===ring?'single':'inner');
+ }
+ document.addEventListener('focusin',e=>focusField(e.target),{capture:true,signal});
+ document.addEventListener('focusout',clearField,{capture:true,signal});
+ signal.addEventListener('abort',clearField,{once:true});
+ focusField(document.activeElement);
+ signal.addEventListener('abort',()=>{bindTilt(null);printSize.disconnect();clearTimeout(printTimer);printSource=null},{once:true});
+ window.addEventListener('resize',resizePrint,{signal,passive:true});
  // One lazy playback context per window. Nothing polls the chat or sends audio requests.
+ // Short, interruptible entrances. No timers, click interception or exit delay.
+ const reduced=matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)');
+ const entrances=new Map(),presented=new WeakSet();
+ function forgetPopup(el){
+   presented.delete(el);entrances.get(el)?.cancel();entrances.delete(el);
+ }
+ function enter(el,kind,origin){
+   forgetPopup(el);
+   if(reduced.matches||html.dataset.reducedMotion==='true'||document.hidden)return;
+   const hint=kind==='hint',sub=kind==='next'||kind==='back',own=!!origin;
+   const start={opacity:hint ? .45 : .38},end={opacity:1};
+   if(sub){
+     start.translate=kind==='next'?'4px 0':'-4px 0';end.translate='0px 0px';
+   }else if(!hint&&(own||!el.hasAttribute('popover'))){
+     start.scale=own?'0.955':'0.982';end.scale='1';
+     if(origin)start.transformOrigin=end.transformOrigin=origin;
+   }
+   const anim=el.animate([start,end],{id:'jn-popup',duration:hint?95:sub?105:own?155:130,
+     easing:'cubic-bezier(.18,.78,.24,1)'});
+   entrances.set(el,anim);
+   const done=()=>{if(entrances.get(el)===anim)entrances.delete(el)};
+   anim.finished.then(done,done);
+ }
+ function nativePopup(el){
+   if(presented.has(el)||el.matches('[data-jn-context],[data-jn-audio],[data-state=closed],[hidden],[aria-hidden=true]')||
+      el.parentElement?.closest(popupSelector))return;
+   // Keep existing client entrances, including Radix presence/exit bookkeeping.
+   // Codex puts fixed hover cards inside a zero-size top-layer anchor.
+   // Scaling that host makes it a containing block and breaks CSS anchoring.
+   const rect=el.getClientRects()[0];
+   if(!rect?.width||!rect.height||el.getAttribute('aria-modal')==='true')return;
+   const style=getComputedStyle(el);
+   if(style.visibility!=='visible'||style.opacity==='0'||!['none','1'].includes(style.scale))return;
+   if(el.getAnimations().some(a=>a.playState==='running'&&
+     a.effect?.getKeyframes().some(f=>'opacity' in f||'transform' in f||'scale' in f)))return;
+   enter(el,el.matches('[role=tooltip]')?'hint':'panel');
+   presented.add(el);
+ }
+ document.addEventListener('beforetoggle',e=>{
+   if(e.newState==='closed')forgetPopup(e.target);
+ },{capture:true,signal});
+ document.addEventListener('toggle',e=>{
+   const el=e.target;
+   if(!el.matches?.('[popover]')||el.matches('[data-jn-context],[data-jn-audio]'))return;
+   if(e.newState==='open')nativePopup(el);else forgetPopup(el);
+ },{capture:true,signal});
+ function stopEntrances(){for(const a of entrances.values())a.cancel();entrances.clear()}
+ reduced.addEventListener('change',stopEntrances,{signal});
+ signal.addEventListener('abort',stopEntrances,{once:true});
+ const effectKey='jump-night.effects.v1';
+ function readEffects(){
+   let saved;try{saved=JSON.parse(localStorage.getItem(effectKey))}catch{}
+   return Object.fromEntries(['motion','tap','stickers'].map(k=>[k,saved?.[k]!==false]));
+ }
+ let effects=readEffects();
+ function applyEffects(){
+   setLightPaused(!effects.motion||document.hidden);
+   if(!effects.tap)clear();
+   if(!effects.stickers)clearStamp();
+ }
+ window.addEventListener('storage',e=>{
+   if(e.key===effectKey||e.key===null){effects=readEffects();applyEffects()}
+ },{signal});
  const sound=(()=>{
    const key='jump-night.audio.v1',defaults={fx:23,voice:32,muted:false};
    let prefs,ctx,panel,idle,lastVoice=-Infinity,lastFx=-Infinity;
@@ -451,7 +751,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
      stop('voice');stop('fx');
    }
    read();
-   window.addEventListener('storage',e=>{if(e.key===key){read();if(panel?.matches(':popover-open'))panel.hidePopover()}},{signal});
+   window.addEventListener('storage',e=>{if(e.key===key||e.key===null){read();if(panel?.matches(':popover-open'))panel.hidePopover()}},{signal});
    function rest(){
      clearTimeout(idle);
      idle=setTimeout(()=>{
@@ -495,19 +795,47 @@ export function apply({source,settings,albums,stickers,audio={}}){
      if(panel?.matches(':popover-open')){panel.hidePopover();return}
      panel?.remove();
      const box=panel=document.createElement('div');
-     box.popover='auto';box.dataset.jnAudio='';box.setAttribute('role','dialog');box.setAttribute('aria-label','声音');
+     box.popover='auto';box.dataset.jnAudio='';box.setAttribute('role','dialog');box.setAttribute('aria-label','Jump Night');
      function add(parent,tag,text){
        const el=document.createElement(tag);if(text)el.textContent=text;parent.append(el);return el;
      }
      function save(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
-     const head=add(box,'div');add(head,'strong','声音');
-     const toggle=add(head,'label','静音'),mute=add(toggle,'input');
-     mute.type='checkbox';mute.checked=prefs.muted;
-     function syncMute(){
-       box.dataset.muted=String(prefs.muted);
-       for(const el of box.querySelectorAll('button,input[type=range]'))el.disabled=prefs.muted;
+     const head=add(box,'div');add(head,'strong','Jump Night');
+     const tools=add(head,'div');tools.className='jn-quick';
+     function icon(button,d){
+       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+       svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',d);
+       svg.append(path);button.replaceChildren(svg);
      }
-     mute.onchange=()=>{prefs.muted=mute.checked;stop('voice');stop('fx');syncMute();save()};
+     function control(label,tint,run){
+       const b=add(tools,'button');b.type='button';b.setAttribute('aria-label',label);
+       b.style.setProperty('--tint',tint);b.onclick=run;return b;
+     }
+     function paintTools(){
+       for(const b of tools.querySelectorAll('[data-effect]')){
+         const on=effects[b.dataset.effect];
+         b.setAttribute('aria-pressed',String(on));b.title=(on?'关闭':'开启')+b.getAttribute('aria-label');
+       }
+       mute.title=prefs.muted?'取消静音':'全部静音';
+       mute.setAttribute('aria-pressed',String(prefs.muted));
+       icon(mute,'M3 9h4l5-4v14l-5-4H3Z '+(prefs.muted?'M16 10l5 5m0-5-5 5':'M16 9a5 5 0 0 1 0 6M19 6a9 9 0 0 1 0 12'));
+       box.dataset.muted=String(prefs.muted);
+       for(const el of box.querySelectorAll('[data-channel] button,input[type=range]'))el.disabled=prefs.muted;
+     }
+     for(const [k,label,tint,d] of [
+       ['motion','背景动画','#ffbf98','M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3ZM19 2v6m-3-3h6M19 17v4m-2-2h4'],
+       ['tap','点击特效','#a8ceff','M7 7l12 5-5 2 4 5-2 2-4-5-3 4ZM4 4 2 2M9 3V1M3 9H1M13 5l2-2M5 13l-2 2'],
+       ['stickers','自动表情','#ffaccd','M20 13V8a5 5 0 0 0-5-5H8a5 5 0 0 0-5 5v8a5 5 0 0 0 5 5h5l7-8ZM13 21v-4a4 4 0 0 1 4-4h3M8 9v1m6-1v1M8 13q2 2 4 1']
+     ]){
+       const b=control(label,tint,()=>{
+         effects[k]=!effects[k];try{localStorage.setItem(effectKey,JSON.stringify(effects))}catch{}
+         applyEffects();paintTools();
+       });
+       b.dataset.effect=k;icon(b,d);
+     }
+     const mute=control('全部静音','#98ead4',()=>{
+       prefs.muted=!prefs.muted;stop('voice');stop('fx');save();paintTools();
+     });
      const paths={
        fx:'M9 17V5l11-2v12M9 9l11-2M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
        voice:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6'
@@ -515,9 +843,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
      for(const [c,label] of [['fx','操作音效'],['voice','角色语音']]){
        const row=add(box,'div');row.dataset.channel=c;
        const listen=add(row,'button');listen.type='button';listen.title='试听'+label;listen.setAttribute('aria-label',listen.title);
-       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
-       svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');path.setAttribute('d',paths[c]);svg.append(path);listen.append(svg);
-       add(row,'span',label);
+       icon(listen,paths[c]);add(row,'span',c==='fx'?'音效':'语音');
        const slider=add(row,'input'),out=add(row,'output');
        slider.type='range';slider.value=prefs[c];slider.setAttribute('aria-label',label);
        function paint(){
@@ -528,7 +854,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
        slider.oninput=()=>{stop(c);prefs[c]=+slider.value;paint();save()};
        listen.onclick=slider.onchange=()=>play(c==='fx'?'send':'thanks',c,true);
      }
-     syncMute();
+     paintTools();
      const life=new AbortController(),opts={signal:life.signal};
      function place(){
        if(!box.matches(':popover-open'))return;
@@ -541,6 +867,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
      const size=new ResizeObserver(place);
      const composer=anchor.previousElementSibling;
      if(composer)size.observe(composer);
+     window.addEventListener('storage',e=>{if(e.key===effectKey)paintTools()},opts);
      size.observe(anchor);size.observe(box);
      window.addEventListener('resize',place,opts);
      document.addEventListener('scroll',place,{...opts,capture:true,passive:true});
@@ -552,8 +879,9 @@ export function apply({source,settings,albums,stickers,audio={}}){
        else if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','Enter',' '].includes(e.key))e.stopPropagation();
      },opts);
      box.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation()},opts);
-     document.body.append(box);box.showPopover({source:anchor});place();
+     (anchor.closest('.codex-dialog')||document.body).append(box);box.showPopover({source:anchor});place();
      mute.focus({preventScroll:true});
+     enter(box,'audio',parseFloat(box.style.top)<anchor.getBoundingClientRect().top?'right bottom':'right top');
    }
    window.addEventListener('contextmenu',e=>{
      if(e.target.closest?.('[data-jn-audio]')){e.preventDefault();e.stopImmediatePropagation();return}
@@ -562,14 +890,16 @@ export function apply({source,settings,albums,stickers,audio={}}){
    },{capture:true,signal});
    document.addEventListener('visibilitychange',()=>{if(document.hidden){stop('voice');stop('fx')}},{signal});
    signal.addEventListener('abort',()=>{clearTimeout(idle);panel?.remove();stop('voice');stop('fx');ctx?.close().catch(()=>{});buffers.clear()},{once:true});
-   let flip=0;
    document.addEventListener('click',e=>{
      const b=e.target.closest?.('button,[role=button],[role=menuitem],[role=option],a[data-app-action]');
      if(!b||b.matches(':disabled,[aria-disabled=true]')||b.closest('[data-jn-audio]'))return;
      const label=b.getAttribute('aria-label')||b.title||'';
-     if(b.hasAttribute('data-jn-album')){play('menu');voice(['album','pass','welcome'][flip++%3]);return}
-     if(b.hasAttribute('data-jn-logo')){play('tap');return}
-     if(b.querySelector('[data-jn-icon="compose"]')||/^(新建?聊天|新建?对话|new chat)(?:\s|$)/i.test(label)){play('menu');voice('new');return}
+     if(b.matches('[data-jn-album],[data-jn-logo]')){play('tap');return}
+     if(b.matches('[data-thread-user-message-navigation-item-id]')){play('tap');return}
+     if(b.querySelector('[data-jn-icon="compose"]')||/^(新建?聊天|新建?对话|new chat)(?:\s|$)/i.test(label)){
+       play('menu');voice(birthday()?.[1]||'cheer');greetUntil=performance.now()+3000;
+       requestAnimationFrame(greet);return;
+     }
      if(b.closest('[class*="ComposerLayoutRoot-"]')&&(/发送|排队|队列|引导|send|queue|steer/i.test(label)||b.type==='submit')){play('send');return}
      if(/^(关闭|取消|返回|Close|Cancel|Back)$/i.test(label)){play('back');return}
      if(b.matches('[aria-haspopup]'))play('menu');
@@ -742,8 +1072,8 @@ export function apply({source,settings,albums,stickers,audio={}}){
      return {label,x,children:x.submenu?items(x.submenu):null};
     });
    }
-   function back(){if(stack.length>1){stack.pop();draw()}else finish(true)}
-   function draw(){
+   function back(){if(stack.length>1){stack.pop();draw('back')}else finish(true)}
+   function draw(direction='context'){
     box.replaceChildren();
     const group=stack.at(-1);
     function add(label,fn,mark='',disabled=false){
@@ -758,7 +1088,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
      if(!item){box.append(document.createElement('hr'));continue}
      const {label,x,children}=item;
      const b=add(label,()=>{
-      if(children){group.last=b.title;stack.push({list:children});draw();return}
+      if(children){group.last=b.title;stack.push({list:children});draw('next');return}
       finish(!x.selectAfterClose);x.onSelect();
      },children?'›':x.checked?'✓':x.shortcut||'',x.enabled===false||x.disabled===true);
      if(children)b.setAttribute('aria-haspopup','menu');
@@ -779,6 +1109,8 @@ export function apply({source,settings,albums,stickers,audio={}}){
     box.scrollTop=0;
     const buttons=[...box.querySelectorAll('button:enabled')];
     (buttons.find(b=>b.title===group.last)||buttons[0])?.focus({preventScroll:true});
+    const clamp=(n,max)=>Math.max(0,Math.min(n,max));
+    enter(box,direction,clamp(x-parseFloat(box.style.left),box.offsetWidth)+'px '+clamp(y-parseFloat(box.style.top),box.offsetHeight)+'px');
    }
    window.addEventListener('keydown',v=>{
     if(v.key==='Tab'){finish(true);return}
@@ -804,46 +1136,9 @@ export function apply({source,settings,albums,stickers,audio={}}){
   window.addEventListener('contextmenu',e=>{if(!e.defaultPrevented)openContext(e,true)},{signal});
  }
 
- // The 16–32 second scenery needs very few frames. Keep input and native UI
- // on the normal clock. Hold the last frame during interaction and while hidden.
- const scenery=new Map();
- let tick=0,last=0,hold=0;
- function schedule(){
-   if(tick||signal.aborted||document.hidden||!scenery.size)return;
-   tick=setTimeout(step,Math.max(100,hold-performance.now()));
- }
- function step(){
-   tick=0;
-   const now=performance.now();
-   if(document.hidden)return;
-   if(now>=hold){
-     const dt=last?Math.min(140,now-last):100;
-     last=now;
-     for(const [a,t] of scenery){
-       if(a.playState==='idle'||!a.effect?.target?.isConnected){scenery.delete(a);continue}
-       scenery.set(a,t+dt);a.currentTime=t+dt;
-     }
-   }
-   schedule();
- }
- function collect(list){
-   for(const a of list){
-     if(!/^jn-(breathe|reflection|key-light)$/.test(a.animationName)||scenery.has(a))continue;
-     scenery.set(a,Number(a.currentTime)||0);a.pause();
-   }
-   schedule();
- }
- collect(document.getAnimations());
- document.addEventListener('animationstart',e=>{
-   if(/^jn-(breathe|reflection|key-light)$/.test(e.animationName))collect(e.target.getAnimations({subtree:true}));
- },{capture:true,signal});
- for(const name of ['wheel','scroll','keydown','input','pointerdown']){
-   document.addEventListener(name,()=>{hold=performance.now()+850},{capture:true,passive:true,signal});
- }
- document.addEventListener('visibilitychange',()=>{
-   clearTimeout(tick);tick=0;last=0;schedule();
- },{signal});
- signal.addEventListener('abort',()=>{clearTimeout(tick);scenery.clear()},{once:true});
+ const syncLight=()=>setLightPaused(!effects.motion||document.hidden);
+ syncLight();
+ document.addEventListener('visibilitychange',syncLight,{signal});
 
  delete html.dataset.jnPalette;
  let timer,stamp,placement,shiftWatch,armed=0,started=false,seenFinal=null,wasQueued=false;
@@ -852,20 +1147,25 @@ export function apply({source,settings,albums,stickers,audio={}}){
  function clearStamp(){clearTimeout(timer);placement?.disconnect();shiftWatch?.disconnect();stamp?.remove();stamp=null}
  signal.addEventListener('abort',clearStamp,{once:true});
  let began=0;
- function show(kind,item=stickers.find(x=>x.name===settings.events?.[kind]),manual=false){
+ function greet(){
+   if(signal.aborted||performance.now()>greetUntil||!visible(card)||!find('[data-jn-logo]'))return;
+   greetUntil=0;show(birthday()?.[1]||'cheer',undefined,false,true);
+ }
+ function show(kind,item=stickers.find(x=>x.name===settings.events?.[kind]),manual=false,silent=false){
    const match=item?.name.match(/^0[1-8]-(done|welcome|thanks|empty|start|wait|retry|pass)\.png$/);
    const clip=manual?match?.[1]:kind==='done'&&performance.now()-began>=90000?'long':match?.[1]||kind;
    if(clip==='long'&&item?.name==='01-done.png')item=stickers.find(x=>x.name==='08-pass.png')||item;
-   if(clip)sound.voice(clip,manual);
-   const logo=[...document.querySelectorAll('[data-jn-logo]')].find(e=>e.getBoundingClientRect().width);
-   if(!item||!logo||document.hidden)return;
+   if(clip&&!silent)sound.voice(clip,manual);
+   const viewer=document.querySelector('.codex-dialog:has([data-image-preview-composer])');
+   const logo=[...(viewer||document).querySelectorAll('[data-jn-logo]')].find(e=>e.getBoundingClientRect().width);
+   if(!item||!logo||document.hidden||(!manual&&!effects.stickers))return;
    clearStamp();
    stamp=document.createElement('i');stamp.dataset.jnSticker=kind;stamp.setAttribute('aria-hidden','true');
    stamp.style.backgroundImage='url("'+item.url+'")';
    // The logo moves when clicked. Anchor to the whole silhouette instead.
    const mark=logo.previousElementSibling;
    if(!mark?.matches('[data-jn-mark]'))return clearStamp();
-   const pane=logo.closest('[data-request-input-activity-root],[data-app-shell-main-content-layout],main')||document.documentElement;
+   const pane=viewer||logo.closest('[data-request-input-activity-root],[data-app-shell-main-content-layout],main')||document.documentElement;
    const footer=mark.closest('[data-thread-scroll-footer]');
    const current=stamp;
    const place=()=>{
@@ -897,17 +1197,50 @@ export function apply({source,settings,albums,stickers,audio={}}){
      });
      shiftWatch.observe(layout,{attributes:true,attributeFilter:['style']});
    }
-   document.body.append(stamp);timer=setTimeout(clearStamp,2110);
+   (viewer||document.body).append(stamp);timer=setTimeout(clearStamp,2110);
  }
  function logos(){
    for(const b of document.querySelectorAll('[data-jn-logo]'))if(!b.previousElementSibling?.hasAttribute('data-jn-mark'))b.remove();
    for(const m of document.querySelectorAll('[data-jn-mark]')){
      if(m.nextElementSibling?.hasAttribute('data-jn-logo'))continue;
      const b=document.createElement('button');b.type='button';b.dataset.jnLogo='';
-     b.title='点击切换表情，右键调整声音';b.setAttribute('aria-label',b.title);
+     b.title='点击切换表情，右键调整声音和动效';b.setAttribute('aria-label',b.title);
      m.after(b);
    }
  }
+ // Only acknowledge a real value change or a visible composer state transition.
+ // No gesture interception, extra hotkeys, timers or continuous animation.
+ const beats=new WeakMap(),steps=new WeakMap();
+ function beat(el,slider=false){
+   if(!el||!effects.tap||document.hidden||reduced.matches||html.dataset.reducedMotion==='true')return;
+   beats.get(el)?.cancel();
+   const tint=slider?'#abfff2':'#9fffd6';
+   // The send icon suppresses its own shadow. Draw outside it without changing its hit area.
+   let target=el;
+   if(!slider){
+     const r=el.getBoundingClientRect();
+     if(!r.width||!r.height)return;
+     target=document.createElement('i');target.dataset.jnBurst='';target.setAttribute('aria-hidden','true');
+     target.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:12px';
+     (el.closest('dialog[open],:popover-open')||document.body).append(target);
+   }
+   const a=target.animate([
+     {boxShadow:'0 0 0 1px '+tint+',0 0 0 2px '+tint+'99'},
+     {boxShadow:'0 0 0 2px '+tint+'33,0 0 0 4px '+tint+'77',offset:.3},
+     {boxShadow:'0 0 0 6px #99eedd00,0 0 0 9px #99eedd00'}
+   ],{id:'jn-hit',duration:slider?180:255,easing:'ease-out',composite:'add'});
+   beats.set(el,a);
+   if(target!==el){const clean=()=>target.remove();a.finished.then(clean,clean)}
+ }
+ function stepBeat(el){
+   const track=el.closest('[data-model-picker-power-slider]');
+   if(!track)return;
+   const value=el.getAttribute('aria-valuenow')??el.value;
+   if(value==null||steps.get(track)===String(value))return;
+   steps.set(track,String(value));
+   beat(track.querySelector('[class*="Thumb-"],[role=slider]')||track,true);
+ }
+ document.addEventListener('input',e=>{if(e.target.matches?.('input[type=range]'))stepBeat(e.target)},{capture:true,passive:true,signal});
  const promptSelector='[data-codex-approval-surface],[data-request-input-submit]';
  let prompting=false;
  function checkPrompt(){
@@ -916,12 +1249,14 @@ export function apply({source,settings,albums,stickers,audio={}}){
    prompting=present;
  }
  function state(){
-   const busy=!!find('main [class*="ComposerLayoutRoot-"] button:is([aria-label*="停止生成"],[aria-label*="停止响应"],[aria-label="停止"],[aria-label^="Stop" i]:not([aria-label*="dict" i]))');
-   const queue=!!find('[data-composer-rail-item="present"] :is(.vertical-scroll-fade-mask,[class*="max-h-[30dvh]"],[aria-label*="立即发送"],[aria-label*="排队"],[aria-label*="Send now" i])');
+   const busyButton=find('main [class*="ComposerLayoutRoot-"] button:is([aria-label*="停止生成"],[aria-label*="停止响应"],[aria-label="停止"],[aria-label^="Stop" i]:not([aria-label*="dict" i]))');
+   const busy=!!busyButton;
+   const queuedRow=find('[data-composer-rail-item="present"] :is(.vertical-scroll-fade-mask,[class*="max-h-[30dvh]"],[aria-label*="立即发送"],[aria-label*="排队"],[aria-label*="Send now" i])');
+   const queue=!!queuedRow;
    const finals=document.querySelectorAll('main [data-local-conversation-final-assistant="true"]'),last=finals[finals.length-1];
    if(armed&&performance.now()<armed){
-     if(queue&&!wasQueued)show('wait');
-     else if(busy&&!started){started=true;began=performance.now();armed=performance.now()+3600000;show('start')}
+     if(queue&&!wasQueued){beat(queuedRow.closest('[data-composer-rail-item]'));show('wait')}
+     else if(busy&&!started){beat(busyButton);started=true;began=performance.now();armed=performance.now()+3600000;show('start')}
      if(started&&!busy&&last&&last!==seenFinal){show('done');armed=0;started=false}
    }
    if(!started)seenFinal=last;
@@ -936,8 +1271,15 @@ export function apply({source,settings,albums,stickers,audio={}}){
    const b=e.target.closest?.('button,[role="button"]');
    if(e.target.closest?.('[data-sidebar-navigation-root],[data-app-navigation-rail]')){armed=0;started=false;clearStamp()}
    if(!b)return;
-   if(b.hasAttribute('data-jn-logo')){
+   if(b.matches('[data-thread-user-message-navigation-item-id]')){
+     const mark=b.firstElementChild;
+     if(mark&&effects.tap&&!reduced.matches&&html.dataset.reducedMotion!=='true')
+       mark.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:200,id:'jn-note'});
+     return;
+   }
+   if(b.matches('[data-jn-logo],[data-jn-album]')){
      const item=nextSticker();if(item)show(item.name.replace(/^\d+-|\.[^.]+$/g,''),item,true);
+     if(b.hasAttribute('data-jn-album'))return;
      b.classList.remove('jn-jump');void b.offsetWidth;b.classList.add('jn-jump');return;
    }
    const label=b.getAttribute('aria-label')||'';
@@ -965,6 +1307,11 @@ export function apply({source,settings,albums,stickers,audio={}}){
    for(const r of records){
      const t=r.target;
      if(t.nodeType!==1)continue;
+     if(t.closest('[data-jn-burst],[data-jn-audio]'))continue;
+     if(r.attributeName==='data-bookmarked'){
+       if(t.hasAttribute('data-bookmarked')&&t.closest('[data-thread-user-message-navigation-item-id]'))show('save');
+       continue;
+     }
      if(!dirtySearch&&t.closest(searchScope))dirtySearch=true;
      if(armed&&!dirtyState&&(r.attributeName==='data-local-conversation-final-assistant'||t.closest(stateScope)))dirtyState=true;
      if(r.type!=='childList')continue;
@@ -982,12 +1329,13 @@ export function apply({source,settings,albums,stickers,audio={}}){
      frame=0;
      if(dirtyPrompt){checkPrompt();dirtyPrompt=false}
      if(dirtyLogo)logos();
+     if(greetUntil)greet();
      if(dirtySearch)emptySearch();
      if(dirtyState&&performance.now()<armed)state();
      dirtyLogo=dirtySearch=dirtyState=false;
    });
  });
- events.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-label','data-local-conversation-final-assistant','data-composer-rail-item']});
+ events.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-bookmarked','aria-label','data-local-conversation-final-assistant','data-composer-rail-item']});
  signal.addEventListener('abort',()=>{events.disconnect();cancelAnimationFrame(frame)},{once:true});
 
  const bursts=new Set();
@@ -995,13 +1343,16 @@ export function apply({source,settings,albums,stickers,audio={}}){
  clicks.signal.addEventListener('abort',clear,{once:true});
  document.addEventListener('visibilitychange',clear,{signal:clicks.signal});
  function tap(event){
+  if(!effects.tap)return;
   if(event.type==='pointerdown'&&(!event.isPrimary||event.button!==0))return;
   if(event.type==='click'&&event.detail!==0)return;
   if(document.hidden||document.documentElement.dataset.reducedMotion==='true'||matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches)return;
   const b=event.target.closest?.('button,[role="button"]');
+  // The send control gets one acknowledgement when Codex actually changes state.
+  if(b?.closest('[class*="ComposerLayoutRoot-"]')&&/^(发送消息|发送|Send|Send message)$/i.test(b.getAttribute('aria-label')||''))return;
   if(b?.closest('[data-composer-model-picker],[data-model-picker-view],[data-selected-reasoning-effort]'))return;
   if(!b||b.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]'))return;
-  if(!b.closest('[class*="ComposerLayoutRoot-"],[data-app-navigation-rail],[data-sidebar-navigation-root]')&&!b.querySelector('[data-jn-icon]'))return;
+  if(!b.closest('[data-image-preview-toolbar],[data-viewer-header-item],[class*="ComposerLayoutRoot-"],[data-app-navigation-rail],[data-sidebar-navigation-root]')&&!b.querySelector('[data-jn-icon]'))return;
   const r=b.getBoundingClientRect(),x=event.type==='pointerdown'?event.clientX:r.left+r.width/2,y=event.type==='pointerdown'?event.clientY:r.top+r.height/2;
   const box=document.createElement('span');
   box.dataset.jnBurst='';box.setAttribute('aria-hidden','true');

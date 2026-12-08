@@ -8,7 +8,7 @@ with socket.socket() as s:
 src=(p/'watch.mjs').read_text(encoding='utf-8-sig')
 src=src.replace(r'app:\/\/(?:-|codex)\/',r'file:\/\/\/').replace(r'app:\\/\\/(?:-|codex)\\/',r'file:\\/\\/\\/')
 # Count full payload builds, including ones a second in-page guard would discard.
-src=src.replace('JSON.stringify(css())', "JSON.stringify((console.log('bundle'),css()))")
+src=src.replace('JSON.stringify(css(true))', "JSON.stringify((console.log('bundle'),css(true)))")
 with tempfile.NamedTemporaryFile(dir=p,suffix='.mjs',delete=False) as f:
  f.write(src.encode());test=Path(f.name)
 proc=None
@@ -23,6 +23,14 @@ try:
    check='!!globalThis.__jumpNightLocalSheet'
    page.wait_for_function(check,timeout=6000)
    subprocess.run(['node',str(test),port],timeout=5,check=True)
+   assert page.evaluate("typeof __jnWakeArt==='function'&&!globalThis.__jnWantedArt")
+   page.goto((p/'fixture.html').as_uri()+'#home')
+   page.wait_for_function("document.querySelector('[data-jn-album] .jn-current')?.style.backgroundImage.includes('data:image/')",timeout=7000)
+   card=page.locator('[data-jn-album]')
+   for n in range(4):
+    old=card.get_attribute('title')
+    card.click()
+    page.wait_for_function("old=>document.querySelector('[data-jn-album]')?.title!==old",arg=old,timeout=5000)
    other=b.new_page();other.goto('data:text/html,<main></main>')
    other.wait_for_timeout(250);assert not other.evaluate(check)
    other.goto((p/'buttons.html').as_uri());other.wait_for_function(check,timeout=6000)
@@ -35,7 +43,7 @@ try:
   finally:b.close()
   assert proc.wait(timeout=6)==0
   builds=proc.stdout.read().splitlines()
-  assert builds==['bundle']*3,builds  # initial, new window, reload
+  assert builds==['bundle']*4,builds  # initial, new window, reload
   print('PASS existing, single instance, external exclusion, new window, reload, surfaces, shutdown')
 finally:
  if proc and proc.poll() is None:proc.kill();proc.wait()

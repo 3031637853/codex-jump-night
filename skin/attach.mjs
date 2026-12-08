@@ -2,7 +2,7 @@ import {css,sendStyle} from './style.mjs';
 import {setTimeout as wait} from 'node:timers/promises';
 const port=Number(process.argv[2]);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('端口无效');
-const base='127.0.0.1:'+port, source=css();
+const base='127.0.0.1:'+port, source=css(process.argv.includes('--with-watcher'));
 const until=Date.now()+45000;
 let result=false;
 while(Date.now()<until&&!result){

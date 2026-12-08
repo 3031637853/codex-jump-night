@@ -7,6 +7,10 @@
     "done": "01-done.png",
     "retry": "07-retry.png",
     "thanks": "03-thanks.png",
-    "empty": "04-empty.png"
+    "empty": "04-empty.png",
+    "cheer": "09-cheer.png",
+    "stage": "10-stage.png",
+    "save": "11-save.png",
+    "smile": "12-smile.png"
   }
 }

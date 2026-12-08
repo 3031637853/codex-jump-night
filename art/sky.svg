@@ -24,8 +24,24 @@
 <ellipse cx="518" cy="356" rx="345" ry="83" transform="rotate(-33 518 356)" fill="url(#screenFade)" opacity="0.052"/>
 <ellipse cx="847" cy="413" rx="295" ry="70" transform="rotate(-42 847 413)" fill="url(#screenFade)" opacity="0.058"/>
 <ellipse cx="667" cy="104" rx="215" ry="58" transform="rotate(-35 667 104)" fill="url(#screenFade)" opacity="0.05"/>
-<ellipse cx="535" cy="622" rx="165" ry="84" transform="rotate(-20 535 622)" fill="url(#screenFade)" opacity="0.044"/></mask></defs>
+<ellipse cx="535" cy="622" rx="165" ry="84" transform="rotate(-20 535 622)" fill="url(#screenFade)" opacity="0.044"/></mask>
+ <!-- Distant, out-of-focus stage lights. Gradients are baked into the sky. -->
+ <radialGradient id="lens">
+  <stop stop-color="white" stop-opacity=".46"/><stop offset=".47" stop-color="white" stop-opacity=".57"/>
+  <stop offset=".68" stop-color="white" stop-opacity=".64"/><stop offset=".84" stop-color="white" stop-opacity=".21"/>
+  <stop offset="1" stop-color="white" stop-opacity="0"/>
+ </radialGradient>
+ <radialGradient id="air"><stop stop-color="#84e6df" stop-opacity=".16"/><stop offset="1" stop-color="#84e6df" stop-opacity="0"/></radialGradient>
+ <radialGradient id="rose"><stop stop-color="#ef97ca" stop-opacity=".115"/><stop offset="1" stop-color="#ef97ca" stop-opacity="0"/></radialGradient>
+ </defs>
 <rect width="1280" height="820" fill="url(#top)"/><rect width="1280" height="820" fill="url(#bottom)" mask="url(#mix)"/><rect width="1280" height="820" fill="url(#shade)"/>
+<ellipse cx="47" cy="608" rx="237" ry="222" fill="url(#rose)"/>
+<circle cx="28" cy="530" r="24" fill="url(#lens)" opacity="0.06"/>
+<circle cx="66" cy="577" r="11" fill="url(#lens)" opacity="0.09"/>
+<circle cx="81" cy="591" r="4" fill="url(#lens)" opacity="0.16"/>
+<circle cx="142" cy="664" r="22" fill="url(#lens)" opacity="0.045"/>
+<circle cx="184" cy="690" r="7" fill="url(#lens)" opacity="0.09"/>
+<circle cx="288" cy="780" r="13" fill="url(#lens)" opacity="0.05"/>
 <rect width="1280" height="820" fill="url(#dots)" mask="url(#field)" opacity=".56"/>
 <!-- Keep pattern and highlights outside the reading column. -->
 <g mask="url(#wing)">

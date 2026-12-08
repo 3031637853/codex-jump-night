@@ -1,6 +1,6 @@
 // One observer per verified desktop session. No HTTP server, polling or profile edits.
 import net from 'node:net';
-import {apply,css} from './style.mjs';
+import {apply,css,albumURL} from './style.mjs';
 const port=Number(process.argv[2]);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
 const base='127.0.0.1:'+port;
@@ -22,7 +22,27 @@ function start(){
  // document. Never build or transfer the full asset bundle just to find out.
  const probes=new Map();
  const eligible='/^app:\\/\\/(?:-|codex)\\//.test(location.href)&&!!document.body&&!globalThis.__jumpNightLocalSheet';
+ // A pending promise costs no timer or extra port. Recheck the top-level origin
+ // on both sides of every transfer, including navigation during a file read.
+ const reads=new Map(),generation=new Map();
+ const local='/^app:\\/\\/(?:-|codex)\\//.test(location.href)';
+ function waitArt(sessionId,epoch,delivery=''){
+   if(generation.get(sessionId)!==epoch||![...pages.values()].includes(sessionId))return;
+   const expression=local+'&&(()=>{'+delivery+`
+     globalThis.__jnWakeArt?.(null);
+     return new Promise(resolve=>{
+       globalThis.__jnWakeArt=resolve;
+       if(globalThis.__jnWantedArt)resolve(globalThis.__jnWantedArt);
+     }).then(name=>{
+       if(name&&globalThis.__jnWantedArt===name)globalThis.__jnWantedArt=null;
+       return name;
+     });
+   })()`;
+   reads.set(send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId),{sessionId,epoch});
+ }
  function paint(sessionId){
+   const epoch=(generation.get(sessionId)||0)+1;generation.set(sessionId,epoch);
+   waitArt(sessionId,epoch);
    probes.set(send('Runtime.evaluate',{expression:eligible,returnByValue:true},sessionId),sessionId);
  }
  let connected=false;ws.onopen=()=>{connected=true;send('Target.setDiscoverTargets',{discover:true,filter:[{type:'page'}]})}
@@ -30,11 +50,17 @@ function start(){
  ws.onerror=()=>process.exit(connected?0:1);
  ws.onmessage=({data})=>{
    const {id,method,params:p,result,sessionId}=JSON.parse(data);
-   if(probes.has(id)){
+   if(reads.has(id)){
+     const {sessionId:s,epoch}=reads.get(id);reads.delete(id);
+     const name=result?.result?.value;
+     if(typeof name!=='string'||generation.get(s)!==epoch)return;
+     const url=albumURL(name);
+     waitArt(s,epoch,'globalThis.__jnReceiveArt?.('+JSON.stringify(name)+','+JSON.stringify(url)+');');
+   }else if(probes.has(id)){
      const target=probes.get(id);probes.delete(id);
      if(result?.result?.value!==true||![...pages.values()].includes(target))return;
      // Navigation can race the probe. Check the actual origin again in-page.
-     const expression='('+eligible+')&&('+apply.toString()+')('+JSON.stringify(css())+')';
+     const expression='('+eligible+')&&('+apply.toString()+')('+JSON.stringify(css(true))+')';
      send('Runtime.evaluate',{expression,returnByValue:true},target);
    }else if(pending.has(id)){
      const target=pending.get(id);pending.delete(id);
@@ -51,7 +77,7 @@ function start(){
        pages.delete(k);
      }
    }else if(method==='Target.targetDestroyed')pages.delete(p.targetId);
-   else if(method==='Target.detachedFromTarget'){for(const [k,s] of pages)if(s===p.sessionId)pages.delete(k)}
+   else if(method==='Target.detachedFromTarget'){generation.delete(p.sessionId);for(const [id,r] of reads)if(r.sessionId===p.sessionId)reads.delete(id);for(const [k,s] of pages)if(s===p.sessionId)pages.delete(k)}
    else if(method==='Page.domContentEventFired'&&[...pages.values()].includes(sessionId))paint(sessionId);
  };
 }

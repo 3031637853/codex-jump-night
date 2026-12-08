@@ -24,9 +24,9 @@ with sync_playwright() as w:
   assert stamp.is_visible() and (a['x']>=box['x']+box['width']+12 or a['y']+a['height']<=box['y']-12)
   v.screenshot(path=root/'docs/sticker.png',clip=dict(x=r['x']-220,y=r['y']-24,width=a['x']+a['width']-r['x']+240,height=146))
   seen={'done'}
-  for i in range(7):
+  for i in range(11):
    logo.click();seen.add(stamp.get_attribute('data-jn-sticker'))
-  assert len(seen)==8
+  assert len(seen)==12
   mode('新聊天')
   card=v.locator('[data-jn-album]');titles=set()
   for i in range(3):

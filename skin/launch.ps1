@@ -45,7 +45,7 @@ public static class JumpActivation {
  foreach($socket in $sockets){
    if($socket.LocalAddress -notin @('127.0.0.1','::1') -or $socket.OwningProcess -ne $ownerId -or (Get-Process -Id $socket.OwningProcess).Path -ne $exe){throw '监听地址、进程或安装路径不匹配，已停止。'}
  }
- & $node (Join-Path $PSScriptRoot 'attach.mjs') $port
+ & $node (Join-Path $PSScriptRoot 'attach.mjs') $port --with-watcher
  if($LASTEXITCODE){throw '未确认换肤成功。若窗口仍在加载，可再次双击。'}
  $watch=Join-Path $PSScriptRoot 'watch.mjs'
  $observer=Start-Process -FilePath $node -ArgumentList @(('"{0}"' -f $watch),$port) -WindowStyle Hidden -PassThru

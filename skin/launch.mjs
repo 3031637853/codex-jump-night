@@ -53,7 +53,7 @@ export async function launch(exe,leadingArgs=[]){
   if(done||info.webSocketDebuggerUrl!=='ws://127.0.0.1:'+port+expected)throw Error('调试地址与本次启动不匹配');
   async function run(name){
    if(done)throw Error('Codex 已退出');
-   worker=spawn(process.execPath,[path.join(here,name+'.mjs'),port],{stdio:'inherit',env:{...process.env,JN_BROWSER_PATH:expected}});
+   worker=spawn(process.execPath,[path.join(here,name+'.mjs'),port,'--with-watcher'],{stdio:'inherit',env:{...process.env,JN_BROWSER_PATH:expected}});
    const ended=new Promise((r,j)=>{worker.once('error',j);worker.once('exit',r)});
    const status=await Promise.race([ended,closed.then(()=>null)]);
    if(done){if(worker.exitCode===null)worker.kill();await ended;return}

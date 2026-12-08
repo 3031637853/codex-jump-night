@@ -20,3 +20,11 @@
 | send | [SE_DECIDE1_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_DECIDE1_old2.mp3) | 0–0.31 |
 | notice | [SE_UI_CHOICES_DECIDE](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_UI_CHOICES_DECIDE.mp3) | 0–1.48 |
 | back | [SE_CANCEL_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_CANCEL_old2.mp3) | 0–0.28 |
+
+- cheer · [system_practice_005_004](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/05minori/system_practice_005_004.mp3)
+
+- stage · [system_result_clear_006_001](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/06haruka/system_result_clear_006_001.mp3)
+
+- save · [system_practice_007_003](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/07airi/system_practice_007_003.mp3)
+
+- smile · [system_result_clear_008_007](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_result_clear_008_007.mp3)

@@ -134,7 +134,7 @@
 
 /* Paint recognized actions through busy transitions. Retain their events, labels and hit boxes. */
 @media screen and (forced-colors:none) {
- main[data-app-shell-main-surface] [class*="ComposerLayoutRoot-"] button:is(
+ :is(main[data-app-shell-main-surface],[data-image-preview-composer]) [class*="ComposerLayoutRoot-"] button:is(
    :is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])),
    :is([aria-label="停止" i],[aria-label="停止生成" i],[aria-label="停止响应" i],[aria-label="Stop" i],[aria-label="Stop generation" i],[aria-label="Stop generating" i]),
    :is([aria-label="暂停" i],[aria-label="Pause" i]),
@@ -488,6 +488,10 @@
  }
 }
 /* A single weaker reflection follows each broad ribbon. */
+html[data-jn-light-paused] {
+ & [data-jn-beam],& [data-jn-beam]::before,& [data-jn-beam]::after,
+ & [data-jn-light]::before,& [data-jn-light]::after {animation-play-state:paused!important}
+}
 @keyframes jn-cross {
  0%,100% {transform:translateX(-2%) skewX(-1deg);opacity:.71}
  46% {transform:translateX(2%) skewX(1.5deg);opacity:.96}
@@ -582,11 +586,20 @@
      --jn-cell:clamp(12px,1.15vw,19px);
      & :is(th,td) {padding:11px var(--jn-cell)!important;vertical-align:top}
      & th {padding-block:12px!important;background:#78d8c51a!important}
-     & thead tr:first-child th:first-child {border-start-start-radius:14px}
-     & thead tr:first-child th:last-child {border-start-end-radius:14px}
+     & thead {
+       background:
+         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='46' viewBox='0 0 180 46'%3E%3Cdefs%3E%3Cpattern id='p' width='8' height='8' patternUnits='userSpaceOnUse' patternTransform='rotate(24)'%3E%3Ccircle cx='4' cy='4' r='1.15' fill='%23afffe6' opacity='.24'/%3E%3C/pattern%3E%3C/defs%3E%3Cpath d='M42 46 78 0h18L60 46zm24 0L102 0h5L71 46z' fill='%2399eedd' opacity='.075'/%3E%3Cpath d='M85 46 120 0h60v46' fill='url(%23p)'/%3E%3Cpath d='M163 8q1 8 7 9-6 1-7 9-1-8-7-9 6-1 7-9' fill='%23b3eddc' opacity='.72'/%3E%3Cpath d='m148 27 1.3 3.2 3.2 1.3-3.2 1.3L148 36l-1.3-3.2-3.2-1.3 3.2-1.3z' fill='%23ffd39e'/%3E%3C/svg%3E") right center/180px 46px no-repeat,
+         linear-gradient(90deg,#ffb58ba6,#91bafeb3,#ff99ba99,#87e4c799) left bottom/100% 1px no-repeat;
+     }
+     & thead tr:first-child th:first-child {
+       border-start-start-radius:14px;
+       &::before {content:"";display:inline-block;width:1.3em;height:1.3em;margin-inline-end:.48em;vertical-align:-.27em;background:url(@leaf.svg) center/contain no-repeat}
+     }
+     & thead tr:first-child th:last-child {border-start-end-radius:14px;padding-inline-end:42px!important}
      & tbody tr:last-child td {padding-bottom:13px!important}
      & table {margin-block:0!important;background:transparent!important}
-     & tbody tr:hover {background:#bcfff508}
+     & tbody tr:nth-child(even) {background:#a1caff06}
+     & tbody tr:is(:hover,:focus-within) {background:#99eedd14}
    }
    /* The app already paints ViewToggleContent. Paint only that inner target. */
    & [data-model-picker-view] [data-model-picker-view-toggle]:is(:hover,:focus,[data-highlighted],[role]) {
@@ -613,23 +626,92 @@
 }
 [data-jn-album] {
  display:block;position:relative;isolation:isolate;flex:none;align-self:center;
- width:min(380px,76%,42vh);aspect-ratio:16/9;margin:19px auto 27px;
+ width:min(466px,86%,51vh);aspect-ratio:2.16;margin:19px auto 27px;
  border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;
- transform:rotate(-1.6deg);border-radius:14px;box-shadow:0 11px 27px #0b12283b;
- -webkit-app-region:no-drag;
- &::before,&::after {content:"";position:absolute;pointer-events:none}
- &::before {inset:-4px;transform:rotate(4deg);border-radius:16px;background:linear-gradient(120deg,#a5f3dc66,#accaff33,#ffbbd466);border:1px solid #fff5}
- &::after {left:36%;top:-10px;width:28%;height:20px;transform:rotate(-4deg);background:repeating-linear-gradient(115deg,#b5ebdfcf 0 6px,#dcfaf3cc 6px 12px);box-shadow:0 1px 3px #18243120}
- &>span {position:absolute;inset:0;border-radius:inherit;background:center/cover no-repeat;box-shadow:0 0 0 4px #e6faff26;opacity:0;transform:translateX(-5px) rotate(-2deg) scale(.98);pointer-events:none}
- &>span.jn-current {opacity:1;transform:none}
+ container-type:inline-size;border-radius:14px;perspective:850px;filter:drop-shadow(0 10px 10px #07122059) drop-shadow(0 2px 2px #09132644);-webkit-app-region:no-drag;
  &:focus-visible {outline:2px solid #9eedd6;outline-offset:8px}
+ & * {pointer-events:none}
+}
+.jn-ticket {
+ --tx:0;--ty:0;--shine:0;
+ position:absolute;inset:0;overflow:hidden;isolation:isolate;
+ background:#fff8ed;border-radius:3cqw;box-shadow:inset 0 0 0 1px #fff;
+ transform:rotateX(calc(var(--ty)*-6deg)) rotateY(calc(var(--tx)*8deg)) rotateZ(-2deg);
+ mask:radial-gradient(circle at 81.5% 0,transparent 1.6cqw,black 1.8cqw) intersect,
+      radial-gradient(circle at 81.5% 100%,transparent 1.6cqw,black 1.8cqw);
+ & .jn-print {position:absolute;inset:1cqw 18.5% 1cqw 1cqw;overflow:hidden;border-radius:2cqw 0 0 2cqw}
+ & .jn-print>span {position:absolute;inset:0;background:center/cover no-repeat;opacity:0;
+   translate:calc(var(--tx)*-.38cqw) calc(var(--ty)*-.2cqw);scale:1.011}
+ & .jn-print>.jn-current {opacity:1;transform:translateZ(0)}
+ & .jn-stub {position:absolute;inset:1cqw 1cqw 1cqw 81.5%;display:flex;flex-direction:column;
+   justify-content:space-evenly;align-items:center;border-left:1px dashed color-mix(in srgb,currentColor 38%,transparent);border-radius:0 2cqw 2cqw 0;
+   background:repeating-linear-gradient(125deg,transparent 0 1.5cqw,#ffffff38 1.5cqw 3cqw) #a7e8db;color:#184a50}
+ & i:first-child {width:8cqw;height:8cqw;background:url(@leaf.svg) center/contain no-repeat;
+   transform:translate(calc(var(--tx)*.65cqw),calc(var(--ty)*.55cqw))}
+ & b {font:italic 900 11cqw/1 Arial;letter-spacing:-.5cqw}
+ & small {font:bold 2.1cqw Arial;letter-spacing:.18cqw}
+ & i:last-child {width:68%;height:13%;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 10px,transparent 10px 12px)}
+ /* The foil is printed in the stock. Only its reflection moves. Keep faces clear. */
+ & .jn-foil {
+   position:absolute;inset:0;border-radius:inherit;overflow:hidden;
+   box-shadow:inset 0 1px #fff,inset 0 -2px #77485a32;
+   mask:linear-gradient(to bottom,#000,#0002 28%,#0001 58%,#000 96%),
+        linear-gradient(to right,#000,transparent 15%,transparent 71%,#000 84%);
+ }
+ & .jn-foil::before {
+   content:"";position:absolute;inset:0;opacity:var(--shine);
+   mask:url(@leaf.svg) 1.4cqw .8cqw/7cqw 7cqw repeat;
+   background:linear-gradient(116deg,transparent 36%,#b6ffff77 43%,#fff 47%,#ffe3acbb 50%,#ffcfe477 52%,transparent 61%)
+     calc(50% + var(--tx)*38% + var(--ty)*12%) 50% / 240% 100%;
+ }
+ & .jn-foil::after {
+   content:"";position:absolute;inset:0;opacity:var(--shine);
+   background:radial-gradient(ellipse 26% 58% at calc(50% + var(--tx)*48%) calc(50% + var(--ty)*49%),#fff9,transparent),
+     repeating-linear-gradient(113deg,transparent 0 3px,#fff5 3.3px,transparent 3.9px);
+   mask:linear-gradient(113deg,transparent 41%,black 49%,transparent 57%) calc(50% + var(--tx)*38% + var(--ty)*12%) 50%/240% 100%;
+ }
+ &::before,&::after {content:"";position:absolute;z-index:1;inset:-38% -64%;opacity:var(--shine)}
+ &::before {background:linear-gradient(114deg,transparent 39%,#a6eaff18 45%,#fff5 49.7%,#fff1 50%,#fff4 51%,#ffe8ba20 54%,transparent 61%);
+   transform:translate(calc(var(--tx)*23%),calc(var(--ty)*16%)) rotate(calc(var(--ty)*4deg))}
+ &::after {background:linear-gradient(115deg,transparent 44%,#a0ecff35 47%,#ffceea30 50%,#fff7bd42 52%,#90ffde30 54%,transparent 60%);
+   mask:radial-gradient(white .55px,transparent .95px) 0 0/3px 3px;
+   transform:translate(calc(var(--tx)*29%),calc(var(--ty)*-9%))}
+ /* Small foil facets catch the light at different angles, without idle blinking. */
+ & .jn-glint {
+   --catch:clamp(0,calc(1 - abs(var(--tx) + var(--ty)*.24 - var(--angle))*4.6),1);
+   position:absolute;z-index:2;left:4%;top:15%;width:6cqw;height:6cqw;
+   opacity:calc(var(--catch)*var(--shine));transform:scale(calc(.48 + var(--catch)*.62)) rotate(10deg);
+   filter:drop-shadow(0 0 1px #47818b99) drop-shadow(0 0 4px #fff7bc);
+ }
+ & .jn-glint::before {content:"";position:absolute;inset:0;background:white;mask:url(@spark.svg) center/contain no-repeat}
+ & .jn-glint:nth-last-child(2) {left:63%;top:87%;width:4.3cqw;height:4.3cqw}
+ & .jn-glint:last-child {left:91%;top:8%;width:5cqw;height:5cqw}
+ & .jn-stub {box-shadow:inset 1px 0 #fff8,inset 3px 0 6px #43334b0d}
+ & .jn-stub b {text-shadow:0 1px #ffffffad}
+ & .jn-stub i:first-child {filter:drop-shadow(0 1px 0 #fffe) drop-shadow(0 2px 2px #28283730)}
+
 }
 @media (prefers-reduced-motion:no-preference) {
- html:not([data-reduced-motion=true]) [data-jn-album]>span {transition:opacity .29s ease,transform .38s cubic-bezier(.22,.75,.24,1)}
- html:not([data-reduced-motion=true]) [data-jn-album]>span.jn-current {animation:jn-deal .38s cubic-bezier(.22,.75,.24,1)}
- @keyframes jn-deal {from{transform:translate(10px,-4px) rotate(2.2deg) scale(.985)}to{transform:none}}
+ html:not([data-reduced-motion=true]) .jn-ticket {
+   transition:transform .23s ease-out;
+   & .jn-stub {transition:background-color .28s ease,color .28s ease}
+   &::before,&::after,& i:first-child {transition:transform .2s ease-out,opacity .24s}
+   & .jn-print>span {transition:opacity .28s,translate .22s ease-out}
+   & .jn-glint {transition:opacity .16s ease-out,transform .2s ease-out}
+   & .jn-foil::before,& .jn-foil::after {
+     transition:background-position .19s ease-out,mask-position .19s ease-out,opacity .23s;
+   }
+   & .jn-current {animation:jn-deal .36s ease-out}
+   & .jn-current::after {
+     content:"";position:absolute;inset:0;opacity:0;
+     background:linear-gradient(112deg,transparent 28%,#c0fff522 40%,#fff8 49%,#fff1 50%,#fff4 52%,transparent 66%);
+     animation:jn-uncover .68s ease-out both;
+   }
+ }
+ @keyframes jn-uncover {0%{transform:translateX(-85%);opacity:0}24%{opacity:.8}100%{transform:translateX(90%);opacity:0}}
+ @keyframes jn-deal {from{transform:translateX(5%) rotate(1deg)}}
 }
-@media(max-height:640px){[data-jn-album]{width:min(52%,25vh);margin-block:13px 18px}}
+@media(max-height:640px){[data-jn-album]{width:min(68%,31vh);margin-block:13px 18px}}
 @media(max-height:450px),print{[data-jn-album]{display:none}}
 @media(prefers-reduced-motion:reduce){[data-model-picker-view][data-transitions-ready] * {transition-duration:0s!important}html:is(.dark,[data-theme="dark"]) [data-model-picker-view][data-transitions-ready=true]{transition-duration:0s!important}}
 
@@ -664,25 +746,25 @@
  main [data-jn-album-host] {
    gap:clamp(12px,2.4vh,23px)!important;
    & > .size-14[aria-hidden="true"] {display:none!important}
-   & > [data-jn-album] {width:min(365px,72%,38vh);margin:13px auto 5px}
+   & > [data-jn-album] {width:min(446px,84%,46vh);margin:13px auto 5px}
  }
 }
 @media screen and (min-height:451px) and (max-height:660px) {
- main [data-jn-album-host] > [data-jn-album] {width:min(50%,23vh)}
+ main [data-jn-album-host] > [data-jn-album] {width:min(64%,29vh)}
 }
 
 
 /* One continuous frosted silhouette behind the scrollable native editor. */
 /* The curved shoulder and the logo share a center measured halfway
    down the curve. Reserve the same height for the adjoining native rail. */
-main[data-app-shell-main-surface] {
+:is(main[data-app-shell-main-surface],[data-image-preview-composer]) {
  --jn-rise:45px;--jn-shoulder:173px;--jn-headroom:calc(var(--jn-rise) + 6px);
  @media(max-width:880px),(max-height:650px){--jn-rise:38px;--jn-shoulder:149px}
 }
 [data-jn-mark]{display:none}
 @media screen and (min-height:461px) and (forced-colors:none) {
- main[data-app-shell-main-surface] [data-jn-input-host] {anchor-scope:--jn-input;isolation:isolate}
- html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface] {
+ :is(main[data-app-shell-main-surface],[data-image-preview-composer]) [data-jn-input-host] {anchor-scope:--jn-input;isolation:isolate}
+ html:is(.dark,[data-theme="dark"]) :is(main[data-app-shell-main-surface],[data-image-preview-composer]) {
    & [class*="ComposerLayoutRoot-"]:not(.ComposerLayoutRoot-samples)[data-jn-has~="input"] {
      anchor-name:--jn-input;margin-top:var(--jn-headroom)!important;padding-top:3px!important;
      background:transparent!important;border-color:transparent!important;
@@ -727,7 +809,7 @@ main[data-app-shell-main-surface] {
 html{--jn-send-base:#21483a}
 [data-jn-logo]{display:none}
 @media screen and (min-height:461px) and (forced-colors:none){
- html:is(.dark,[data-theme="dark"]) main button[data-jn-logo]{
+ html:is(.dark,[data-theme="dark"]) :is(main,[data-image-preview-composer]) button[data-jn-logo]{
  display:block;position:absolute;position-anchor:--jn-input;z-index:13;--logo-width:102px;--logo-height:37px;--logo-gap:11px;
  top:calc(anchor(top) - var(--jn-rise) + var(--logo-gap));
  left:calc(anchor(right) - (var(--jn-shoulder) - 25px + var(--logo-width)) / 2);
@@ -741,7 +823,7 @@ html{--jn-send-base:#21483a}
 [data-jn-sticker]{position:fixed;z-index:38;pointer-events:none;background-size:contain;background-position:center;background-repeat:no-repeat;filter:drop-shadow(0 3px 5px #05132048)}
 @media(prefers-reduced-motion:no-preference){
  html:not([data-reduced-motion=true]) [data-jn-logo].jn-jump{animation:jn-hop .72s both}
- html:not([data-reduced-motion=true]) main button[data-jn-logo].jn-jump::after{animation:jn-flash .72s both}
+ html:not([data-reduced-motion=true]) :is(main,[data-image-preview-composer]) button[data-jn-logo].jn-jump::after{animation:jn-flash .72s both}
  html:not([data-reduced-motion=true]) [data-jn-sticker]{animation:jn-peek 2.1s both}
 }
 @keyframes jn-hop{0%,100%{transform:none}15%{transform:scale(1.06,.86)}39%{transform:translateY(-11px) rotate(-4deg) scale(.97,1.08)}61%{transform:scale(1.04,.94)}78%{transform:translateY(-3px) rotate(2deg)}}
@@ -1481,12 +1563,17 @@ html [data-jn-audio]:popover-open {
  font:13px/1.4 system-ui;-webkit-app-region:no-drag;
  & > div:first-child {height:44px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #afdad527;margin-bottom:6px}
  & strong {padding-left:26px;background:url(@leaf.svg) left center/20px no-repeat;font-size:14px;font-weight:600}
- & label {display:flex;align-items:center;gap:8px;color:#cedce4;cursor:pointer;font-size:12px;min-height:32px}
  & input {margin:0;cursor:pointer;appearance:none;box-sizing:border-box}
- & input[type=checkbox] {width:32px;height:18px;border:1px solid #82949e;border-radius:12px;background:#364554;display:grid;align-items:center;padding:2px}
- & input[type=checkbox]::before {content:'';width:12px;height:12px;border-radius:50%;background:#edf7ff}
- & input[type=checkbox]:checked {background:#9ae4cc;border-color:#9ae4cc}
- & input[type=checkbox]:checked::before {justify-self:end;background:#193d37}
+ & .jn-quick {display:flex;align-items:center;gap:3px}
+ & .jn-quick button {border:none;background:transparent;border-radius:9px}
+ & .jn-quick svg {width:18px;height:18px}
+ & .jn-quick button:is(:hover,:focus-visible) {background:#b5e8e919}
+ & .jn-quick button[data-effect][aria-pressed=false] {color:#8997a5;position:relative}
+ & .jn-quick button[data-effect][aria-pressed=false]::after {content:'';position:absolute;width:21px;height:1.5px;background:currentColor;transform:rotate(45deg);box-shadow:0 -1px #253442}
+ & .jn-quick button:last-child {margin-left:6px;position:relative}
+ & .jn-quick button:last-child::before {content:'';position:absolute;left:-5px;height:15px;width:1px;background:#b1d6dd38}
+ &[data-muted=true] .jn-quick button:last-child {color:#ffb6c9}
+ @media(max-width:320px){& strong{width:20px;overflow:hidden;white-space:nowrap}}
  & [data-channel] {--tint:#92e5ce;display:grid;grid-template-columns:30px max-content minmax(0,1fr) 38px;gap:9px;align-items:center;min-height:41px}
  & [data-channel=voice] {--tint:#a9caff}
  & button {display:grid;place-items:center;width:30px;height:30px;padding:0;border-radius:50%;cursor:pointer;color:var(--tint);
@@ -1502,4 +1589,122 @@ html [data-jn-audio]:popover-open {
  &[data-muted=true] [data-channel] {opacity:.55}
  & :disabled {cursor:default}
  @media(forced-colors:active){& input {appearance:auto}}
+}
+
+/* Native image viewer, including its detached composer. Keep the canvas,
+   zoom geometry, draggable handle and window controls under client control. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme=dark]) {
+   & [data-image-preview-composer] {
+     --jn-rise:32px;--jn-shoulder:139px;--jn-headroom:0px;
+     & [class*="ComposerLayoutRoot-"] {border-radius:21px!important}
+     & [data-jn-logo] {pointer-events:auto}
+     & button[data-jn-logo] {--logo-width:80px;--logo-height:29px;--logo-gap:7px}
+     & [data-composer-navigation-target=reasoning] {margin-inline-end:7px}
+     & [data-dictation-button] {margin-inline-end:5px}
+     & :is(textarea,[contenteditable=true]):focus {outline:none!important;box-shadow:none!important}
+   }
+   & [data-jn-audio]:popover-open {pointer-events:auto}
+   & .codex-dialog [data-jn-sticker] {z-index:55}
+   & :is(.codex-dialog,[data-app-shell-tab-panel-controller]):has([data-image-preview-toolbar],[data-image-preview-composer]) [data-viewer-header-item] {
+     & button {
+       background:linear-gradient(125deg,#30384afa,#21363dfa)!important;
+       color:#e4f4f3!important;box-shadow:inset 0 0 0 1px #a2e5d449!important;border-radius:12px!important;
+     }
+     & [class*="compound-"] {border-radius:12px!important;box-shadow:inset 0 0 0 1px #a2e5d449!important;background:#243740!important}
+     & [class*="compound-"] button {background:transparent!important;border-radius:0!important;box-shadow:none!important}
+     & [class*="compound-"] button+button {border-inline-start:1px solid #b1d6dd32!important}
+     & button svg {color:#a9ebd8!important}
+     & button:is([aria-label*="下载"],[aria-label*="Download" i]) svg {color:#a9ceff!important}
+     & button:is([aria-label*="关闭"],[aria-label*="Close" i]) svg {color:#ffb3ca!important}
+     & button:is([aria-label*="侧边"],[aria-label*="side panel" i]) svg {color:#ffc39c!important}
+     & button:enabled:is(:hover,[aria-expanded=true]) {background:#335451!important;color:#c6ffed!important}
+   }
+   & [data-image-preview-toolbar] :has(>[data-viewer-toolbar-drag-handle]) {
+     background:linear-gradient(120deg,#303849fc,#202d3bfc 55%,#203a40fc)!important;
+     border-radius:15px!important;border-color:#97d4c758!important;
+     box-shadow:inset 0 1px #cefff21a,inset 0 0 0 1px #a2e5d439,0 5px 14px #08101d38!important;
+     & button {color:#e0ebf2!important;border-radius:10px!important}
+     & button svg {color:#9de9cf!important}
+     & button[data-viewer-toolbar-drag-handle] svg {color:#9baebb!important}
+     & button[aria-label*="评论"] svg,& button[aria-label*="comment" i] svg {color:#a9cbff!important}
+     & button[aria-label*="背景"] svg,& button[aria-label*="background" i] svg {color:#ffbf98!important}
+     & button[aria-label*="擦除"] svg,& button[aria-label*="erase" i] svg {color:#ffaccd!important}
+     & button:enabled:is(:hover,[aria-expanded=true],[aria-pressed=true],[data-state=on],[data-viewer-selected=true]) {background:#93e6cd25!important;color:#c0ffe9!important}
+   }
+   & :is([data-image-preview-toolbar],[data-viewer-header-item]) button:focus-visible {outline:2px solid #99eedd!important;outline-offset:-3px}
+ }
+ @media(min-height:461px){
+   html:is(.dark,[data-theme=dark]) [data-image-preview-composer] [data-jn-input-host] {padding-top:var(--jn-rise)}
+ }
+ @media(max-height:650px){
+   html:is(.dark,[data-theme=dark]) [data-image-preview-composer] {
+     --jn-rise:26px;--jn-shoulder:123px;
+     & button[data-jn-logo] {--logo-width:68px;--logo-height:24px;--logo-gap:6px}
+   }
+ }
+}
+
+/* Codex marks a visible range, sometimes spanning several virtualized groups.
+   Use its last message as the reading marker without changing aria-current. */
+@media screen and (forced-colors:none) {
+ [data-thread-user-message-navigation-rail-list] button[data-thread-user-message-navigation-item-id] {
+   --note:#ffb88e;
+   &:nth-child(4n+2){--note:#a1caff}
+   &:nth-child(4n+3){--note:#ffaccd}
+   &:nth-child(4n){--note:#99eedd}
+   & > [class*="Marker-"] {color:var(--note)}
+   & > [class*="Marker-"]::before {border-radius:3px}
+   & > [data-bookmarked]::after {background:#ffda8f}
+   &:is(:focus-visible,[data-scrub-target]) > [class*="Marker-"] {opacity:1}
+ }
+ [data-thread-user-message-navigation-rail-list] {
+   /* Leave room for both tips at the viewport and virtual group edges. */
+   padding-block:3px;
+   & > div > div:has(> button[data-thread-user-message-navigation-item-id]) {overflow-clip-margin:3px}
+   & button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) {
+     position:relative;
+     /* The hit row is only 10px tall. Let the star extend beyond it. */
+     &::after {
+       content:"";position:absolute;pointer-events:none;
+       right:0;top:50%;translate:0 -50%;width:15px;height:15px;
+       background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23aff5dc' d='M8 0C9.4 5.4 10.6 6.6 16 8C10.6 9.4 9.4 10.6 8 16C6.6 10.6 5.4 9.4 0 8C5.4 6.6 6.6 5.4 8 0Z'/%3E%3C/svg%3E") center/contain no-repeat;
+     }
+     &:is(:hover,:focus-visible,[data-scrub-target])::after {width:9px}
+   }
+   & button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) > [class*="Marker-"] {
+     opacity:1;color:var(--note);
+     &::before {
+       background:linear-gradient(90deg,var(--note),color-mix(in srgb,var(--note) 36%,white) 60%,#a4f3d9);
+       box-shadow:0 0 0 .45px var(--note),0 0 4px color-mix(in srgb,var(--note) 36%,transparent);
+     }
+   }
+   /* The same progress drives the bookmark dot. Release it for the native hover fan. */
+   &:not(:hover):not([data-scrubbing]):not(:has([data-scrub-target],:focus-visible))
+   button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) > [class*="Marker-"] {
+     --marker-progress:max(.5,var(--navigation-rail-audio-level,0));
+   }
+ }
+}
+
+/* Follow the outside silhouette. Keep native validation and high contrast. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme="dark"]) body {
+   & [data-jn-field-ring]:focus-within:not(:has([aria-invalid=true],:user-invalid)):not([aria-invalid=true],:user-invalid) {
+     outline:2px solid #97e4cf!important;
+     outline-offset:-2px!important;
+     box-shadow:0 0 0 3px #8be5c814,inset 0 1px #e2fff518!important;
+     &[data-jn-field-ring=plain] {border-radius:9px!important}
+     &[data-jn-field-ring=address] {
+       border-radius:999px!important;
+       background:linear-gradient(105deg,#273845,#20383e)!important;
+       color:#edf9fa;
+       & [data-browser-sidebar-address-input]::placeholder {color:#b6cdd5;opacity:1}
+     }
+     & [data-jn-field=inner]:focus {
+       outline:none!important;box-shadow:none!important;
+       background-color:transparent!important;caret-color:#a4f5da;
+     }
+   }
+ }
 }

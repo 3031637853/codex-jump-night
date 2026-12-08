@@ -9,6 +9,8 @@ with sync_playwright() as pw:
         p.set_default_timeout(3000)
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
+        p.add_init_script("""window.moves=[];const animate=Element.prototype.animate;
+        Element.prototype.animate=function(f,o){if(o?.id==='jn-popup'&&f[0].translate)moves.push(f[0].translate);return animate.apply(this,arguments)}""")
         p.goto((root/'交互预览.html').as_uri())
         p.evaluate("""()=>{
           const row=document.createElement('button');row.id='sample';row.textContent='Example';
@@ -28,6 +30,9 @@ with sync_playwright() as pw:
         rect=menu.bounding_box()
         assert rect['x']+rect['width']<=800 and rect['y']+rect['height']<=600
         assert menu.get_by_text('Disabled').is_disabled()
+        p.keyboard.press('ArrowRight')
+        p.keyboard.press('ArrowLeft')
+        assert p.evaluate('moves')==['4px 0','-4px 0']
         p.keyboard.press('ArrowRight')
         menu.get_by_text('Example action').click()
         assert not menu.count()
