@@ -125,7 +125,7 @@ try{
  assert.equal(await ev('count'),1);
  assert.equal(await ev("document.querySelector('.jn-status').textContent"),'暂无更新');
  assert.ok(await ev("document.querySelector('.jn-build').textContent").then(x=>x.includes(version)));
- for(const [tag,status] of [['v0.2.0','有新版本'],['v0.10.0','有新版本'],[null,'暂时连不上 GitHub'],['invalid','暂时连不上 GitHub']]){
+ for(const [tag,status] of [['v0.2.0','已是最新正式版'],['v0.10.0','有新版本'],[null,'暂时连不上 GitHub'],['invalid','暂时连不上 GitHub']]){
    await ev("tag="+JSON.stringify(tag)+";document.querySelector('.jn-check').click()");
    await wait(60);
    assert.equal(await ev("document.querySelector('.jn-status').textContent"),status);

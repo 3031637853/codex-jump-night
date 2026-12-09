@@ -34,7 +34,7 @@ export function albumURL(name){
  }catch{return null}
 }
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.2.0-dev.2';
+export const version='0.2.0';
 // Order determines the next ticket. Scope each band's artwork to html[data-jn-band].
 export const bands=[{id:'mmj',name:'MORE MORE JUMP！',cover:'01-four.webp',accent:'#98ead4'}];
 export function css(lazy=false){

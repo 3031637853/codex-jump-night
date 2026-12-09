@@ -8,7 +8,7 @@
 
 **[下载皮肤](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-下面的截图对应主分支。Windows 可以直接装 Release 里的 v0.1.0，想用周年闪卡、角色语音和额度血条，或者想在 macOS、Linux 上试试，可以下载[主分支源码](https://github.com/3031637853/codex-jump-night/archive/refs/heads/main.zip)。
+Windows、macOS 和 Linux 的启动包都放在 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 里，按系统下载就行。
 
 ## 界面展示
 
@@ -140,7 +140,7 @@
 
 ### 下载并解压
 
-直接去 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest)，在页面下方展开 **Assets**，下载文件名以 `Windows.zip` 结尾的压缩包。只想装皮肤的话，用这个包就行，下面两个 `Source code` 是源码。
+打开 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest)，在页面下方展开 **Assets**。Windows 下载以 `Windows.zip` 结尾的文件，macOS 和 Linux 下载以 `macOS-Linux.zip` 结尾的文件。
 
 解压后，把整个文件夹放到平时不会清理的位置。启动时还会用到里面的脚本和图片，所以要一起保留。
 
@@ -165,9 +165,7 @@
 
 以后想从桌面启动的话，可以右键「启动 Jump Night.cmd」，选择「显示更多选项 → 发送到 → 桌面快捷方式」。原来的 Codex 快捷方式也可以留着，方便换回原版。
 
-### macOS 和 Linux（源码版）
-
-这两个系统暂时没有单独的 Release 包，可以从[仓库首页](https://github.com/3031637853/codex-jump-night)点 **Code → Download ZIP**，解压后使用对应的启动脚本。
+### macOS 和 Linux
 
 先装好 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本，把 Codex 切到深色并完全退出。启动期间会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。用完后完全退出 Codex，端口就会关闭。
 
