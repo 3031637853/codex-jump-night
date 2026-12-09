@@ -25,13 +25,13 @@ with sync_playwright() as w:
   assert n.evaluate("e=>getComputedStyle(e,'::after').width")=='15px'
   assert 'svg' in n.evaluate("e=>getComputedStyle(e,'::after').backgroundImage")
   # Several visible messages can be current, including across virtual groups.
-  assert n.evaluate("""e=>{
+  assert n.evaluate("""async e=>{
     const list=e.parentElement,a=document.createElement('div'),b=document.createElement('div');
     a.append(e.cloneNode(true),e.cloneNode(true));b.append(e.cloneNode(true));list.append(a,b);
     const lit=()=>Array.from(list.querySelectorAll('button')).filter(x=>getComputedStyle(x,'::after').backgroundImage!=='none');
-    const first=lit().length===1&&lit()[0]===b.lastChild;
+    await Promise.resolve();const first=lit().length===1&&lit()[0]===b.lastChild;
     b.lastChild.removeAttribute('aria-current');
-    const second=lit().length===1&&lit()[0]===a.lastChild;
+    await Promise.resolve();const second=lit().length===1&&lit()[0]===a.lastChild;
     a.remove();b.remove();return first&&second
   }""")
   p.mouse.move(0,0)

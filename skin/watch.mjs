@@ -1,5 +1,6 @@
 // One observer per verified desktop session. No HTTP server, polling or profile edits.
 import net from 'node:net';
+import {latestRelease} from './release.mjs';
 import {apply,css,albumURL} from './style.mjs';
 const port=Number(process.argv[2]);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
@@ -32,8 +33,12 @@ function start(){
      globalThis.__jnWakeArt?.(null);
      return new Promise(resolve=>{
        globalThis.__jnWakeArt=resolve;
-       if(globalThis.__jnWantedArt)resolve(globalThis.__jnWantedArt);
+       if(globalThis.__jnCheckRelease)resolve("/release");
+       else if(globalThis.__jnWantedCover)resolve(globalThis.__jnWantedCover);
+       else if(globalThis.__jnWantedArt)resolve(globalThis.__jnWantedArt);
      }).then(name=>{
+       if(name==="/release")globalThis.__jnCheckRelease=false;
+       if(name&&globalThis.__jnWantedCover===name)globalThis.__jnWantedCover=null;
        if(name&&globalThis.__jnWantedArt===name)globalThis.__jnWantedArt=null;
        return name;
      });
@@ -54,6 +59,20 @@ function start(){
      const {sessionId:s,epoch}=reads.get(id);reads.delete(id);
      const name=result?.result?.value;
      if(typeof name!=='string'||generation.get(s)!==epoch)return;
+     if(name==='/release'){
+       // Re-arm before the network round trip so artwork never waits for GitHub.
+       waitArt(s,epoch);
+       latestRelease().then(tag=>{
+         if(ws.readyState===1&&generation.get(s)===epoch)
+           send('Runtime.evaluate',{expression:local+'&&globalThis.__jnReleaseResult?.('+JSON.stringify(tag)+')'},s);
+       });
+       return;
+     }
+     if(name.startsWith('/cover/')){
+       const file=name.slice(7),url=albumURL(file);
+       waitArt(s,epoch,'globalThis.__jnReceiveCover?.('+JSON.stringify(file)+','+JSON.stringify(url)+');');
+       return;
+     }
      const url=albumURL(name);
      waitArt(s,epoch,'globalThis.__jnReceiveArt?.('+JSON.stringify(name)+','+JSON.stringify(url)+');');
    }else if(probes.has(id)){

@@ -11,9 +11,9 @@ out.mkdir(parents=True,exist_ok=True)
 subprocess.run(['node','skin/preview.mjs'],cwd=root,check=True)
 tracked=subprocess.check_output(['git','ls-files','-z','art','docs'],cwd=root).decode().split(chr(0))
 shared=[x for x in tracked if x]+['README.md','LICENSE','theme.txt','交互预览.html','按钮对照.html']
-shared+=['skin/'+x for x in ('attach.mjs','watch.mjs','style.mjs','style.css','preview.mjs','fixture.html','buttons.html')]
+shared+=['skin/'+x for x in ('attach.mjs','watch.mjs','release.mjs','style.mjs','style.css','preview.mjs','fixture.html','buttons.html')]
 shared.extend('art/stickers/'+name+'.png' for name in ('09-cheer','10-stage','11-save','12-smile'))
-shared=sorted(set(shared)|{"docs/settings.png"}|{f.relative_to(root).as_posix() for f in (root/"art/audio").iterdir() if f.suffix==".mp3" or f.name=="README.md"})
+shared=sorted(set(shared)|{"docs/settings.png","docs/version.png","docs/band.png"}|{f.relative_to(root).as_posix() for f in (root/"art/audio").iterdir() if f.suffix==".mp3" or f.name=="README.md"})
 for platform,extra in [('Windows',['启动 Jump Night.cmd','预览皮肤.cmd','skin/launch.ps1']),
                        ('macOS-Linux',['Jump-Night.command','Jump-Night.sh','skin/launch.mjs'])]:
     dest=out/('Jump-Night-'+platform+'.zip')

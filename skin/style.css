@@ -134,6 +134,18 @@
 
 /* Paint recognized actions through busy transitions. Retain their events, labels and hit boxes. */
 @media screen and (forced-colors:none) {
+ /* The native shortcut replaces the SVG while interruption is armed.
+    Cover the entire painted stop glyph for exactly the same interval. */
+ :is(main[data-app-shell-main-surface],[data-image-preview-composer]) [class*="ComposerLayoutRoot-"]
+ button.size-token-button-composer:has(> span.text-composer-primary.select-none) {
+   position:relative;border:0!important;--jn-action:none!important;--jn-base:transparent!important;
+   & > span.text-composer-primary.select-none {
+     position:absolute;inset:0;display:grid;place-items:center;box-sizing:border-box;
+     border:2px solid #ffabca;border-radius:20%;background:#392d40!important;
+     color:#ffcee1!important;font:700 10px/1 "Segoe UI",system-ui,sans-serif!important;
+     letter-spacing:.02em;text-transform:uppercase;pointer-events:none;
+   }
+ }
  :is(main[data-app-shell-main-surface],[data-image-preview-composer]) [class*="ComposerLayoutRoot-"] button:is(
    :is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])),
    :is([aria-label="停止" i],[aria-label="停止生成" i],[aria-label="停止响应" i],[aria-label="Stop" i],[aria-label="Stop generation" i],[aria-label="Stop generating" i]),
@@ -809,9 +821,9 @@ html{--jn-send-base:#21483a}
  top:calc(anchor(top) - var(--jn-rise) + var(--logo-gap));
  left:calc(anchor(right) - (var(--jn-shoulder) - 25px + var(--logo-width)) / 2);
  width:var(--logo-width);height:var(--logo-height);padding:0;border:none;cursor:pointer;-webkit-app-region:no-drag;
- background:transparent url(@unit.webp) center/contain no-repeat!important;transform-origin:50% 90%;touch-action:manipulation;
+ background:transparent var(--jn-unit,url(@unit.webp)) center/contain no-repeat!important;transform-origin:50% 90%;touch-action:manipulation;
  &:focus-visible{outline:2px solid #acf6dc;outline-offset:2px;border-radius:8px}
- &::after{content:"";position:absolute;inset:0;mask:url(@unit.webp) center/contain no-repeat;background:linear-gradient(110deg,transparent 40%,#fff9 50%,transparent 60%) 100% 0/320% 100% no-repeat}
+ &::after{content:"";position:absolute;inset:0;mask:var(--jn-unit,url(@unit.webp)) center/contain no-repeat;background:linear-gradient(110deg,transparent 40%,#fff9 50%,transparent 60%) 100% 0/320% 100% no-repeat}
  @media(max-width:880px),(max-height:650px){--logo-width:83px;--logo-height:30px;--logo-gap:9px}
  }
 }
@@ -1226,7 +1238,7 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
    the rail into the raised logo when the editor is directly below it. */
 @media screen and (forced-colors:none) {
  html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface]
- [data-codex-composer-root]:not([data-composer-placement=home]):has(:is([data-codex-composer-request-navigation],[data-codex-composer-request],[data-request-input-submit]))
+ [data-codex-composer-root]:not([data-composer-placement=home])[data-jn-has~="question"]
  > [data-composer-rail][data-composer-rail-placement=above][data-jn-has~="present"] {
    width:100%!important;box-sizing:border-box;margin:0 0 10px!important;
    padding:3px 5px!important;border-radius:16px!important;
@@ -1239,7 +1251,7 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
 /* The native rail sits behind the left shoulder. The composer keeps its own rim. */
 @media screen and (min-height:461px) and (forced-colors:none) {
  html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface]
- [data-codex-composer-root][data-jn-side-rail]:not([data-composer-placement=home])[data-jn-has~="marked"]:not(:has(:is([data-codex-composer-request-navigation],[data-codex-composer-request],[data-request-input-submit])))
+ [data-codex-composer-root][data-jn-side-rail]:not([data-composer-placement=home])[data-jn-has~="marked"]:not([data-jn-has~="question"])
  > [data-composer-rail][data-composer-rail-placement=above][data-jn-has~="present"] {
    --jn-right-space:185px;
    position:relative;z-index:2;
@@ -1498,7 +1510,7 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
 /* Menus share the dark glass surface. Keep the app's positioning and scrolling. */
 @media screen and (forced-colors:none) {
  html:is(.dark,[data-theme=dark]) {
-  & :is([data-jn-context],[data-native-menu-surface]:has([role=menu]),[data-radix-menu-content],[data-radix-context-menu-content]):not(:has([data-model-picker-view])) {
+  & :is([data-jn-context],[data-native-menu-surface][data-jn-has~="menu"],[data-radix-menu-content],[data-radix-context-menu-content]):not([data-jn-has~="model"]) {
    background:linear-gradient(135deg,#30384afc,#202c39fc 55%,#203b40fc)!important;
    border:1px solid #a2e5d445!important;border-radius:16px!important;
    box-shadow:inset 0 1px #d7fff21a,0 8px 24px #09132252!important;color:#edf5f8;
@@ -1538,9 +1550,9 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
    attachments or mention suggestions introduce extra wrappers. */
 @media screen and (forced-colors:none) {
  html:is(.dark,[data-theme=dark]) :is(
-   form.rounded-3xl:has([data-codex-escape-boundary]),
-   :is([data-turn-key],[data-history-message-id],[data-message-author-role]) form:has([contenteditable=true],textarea)
- ):has(button[type=submit]):not(:has([data-composer-rail],[data-request-input-submit])) {
+   form.rounded-3xl[data-jn-has~="escape"],
+   :is([data-turn-key],[data-history-message-id],[data-message-author-role]) form[data-jn-has~="editable"]
+ )[data-jn-has~="submit"]:not([data-jn-has~="other"]) {
    --edit-rim:inset 0 0 0 1.5px #a8ddcf80,inset 0 2px 0 #dcfff348,inset 0 -2px 0 #548b8366;
    background:linear-gradient(120deg,#34474f,#23383f 43%,#21443f),#243b40!important;
    border-radius:22px!important;color:#edf8f6!important;
@@ -1550,19 +1562,19 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
    & [data-codex-escape-boundary].overflow-y-auto {padding:17px 20px 6px!important;scrollbar-color:#84b9ad77 transparent}
    & :is([contenteditable=true],textarea) {background:transparent!important;color:#f2f8f7!important;caret-color:#9defd7;line-height:1.6}
    & :is([contenteditable=true],textarea)::selection {background:#45786e;color:white}
-   & div:has(> button[type=submit]) {
+   & div[data-jn-has~="submit-row"] {
      display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;
      padding:4px 16px 15px!important;gap:9px!important;
      & > button {min-height:32px;padding-inline:16px!important;border:0!important;border-radius:16px!important;background:#293d46!important;color:#e1f2f0!important;box-shadow:inset 0 0 0 1px #acd9d347!important}
      & > button[type=submit] {background:#9ce5cf!important;color:#15342f!important;font-weight:600}
-     & > button[type=submit]:not([aria-busy=true]):not(:has(svg))::before {content:"";position:static;display:inline-block;flex:none;width:16px;height:16px;margin-right:6px;background:#184d41;mask:url(@leaf.svg) center/contain no-repeat;pointer-events:none}
+     & > button[type=submit]:not([aria-busy=true]):not([data-jn-has~="symbol"])::before {content:"";position:static;display:inline-block;flex:none;width:16px;height:16px;margin-right:6px;background:#184d41;mask:url(@leaf.svg) center/contain no-repeat;pointer-events:none}
      & > button:enabled:hover {filter:brightness(1.1)}
      & > button:focus-visible {outline:2px solid #c1f6e7;outline-offset:2px}
      & > button:disabled {opacity:.5}
    }
    @media(max-width:560px) {
      & [data-codex-escape-boundary].overflow-y-auto {padding:14px 15px 4px!important}
-     & div:has(> button[type=submit]) {padding:3px 12px 12px!important;gap:7px!important}
+     & div[data-jn-has~="submit-row"] {padding:3px 12px 12px!important;gap:7px!important}
    }
    @media(prefers-reduced-motion:reduce){transition:none}
  }
@@ -1623,7 +1635,7 @@ html [data-jn-audio]:popover-open {
    }
    & [data-jn-audio]:popover-open {pointer-events:auto}
    & .codex-dialog [data-jn-sticker] {z-index:55}
-   & :is(.codex-dialog,[data-app-shell-tab-panel-controller]):has([data-image-preview-toolbar],[data-image-preview-composer]) [data-viewer-header-item] {
+   & :is(.codex-dialog,[data-app-shell-tab-panel-controller])[data-jn-has~="viewer"] [data-viewer-header-item] {
      & button {
        background:linear-gradient(125deg,#30384afa,#21363dfa)!important;
        color:#e4f4f3!important;box-shadow:inset 0 0 0 1px #a2e5d449!important;border-radius:12px!important;
@@ -1637,7 +1649,7 @@ html [data-jn-audio]:popover-open {
      & button:is([aria-label*="侧边"],[aria-label*="side panel" i]) svg {color:#ffc39c!important}
      & button:enabled:is(:hover,[aria-expanded=true]) {background:#335451!important;color:#c6ffed!important}
    }
-   & [data-image-preview-toolbar] :has(>[data-viewer-toolbar-drag-handle]) {
+   & [data-image-preview-toolbar] [data-jn-has~="handle"] {
      background:linear-gradient(120deg,#303849fc,#202d3bfc 55%,#203a40fc)!important;
      border-radius:15px!important;border-color:#97d4c758!important;
      box-shadow:inset 0 1px #cefff21a,inset 0 0 0 1px #a2e5d439,0 5px 14px #08101d38!important;
@@ -1678,8 +1690,8 @@ html [data-jn-audio]:popover-open {
  [data-thread-user-message-navigation-rail-list] {
    /* Leave room for both tips at the viewport and virtual group edges. */
    padding-block:3px;
-   & > div > div:has(> button[data-thread-user-message-navigation-item-id]) {overflow-clip-margin:3px}
-   & button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) {
+   & > div > div {overflow-clip-margin:3px}
+   & button[aria-current=true][data-jn-current-turn] {
      position:relative;
      /* The hit row is only 10px tall. Let the star extend beyond it. */
      &::after {
@@ -1689,7 +1701,7 @@ html [data-jn-audio]:popover-open {
      }
      &:is(:hover,:focus-visible,[data-scrub-target])::after {width:9px}
    }
-   & button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) > [class*="Marker-"] {
+   & button[aria-current=true][data-jn-current-turn] > [class*="Marker-"] {
      opacity:1;color:var(--note);
      &::before {
        background:linear-gradient(90deg,var(--note),color-mix(in srgb,var(--note) 36%,white) 60%,#a4f3d9);
@@ -1697,8 +1709,8 @@ html [data-jn-audio]:popover-open {
      }
    }
    /* The same progress drives the bookmark dot. Release it for the native hover fan. */
-   &:not(:hover):not([data-scrubbing]):not(:has([data-scrub-target],:focus-visible))
-   button[aria-current=true]:not(:has(~ button[aria-current=true],~ div button[aria-current=true]),div:has(~ div button[aria-current=true]) > button) > [class*="Marker-"] {
+   &:not(:hover):not([data-scrubbing]):not([data-jn-has~="scrub"],:focus-within)
+   button[aria-current=true][data-jn-current-turn] > [class*="Marker-"] {
      --marker-progress:max(.5,var(--navigation-rail-audio-level,0));
    }
  }
@@ -1707,7 +1719,7 @@ html [data-jn-audio]:popover-open {
 /* Follow the outside silhouette. Keep native validation and high contrast. */
 @media screen and (forced-colors:none) {
  html:is(.dark,[data-theme="dark"]) body {
-   & [data-jn-field-ring]:focus-within:not(:has([aria-invalid=true],:user-invalid)):not([aria-invalid=true],:user-invalid) {
+   & [data-jn-field-ring]:focus-within:not([data-jn-has~="invalid"]):not([aria-invalid=true],:user-invalid) {
      outline:2px solid #97e4cf!important;
      outline-offset:-2px!important;
      box-shadow:0 0 0 3px #8be5c814,inset 0 1px #e2fff518!important;
@@ -1749,24 +1761,24 @@ html [data-jn-audio]:popover-open {
 /* Projects > Add new project, Codex desktop 26.1201.5006 (December 2026).
    Match the folder picker as well as the name field, including populated lists. */
 @media screen and (forced-colors:none) {
- html:is(.dark,[data-theme=dark]) .codex-dialog:has(form .divide-y.overflow-y-auto):has(input:is([placeholder="项目名称"],[placeholder="Project name" i],button[data-slot] ~ input[data-jn-field])):has(.heading-dialog):has(button[type=submit]) {
+ html:is(.dark,[data-theme=dark]) .codex-dialog[data-jn-has~="folders"][data-jn-has~="project-name"][data-jn-has~="heading"][data-jn-has~="submit"] {
    background:linear-gradient(120deg,#303448,#223343 52%,#203c41)!important;
    border-radius:21px!important;
    box-shadow:inset 0 0 0 1px #beece744,0 14px 38px #080e1966!important;
    & .heading-dialog {padding-inline-start:1.55em;background:url(@leaf.svg) left center/1.18em auto no-repeat}
-   & :is([data-jn-field-ring],.border:has(> input)), & .divide-y.overflow-y-auto {
+   & :is([data-jn-field-ring],.border[data-jn-has~="field"]), & .divide-y.overflow-y-auto {
      background:#162631d9!important;border-color:#a8d9dd47!important;border-radius:13px!important;
    }
-   & :is([data-jn-field-ring],.border:has(> input)):focus-within {
+   & :is([data-jn-field-ring],.border[data-jn-has~="field"]):focus-within {
      border-color:#94dfcc!important;box-shadow:0 0 0 2px #94dfcc24!important;
    }
-   & :is([data-jn-field-ring],.border:has(> input)) button {color:#a5e7d3!important}
-   & .divide-y.overflow-y-auto:has(> .select-none.p-6) {
+   & :is([data-jn-field-ring],.border[data-jn-has~="field"]) button {color:#a5e7d3!important}
+   & .divide-y.overflow-y-auto[data-jn-has~="empty-folder"] {
      background:radial-gradient(ellipse at 100% 0%,#77dccc12,transparent 66%),#192d38!important;
      border-style:dashed!important;
    }
    & .border > input {background:transparent!important}
-   & .select-none.p-6 > button:has(svg):not([data-state]) {
+   & .select-none.p-6 > button[data-jn-has~="symbol"]:not([data-state]) {
      background:#304e54!important;color:#b6f4df!important;border-radius:10px!important;
      padding-inline:13px!important;min-height:30px;
      &:enabled:hover {background:#396461!important}
@@ -1779,3 +1791,94 @@ html [data-jn-audio]:popover-open {
    & .justify-end > button[type=button]:enabled:hover {background:#b6eae518!important;color:#eafafa!important}
  }
 }
+
+/* Team badge menu and version card. The perforation separates the printed logo. */
+html [data-jn-audio]:popover-open button.jn-design {
+ --tint:#a4e7d3;display:flex;gap:9px;width:100%;height:37px;margin-top:6px;
+ padding:0 10px;border-radius:11px;color:#edf9f7;font-weight:550;
+ & svg {color:var(--tint);width:18px;height:18px;flex:none}
+ & small {margin-left:auto;color:#bdcdd9;font:12px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ & i {font:21px/1 system-ui;color:#a3d0c7;margin-bottom:3px}
+}
+html dialog[data-jn-design][open] {
+ position:fixed;inset:0;margin:auto;width:min(538px,calc(100vw - 28px));height:fit-content;
+ max-height:calc(100dvh - 28px);overflow:hidden auto;box-sizing:border-box;padding:18px 22px 16px;
+ color:#eff8fa;background:linear-gradient(125deg,#2b3043,#1c2a38 55%,#20383c);
+ border:1px solid #a9e6d954;border-radius:22px;box-shadow:inset 0 1px #eaffff18,0 16px 54px #040b1666;
+ font:14px/1.5 system-ui;color-scheme:dark;pointer-events:auto;-webkit-app-region:no-drag;
+ &::backdrop {background:#070e1c85}
+ & header,& footer,& .jn-release-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+ & header strong {font-size:17px;padding-left:29px;background:url(@leaf.svg) left center/22px no-repeat}
+ & button,& a {cursor:pointer;transition:background-color .14s;touch-action:manipulation}
+ & button {border:none;font:inherit}
+ & header button {width:30px;height:30px;display:grid;place-items:center;background:transparent;border-radius:10px;color:#c7dadd}
+ & header button:hover {background:#adede619}
+ & svg {width:18px;height:18px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;fill:none}
+ & .jn-sections {display:flex;gap:6px;margin:15px 0 18px;border-bottom:1px solid #bfded62b}
+ & .jn-sections button {position:relative;background:none;color:#afc0cf;padding:7px 11px 12px;font-weight:600}
+ & .jn-sections button:hover {color:white}
+ & .jn-sections button[aria-pressed=true] {color:var(--jn-band-accent)}
+ & .jn-sections button[aria-pressed=true]::after {content:'';position:absolute;inset:auto 8px -1px;height:3px;border-radius:3px;background:currentColor}
+ & .jn-content {overflow:clip;margin-inline:-14px;padding:4px 16px;container-type:inline-size}
+ & .jn-pass {--jn-default-unit:url(@unit.webp);position:relative;display:grid;grid-template-columns:77% 23%;aspect-ratio:2.36;isolation:isolate;user-select:none;margin:4px 2px 0}
+ & .jn-pass {
+   --jn-second:translate(-.8%,4%) rotate(-3.4deg) scale(.984);
+   --jn-third:translate(1%,6%) rotate(2.5deg) scale(.962);
+   margin-block:9px clamp(19px,4.6cqw,24px);
+ }
+ & .jn-under {position:absolute;inset:0;z-index:-1;display:grid;grid-template-columns:77% 23%;pointer-events:none;transform:var(--jn-second);filter:brightness(.8)}
+ & .jn-under.jn-deep {z-index:-2;transform:var(--jn-third);filter:brightness(.62)}
+ & .jn-pass-art,& .jn-tear {box-sizing:border-box;position:relative;overflow:hidden}
+ & .jn-pass-art {
+   border:3px solid #fff9f2;border-right:none;border-radius:15px 0 0 15px;
+   background:var(--jn-unit,url(@unit.webp)) center/cover no-repeat #314558;
+   background-size:54% auto;
+   mask:radial-gradient(circle at 100% 0,transparent 7px,black 8px) intersect,radial-gradient(circle at 100% 100%,transparent 7px,black 8px);
+ }
+ & .jn-tear {
+   touch-action:none;cursor:grab;transform-origin:left bottom;padding:0;
+   border:3px solid #fff9f2;border-left:1px dashed #37796e88;border-radius:0 15px 15px 0;
+   mask:radial-gradient(circle at 0 0,transparent 7px,black 8px) intersect,radial-gradient(circle at 0 100%,transparent 7px,black 8px);
+   background:repeating-linear-gradient(122deg,#ffffff26 0 6px,transparent 6px 13px),linear-gradient(#f0fff8,var(--jn-band-accent));
+   color:#193d40;display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;
+ }
+ & .jn-tear:focus-visible {outline:3px solid #143f48;outline-offset:-6px}
+ & .jn-tear:active {cursor:grabbing}
+ & .jn-tear i {position:relative;width:85%;height:23%;background:var(--jn-unit,var(--jn-default-unit)) center/contain no-repeat}
+ & .jn-tear i[data-printed] {background-image:none}
+ & .jn-pass canvas {position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+ & .jn-tear span {font:italic 900 11cqw/1 Arial;letter-spacing:-.5cqw;translate:-1.33cqw 0}
+ & .jn-tear em {font:600 clamp(10px,2.6cqw,14px)/1.4 system-ui;letter-spacing:.06em}
+ & .jn-tear em::before {content:'';display:block;height:4cqw;margin:0 auto 1.5cqw;width:14cqw;background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 3px,currentColor 3px 6px,transparent 6px 7px,currentColor 7px 9px,transparent 9px 12px)}
+ & .jn-pass::after {border-radius:15px;content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 36%,#ffffff60 50%,transparent 64%) 115% 0/300% 100% no-repeat}
+ @media(prefers-reduced-motion:no-preference){
+   & .jn-pass[data-glint]::after {animation:jn-pass-light .85s ease-out}
+ }
+ & .jn-caption {display:flex;justify-content:space-between;align-items:center;padding:15px 4px 4px;gap:8px}
+ & .jn-caption b {font:italic 800 16px system-ui;color:var(--jn-band-accent);padding-left:26px;background:url(@leaf.svg) left center/19px no-repeat}
+ & .jn-caption span {color:#bbccd5;font-variant-numeric:tabular-nums}
+ & .jn-summary {width:100%;text-align:right;border-top:1px solid #bfded62b;margin-top:12px;padding:14px 2px 0;background:none;color:#b8cdd7;font-size:13px;white-space:pre-wrap}
+ & .jn-summary[hidden]{display:none}
+ & .jn-summary:hover {color:var(--jn-band-accent)}
+ & .jn-build {padding:22px;border-radius:16px;background:linear-gradient(115deg,transparent 55%,#ffffff09 55% 62%,transparent 62%),linear-gradient(120deg,#43384b,#2d4055,#28504e)}
+ & .jn-build b {display:block;font:italic 850 29px/1.3 system-ui;letter-spacing:-.035em}
+ & .jn-build span {display:block;margin-top:7px;color:#dae7ef}
+ & .jn-release-row {padding:21px 0}
+ & .jn-status {font-size:15px;font-weight:620}
+ & .jn-release {display:block;color:#bfd1de;font-size:13px;margin-top:3px}
+ & .jn-check,&[data-update=yes] a {padding:7px 15px;border-radius:11px;background:#a1ead2;color:#143c34!important;font-weight:620}
+ & .jn-check:enabled:hover,&[data-update=yes] a:hover {background:#c3f7e3}
+ & .jn-check:disabled {opacity:.7;cursor:default}
+ &[data-update=yes] .jn-status {color:#a1ead2}
+ &[data-update=yes] .jn-check {background:#b6dce214;color:#d6eeeb!important}
+ &[data-update=yes] .jn-check:enabled:hover {background:#b6dce22a}
+ & footer {border-top:1px solid #b5e3e22b;padding-top:14px;color:#afc1d0}
+ & small {font-size:12px}
+ & a {font-size:13px;text-decoration:none;color:#a4e7d3!important}
+ & a:hover {text-decoration:underline}
+ & :is(button,a):focus-visible {outline:2px solid #aae9dc;outline-offset:3px}
+ @media(max-width:390px){padding:14px;}
+ @media(prefers-reduced-motion:no-preference){animation:jn-design-in .16s ease-out}
+}
+@keyframes jn-design-in {from{opacity:0;transform:translateY(5px)}}
+@keyframes jn-pass-light {to{background-position:-15% 0}}

@@ -6,7 +6,7 @@
 
 不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1201.5006.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。macOS 和 Linux 也加了启动脚本，目前还没在这两个系统上实机测试。
 
-**[下载皮肤](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
+**[下载皮肤](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
 下面的截图对应主分支。Windows 可以直接装 Release 里的 v0.1.0，想用周年闪卡、角色语音和额度血条，或者想在 macOS、Linux 上试试，可以下载[主分支源码](https://github.com/3031637853/codex-jump-night/archive/refs/heads/main.zip)。
 
@@ -203,6 +203,20 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 打开菜单、发送消息和等待确认都有提示音。声音文件和日服原始出处见 [art/audio](art/audio/README.md)。
 
+## 设置和版本更新
+
+右键点输入框上的队徽，选择「设置」。在「乐队主题」里，点一下右边的票根，或者按住它往下撕，就会按顺序换到下一张票。目前只有 MORE MORE JUMP！，所以撕完还是她们。以后加入其他组合，切换后会记住上次选的主题。
+
+![乐队主题和可以撕下的票根](docs/band.png)
+
+菜单底部会显示当前版本。想看看有没有更新时，打开「设置 → 版本更新」，点「检查更新」就能和 GitHub 上最新的正式版对比。皮肤不会自动检查，也不会弹窗提醒。
+
+![设置里的版本信息](docs/version.png)
+
+版本号里带 `dev` 的是开发版，所以有时候会比正式版高。检查更新只看 GitHub Release。
+
+有更新时，点「下载新版」就能打开 GitHub 发布页。皮肤不会自动替换本地文件，换版本的方法见[更新和卸载](#更新和卸载)。
+
 ## 换插画和表情包
 
 把图片放进下面两个文件夹就行，文件名可以用中文。默认按文件名循环，想自己排顺序的话，可以在前面加上 01、02、03。
@@ -288,6 +302,7 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 | 侧栏图标、表情、插画 | `art/` |
 | 插画顺序和事件表情 | `art/media.json` |
 | 按钮图标和事件判断 | `skin/style.mjs` |
+| 当前版本和更新检查 | `skin/style.mjs` 里的 `version` 和 `skin/release.mjs` |
 | 启动和加载皮肤 | `skin/launch.ps1`、`skin/launch.mjs`、`skin/attach.mjs`、`skin/watch.mjs` |
 | 离线演示里的聊天内容 | `skin/fixture.html` |
 

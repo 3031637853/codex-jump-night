@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+// Small first paint derived from the bundled cover. Custom artwork uses its own source.
+const fourPreview="data:image/webp;base64,UklGRtIXAABXRUJQVlA4WAoAAAAgAAAAvwAAawAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDgg5BUAAJBQAJ0BKsAAbAA+mTqVSKWjIiE1Wt5AsBMJZADElDmWC3Q1PkaW3PS1uAPMb5zPnMeoB/iuqG5+r2af8D/0fSZwQPilij6Ifq8gg4r7cJ0f6vvr+cuoji11/gAu45/B81vEC8xu/YoB/pf1hf+DyQ/tfqGdKv96PadYQP6tkfBBe+Rxf98IqmqhESLm0vHcdp668P/6X+4PJ7hS+Ok8JP6OH+IlBYqERHOfuUr1qqWRSwT770/6ielGeTkyXZEuOMis+5KxyvzEHfXmzgprHiViGioBtSRtX+ODP5BTO1gNxQbwqRUkoxSqrKTz/ziNrm7Cij9tHlmIk5KtnAKHltp5sygunkqrDIO4QfD8mK/Ufc91P2hEwx6d4MQP0THs2dkKJBsw9Flbmw+gbE3aY1xjWKWM73g2rP5KquC1Wxf1QCXvsp25Nv1WhBZTO8D4K520yfTd6OFBn4ovdmETgHaIzmB2RxJhnAqUBiHYUYfhE2nLqAVMjgmLJvYdyctGNmABBOptkP9pUnCrQHc+RmynNxzey/jQOy1AJB2WlqCRyryTMymvA3qpD+0mONmeKVNceUml7bhIRsnMu/6c4pBDhG/auxEmjbJY864aCVVt9ufYp6PD4+lb+hB8u+q3zd9h6YT1A1WH9A95a6j8hA6+HWnVERARkJ7SYAEmDlZWVKrRmzDkA9cnMzRse07NBhOaaYBCTrxrX5YLxjxCqYzjUSZfQLEa8PN33yIuuOTaS1j2b18ZryaGuwaDgDZZKrzI816+DxBUvFTgLiWFvAYabNlwbDJmkpoarc7YHHw6r5fMSAnOhw0/Li2fzLlmrv9UBfqyeAgHdlosptri/tFgW4weBlA+3n6ZUIImAP7+fTYS+/TDrpbufykSuT/axHPeb59IaeVOiQpzBHPAG0YHYT7scScH4nndTG5j2HgRX0vaF4Yt+0jKw643calnSoAVdo03Vg/R/q1FRNHqTnQFuf46IoO8Tl54MnvK+WVos9kFvxhcPQ0OP7/uLJOLlmOYNmMJFfPsVU1KRFY2NzRM4pFHfpq2W/eCi5AJa8F4w79ZYgiwB65WKO5UIv4fHFOhuO/y5/XGxLZb0BApQRNVSsymSKYgoaze4pCzCyZm+qmnDOzC99V74fzpJh9I4CCZtSBSEqZQy4WS5NoZvjCtdDHRYr1bRoLfNNLUMjA9E1637X5tUAqO+yrovguXafDDrOz/ok881cHPYk/+TQIsnJfLGf96jYtE49SfEPOMDH8K2Z72YProZcYp1mUPKUqKYFwtOR46G3TZzy4LkPESltzcF0+fLOGsIYzyBXQNNl6nlJAJLuK6V1EOc/R+mm9Y/d5J8OVvRTnclkyx5118KxLP7ZzRvh1e96zg0vaSGDafFGLPgHJ/ozTO/dMKZqsv24ik/pB/r+d7AMRv+p843HtI+ucwULnLmHOdc6JYmLIXuOCtR1YGAOO0hLsVrjliRaBmH7btT9/tT+iX2CtjY1yYLrB6unUlcBRIJ6KfE3SZ1+bxh9kL3SITXOhsEToIHzPgtCjziFrdJwIeT9oMDLYfbtCLv06cXfA47YctFOyYtwxC59PalYAGiKsq1S+gbIEiF6i2c0YBHeUdRWn8GgtlNjpKvE3oTaH1ktgJHAVjMhWBqheI4T2WLbigPO44osDRK84gAdm2CZphDvFfg+HKIf7vQd4QHhY0c78u4Edk3BqFsJPjaFkyFarOKNACfyB2z9h53+6/8FTX/dZtMylgz2JdT0W34c6RDLkI0dtZoLoV+zXLWSu81yRHUrPk3F+syiuWHd36SSwPQQstEaiQM92HiXzBlwAUWLVyQO0IcEpfgG4OecQ9eMxm6EuSHAxwo7F/Tk79iwtgjBb5s4P3EeJCGKVS5/A++vqbXQPJCBYI7VNqiHTvE1bGEbnn9zC/gLXCbOz4YYa7FRiM6UUvP6LfzkHTicfuJaEgmcn69GBWQhXzurJNOXZ3eWtKx3rYXX5M5E1DHaNYgJm3TiLCq0QJWfNQ0Qd7huIbed04C47i381aEeTH6ve6CLDS/2G46vxWzDm14koVGOcat18+aSTulEkTvbPftV4ZrAV4QmBNO+nCfxtlZQ7qNGRuL+i6i/emRCSobs/oZtYwVkfSH10xEFXwl2r2lgj6ssLuMtsu7OXrnSTEVH2QVJxg47S8lU5YWFa0ynXJIsKkEGasvL6h1B0OAlaP4Q/PdCIW/xkKaDCnE98xBQWkZvcmzG/JzeQiZtCTVrRZJCVFA0lB6hh+qfgLT9GnwivXB1vp2GIm1DbWJ0gkJ3+HruOXVhsil/3sZRWviT7xekLdfVLPVyyPnddIG39jAkzc4Hc/yrr8QQUwPJv14cxU2d2HmJmHFyjm4pZkrwJyUp3oMZLUE51ZSx4iTFx1JDKw866BpHHqMez3Kyu0Cl1F0MombxVBBXGB0KoIcQr33wwZQY4018bP2MBp0UD0BPnZE1EY7xTP1GJo6IVDUAmfBtZhE5feHhmuHlyPmjxvY87CUNdkD77hyHcFrNtLo3HzEx+yCr2Rs596xmbA6u8kvgX5nH7Bea5oTlJEaD8y4N/c9o0Hq+N4QO0YdguxIxrLllW+kzRi1YUFeOSRNKYrewnB8ta7wT6IlrHlqwApVvyWhf9T4SAKrUdVsD1UEmfm+GGKka5UMsa2sP8Vou16olwdnK9pPUe5JqMIqFjcKy8NTvCigBPxkOXCqgWBShqlHoJ5SuQvCyfqwmreVeykRBnCqbG4OgSS6+55Dn9aX0Exftfqyni2JjyD7ImPK1CKQjIimUTdFMpt+oyywfPNukUkWt5w2vpJaJ9cNdO+YRUzkZl7oHe9bi35/JBmMtg9HW1PFJfDJHSxjpMf0klK19tfNyTOrxJbdBU8YuwY2Gl5Ev+7Fle49GkiOF/nTqRhqVbxii0l+eajHBVL40Xf5nHOgCmbrRLURaO67N6tlajcWuWqDDMw+wki6iusAJZEUtae6WhQzojjax0O6oKyrqxN8kHO9gC5vSR8rcoLqZXzDLojArYSU2BzWwY+WVwlVk7oDZOuSBeZrSoCHau3nm7Bu7/QxqXdniBjVpgYfQj90sUazxfejjPFGkrkhiynVvTP6PExmAqKfrJKPCzqTGQBRy8kgeSw5Vao9S/sMfGdZgMuuzzCgjjTXw4sJXVaUukpvXWsTRYZmGJjMt1CWe76Z29vznOq5nQ3DXNs2EIE4HRkODUXKXu/eJP3AQkaVl9KcbW4PJzyLYjYLWLL+qdraZVZWYzgexZg9v7RQJ/7qR+b0tpgzuyXCswi40OtgG2NUhpisUZdoE++OZeyhGe6H/56vVRY2g2NgbpvdHObsVHTOktaYA05+0ZKyykoe1t7CY3wnbAjmeu5xb040d45/C4NLlliG94hL8i5A6xIHuhmBchiOlV067FZdkL3On5QPLInButFEM0J0TNhts8qK2YqbrWi84OPVO06E/KvHrmnL3q7dGRgUdgnf4NX56ZXcTVg7oa3CDYOfFvrA+fZ4BD8V/m9bJvkfdG9sEYleiDlL0/MNWIyBooIiyHYStWy+CMX0lTF7q2PdGoSsSRpf68/JOtKUb7nKHni8xk93PFrOrCUnlUzF5CdWcI2vW30MYejUKelHPoB8aP2WcLJk/WLJSkLSKBisKBS/1JVvSrPh7vV97btQKJnTlcK6tHH8PLz4dIIp/2RqirUUzm9JDWw6teO6xlczN2sfqKMmAMGTApwt5gKPgaqk5VtpQ/XADN8nDlJzouXV4rx/cuj3mqelZWe520CgcHRw+1mT/a0RO9dyvyV5d0mmTM7kRB8it61sjsVEH7Y/pgWaTtM0D2H2hgk8YT955F6U3jMl57VD0WX2He1SnWM0dAoJKADsnYeHb9rRXunUvg5oWvNVnB61E+pMlhpdxAjlkwsnkU9n13pJ5zByQWKXiEqOifm9UFzkGwux5nI14I3uOw7ILms3iwFULJlstrdKr6VGEjrfYVUAPIdYrbdAYk+6zdPNHp+End/0XkBQmZ8DJryqGaGTdq4111MAM38s/LIClwA0j2els51xzFRGhG1PvPIWXdXbJQpWZgfHxYf27GFKP+xxdKYGzv5Yhh7Pbj4WBvgX/MbBX7rd1ITu6sWR2Sed8ASn+s9LYrIA9XAOCYEiQXC44q8RvZYkoXEW5N3ggx7XtiadXHY6uSopuggHqGbJt0TBhNsCkVPqON5JxUjwzlx93nqUkJZjFDnFamQ1HhN1I50VX9KMyH0/GqCM8n4YcQOeiaggX/c1uAI6cQq9ZZCwJobs1WkMjGtcAMfGDtT7BazPtMdqsNZd+2Ky2LyGU4x30jpVyZxIocWk9kXxhCq/zEAm/8/HfbYFbvJdDDIblL1aKcp3JRtxgft5f6+BVxw7cDRYdQfsRqgw7YAvf8vO5KG4SkVuvT3bJ10+LQUQe9GVnWmLRUOU+9QenPpSBLg/pSpaApcNhq+jOD4ZftSneQa8QhahNAnPdWxJ06IZFFLfOXZPAVFx49by3ShyzLlkp1o/CwViEmyIHOyclb9Q+BoyaOoT31i0fLyjjttoc1dpSFrHQ0pCRZFT7pV7EvBTPW31V/vawtUMfUbdAWz6Ex+NMFhrd3c6/wTI+008qB71n5u+1rOWHNfPHIW2GfsfuiXh8QZzdWmz6UKqG2vweUMSwvuOaPiv5V5RewR3FypvfbddsqgFniQEnzNdiEE8Uh68JQHEDccw5Su9KcyWdqoGB2AGySRq1aTTAo99eXrE3rpaTGbRqlNPL/47g6LCDt34403twRHVyPbFdecDWElPMB4skqSeJ5RFC0KlDTMLuKH4W2jwzsao/gIciEc2RrePfGmakUE4K7Z6kx86otiZh5WuHNw5hCn5LDNcJ1LdzT8djsIQXVy4/+fCbd4ZVZREZTpbRnAEdrus3p4PN8XramdPCZaOU/pEHZv7/ut6lwv8EQX47teABXKDyLf98rGhGPdeGfE4uF+md/I19qcSpD35Io2vr0wJ0/oRTNBCptS8UJ8BUu3iUknQb6c6MMjrGTjn2fjo72R92cQfKhcFW+HOHfYkzSIuZE6hiRJOCRCZ1GZO/25tXFzheXVfsuhaYkMp5x7n1oRDYQgX+WhRenikdpP5GGsvWz8fRyDzmz6BuTPWm4HPUFVMLxxVXt1szPS8WmSrghZxbsLYjtNZRjY8WUlZj7JIm7BmRf0CbGn9evpYGQi9u5YqddHsB5pex9yOoHv+4s+Gx3nnlbiY4yywImeFjA50HyrRcjNzG0Z2wqs8xjiWDVK5JU/246hJ7+Bjre70QD92ZTlN3/cYMdVffLizoPmnpdT8SkL4ZtPFpewGVZwn6bT8lr+L6hPhSU032If6TYVs2AXUCBEKPnBsqWflt89C0/4ginel5N9MhVM744gZBi/UdnfUqiJ8q9zYpNVNhs3XLT1V2NcL1CT6slXoxlc2onEzNkinVbXPkbjfK4UDYWN9ZeTt31bm41eGCgOjdSmH+HWQGTaLWCu/dpjJjE57zyLQip+/y1nVMgtAoFqPOfCxIvgEzt/dB0UlLShdwJDzrsY9CWVIuqvFAY2keqIdiSWpJ6SkJ7xx2x2p969pv65YarzISPWFs+29mn4E3vxUvfrvi7E50O4INn+JHm4a6HXhho1ib9/DXRclE3eoMSEQ7cfBG40mjai1g6gRAUDT2G7BBWieo6by15wVGOz2DIjTfWaaXwlDYUl0lR+hAKvRdkuoqSaerg1ftMnFckOXgZlSJbg7WNJ9o/52W+b4g8YYnoEhIneQwSoYf+LDYC7ywgTI98R18yfgyenyF2UMzgCUxGRUoTnMemhipVy1Sj35AmrppzBfmqwF9w/rfGMLuQ+7HD7V2wDlnXK8Zb8EjujM+TakEJlwdXS0a0W2hR/goLJCblPVwMZIJd4jooFjOD/BkgHdQDSLWgTTGl4R+uYAIQygGBTi6/uuoDbcMbG8K8ac93Cu7izMI8RD9bASZ6+1edwRIxZLwbPkOAaBNZGsQz7J7hGtumLm22Nlr3VoW1sn+KdUg3A9QyeTVUV+ipYxuYVAW4jk4iuWHiQZ/9/QFGuZoopKyQIkuGfDjqCVOavh4DJgQv/gc5WO86KtVAEsw5608lSHmykTgfsCovaxf0DLPVOkyY080YqLliPgYRmZTV0b8RgOZzsAAihWrwGaBVHyonZilB5kTzBuSPqCRPODb88mQd8aDBf2TOrrt7Y756sUTvzOmcYx8l7dX1yoi6L3ovIgvmMEq1EtjntJP47KIl5bGnXAnO58LXSSu7H4axwTmAuDiOoQqoPh/PN7QVjShw/F00CFrUTR9z9NJ0z8PyWKCF5W3w1ktO8SLoCYAN3sMoQ/15ahNcYPfmakzAANTw/4fmbJ9dKJzrwMDxf5CDyjl/CM+DL8dzQK+zKgsePDMCryWomlejlQ/vL0el9y9zXUV/SCqtio9w1W77/bcVmMXcs9btozRImdCvD9JnUOPNBw3JeOoWtttV84XAge690ybkmyIIMCGPjFhMzId7aUqjrRV/8MofWHvDG+6Qr5yYr9MDa9ZJH67AXSLelytSEcFCsg9NpOXwP6c0UNB/W8ZLgkw522O2EsEFD+Wg2foLL7IHsPFS/ahw1F4Nuo7CSElTk5/kwDvdKAseDX7k+UGWMFWL8Drcn420AAuBa+vtJe3VzXuDZNOibJY9/10PBfDdOinvyT8w77dbTgMpNfM5wvRfbLsdyF2uKHQQdwaDBbeak8Xnzjn/Es5xe02V1foWFxK/gbM/JkfQytu7syg2h4tDVVG+KumTKfjrR0x8hKJ/3cch3lXE7VQh1I94runUHpfxOeLT1UxCaWsPs6SZ9Io6iU068M2y0ikUNZ6NM8hMnHcm94KqjLNHUzSfugtypRy9io6OTkxUXH/jHH7u7bZUuBE90HwvzmrhbS++Vo4YvPCL8I8kTChT/HjMFwvV97wL0s3vzs5kHjmdbyFWnVnNnSqxYrlJVsBkDAvZ7ekUaDnIzZeLMe4LJVbbYlUumkEDImvC0TFYA8ZthYjeTfxaxUIqRKVjirMbpcA7z7mqhU0LZ+LjmAQmiEpFgsUk29Qs0sWyQHYQLdaS8CYbBJxpEXSLPbkDtv+3sP60lJm4xAi6WdtJyQgfWxJ+eg0egB30cXO5tPH+VqxRqlo3IZAtYwMXIthlgA2b5GPbyatqslqz4z3/2jdqaU9TZfnvIGvm68cG0kCnJ784AAP6FhptrF9w3zr2zCyCl6mim2ZUFLy4Wi0Ot0g7F4C5pO6NanJlA+UBBYNAtiVkk1lqJwYbxA6SrfTB4DR05w/xXVVf+azJtdqlHXluwskmltXj0EEx8MMjX/LnnHE+xw8Yb6n3iHVsYS2iiYZXaT3bBWFbv2gZY3bHbNukr7z9xBSV6JaVWwNLfPCxQFn8v6Xh+8VxOeYxLnzTrSp5yvZ6Q3wEvOqgAAA==";
 export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),lazy=false){
  let settings={};
  try{settings=JSON.parse(fs.readFileSync(path.join(root,'media.json'),'utf8').replace(/^\uFEFF/,''))||{}}
@@ -14,7 +16,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
     .filter(f=>f.isFile() && /\.(png|webp|jpe?g|gif|avif)$/i.test(f.name))
     .sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
     .map(({name})=>{
-      if(lazy&&folder==='albums')return {name};
+      if(lazy&&folder==='albums')return name==='01-four.webp'&&fs.statSync(path.join(dir,name)).size===819420?{name,preview:fourPreview}:{name};
       const type=path.extname(name).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
       return {name,url:'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,name)).toString('base64')};
     });
@@ -31,6 +33,10 @@ export function albumURL(name){
    return 'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,entry.name)).toString('base64');
  }catch{return null}
 }
+// Bump for each distributed build. Drop the prerelease suffix when tagging a release.
+export const version='0.2.0-dev.2';
+// Order determines the next ticket. Scope each band's artwork to html[data-jn-band].
+export const bands=[{id:'mmj',name:'MORE MORE JUMP！',cover:'01-four.webp',accent:'#98ead4'}];
 export function css(lazy=false){
  const source= fs.readFileSync(new URL('./style.css',import.meta.url),'utf8').replace(/@([a-z-]+\.(svg|png|webp))/g,(_,name)=>{
    const bytes=fs.readFileSync(new URL('../art/'+name,import.meta.url));
@@ -41,10 +47,10 @@ export function css(lazy=false){
    const file=new URL('../art/audio/'+name+'.mp3',import.meta.url);
    if(fs.existsSync(file))audio[name]=fs.readFileSync(file).toString('base64');
  }
- return {source,audio,...media(undefined,lazy)};
+ return {source,version,bands,audio,...media(undefined,lazy)};
 }
 // Local styling, navigation icons and transient click feedback.
-export function apply({source,settings,albums,stickers,audio={}}){
+export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  const main=document.querySelector('main[data-app-shell-main-surface]');
  if(!document.body)return {ready:false};
  if(main&&getComputedStyle(main).position==="static")main.style.position="relative";
@@ -655,6 +661,24 @@ export function apply({source,settings,albums,stickers,audio={}}){
  // makes Chromium invalidate unrelated navigation rows during panel changes.
  // Update only potential hosts on the changed branch, including removed children.
  const relations=[
+   ["question","[data-codex-composer-root]",":is([data-codex-composer-request-navigation],[data-codex-composer-request],[data-request-input-submit])"],
+   ["menu","[data-native-menu-surface]","[role=menu]"],
+   ["model","[data-jn-context],[data-native-menu-surface],[data-radix-menu-content],[data-radix-context-menu-content]","[data-model-picker-view]"],
+   ["escape","form.rounded-3xl","[data-codex-escape-boundary]"],
+   ["editable","form","[contenteditable=true],textarea"],
+   ["submit","form,.codex-dialog","button[type=submit]"],
+   ["other","form","[data-composer-rail],[data-request-input-submit]"],
+   ["submit-row","form div","> button[type=submit]"],
+   ["symbol","button[type=submit],.codex-dialog .select-none.p-6 > button","svg"],
+   ["viewer",".codex-dialog,[data-app-shell-tab-panel-controller]","[data-image-preview-toolbar],[data-image-preview-composer]"],
+   ["handle","[data-image-preview-toolbar] *",">[data-viewer-toolbar-drag-handle]"],
+   ["scrub","[data-thread-user-message-navigation-rail-list]","[data-scrub-target]"],
+   ["invalid","[data-jn-field-ring]","[aria-invalid=true],:user-invalid"],
+   ["folders",".codex-dialog","form .divide-y.overflow-y-auto"],
+   ["project-name",".codex-dialog","input:is([placeholder=\"项目名称\"],[placeholder=\"Project name\" i],button[data-slot] ~ input[data-jn-field])"],
+   ["heading",".codex-dialog",".heading-dialog"],
+   ["field",".codex-dialog .border","> input"],
+   ["empty-folder",".codex-dialog .divide-y.overflow-y-auto","> .select-none.p-6"],
    ["progress", "[data-app-navigation-rail] svg", "[data-jn-progress]"],
    ["slider", "[role^=menuitem],[role=option],[data-highlighted],[data-model-picker-view] div,[data-model-picker-view] button", "[data-model-picker-power-slider]"],
    ["slider-parent", "[data-model-picker-view] div,[data-model-picker-view] button,[role^=menuitem],[role=option]", "> [data-model-picker-power-slider]"],
@@ -685,6 +709,12 @@ export function apply({source,settings,albums,stickers,audio={}}){
  const candidates=relations.map(([,sel])=>sel).join(',')+',[data-jn-has]';
  const pendingHosts=new Set();
  function matchHost(e){
+   if(e.hasAttribute('data-thread-user-message-navigation-rail-list')){
+     const rows=e.querySelectorAll('button[aria-current=true]');
+     const current=rows[rows.length-1];
+     for(const old of e.querySelectorAll('[data-jn-current-turn]'))if(old!==current)old.removeAttribute('data-jn-current-turn');
+     current?.toggleAttribute('data-jn-current-turn',true);
+   }
    const flags=[];
    for(const [key,sel,rel] of relations)
      if(e.matches(sel)&&e.matches(':has('+rel+')'))flags.push(key);
@@ -722,7 +752,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
  });
  globalThis.__jnRelations?.disconnect();globalThis.__jnRelations=local;
  local.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:[
-   'class','role','data-composer-rail-item','data-jn-progress','data-model-picker-view',
+   'class','role','aria-current','data-scrub-target','aria-invalid','data-jn-field-ring','data-jn-field','type','contenteditable','placeholder','data-composer-rail-item','data-jn-progress','data-model-picker-view',
    'data-composer-dropdown-foreground','data-model-picker-power-slider','data-highlighted','aria-valuenow'
  ]});
  const observer=new MutationObserver(records=>{
@@ -912,6 +942,300 @@ export function apply({source,settings,albums,stickers,audio={}}){
      }catch{buffers.delete(name)}
    }
    const voice=(name,manual=false)=>play(name,'voice',manual);
+   const releases='https://github.com/3031637853/codex-jump-night/releases';
+   const stable=/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+   let latest=null,busy=false,failed=false,timeout,dialog;
+   function compareRelease(tag){
+     const remote=stable.exec(tag).slice(1).map(Number);
+     const here=version.split('-')[0].split('.').map(Number);
+     for(let i=0;i<3;i++)if(remote[i]!==here[i])return Math.sign(remote[i]-here[i]);
+     return version.includes('-')?1:0;
+   }
+   function refreshVersion(){
+     const cmp=latest?compareRelease(latest.tag):0;
+     const update=cmp>0&&!failed,tag=latest?'v'+latest.tag.replace(/^v/,''):'';
+     if(!dialog)return;
+     const find=s=>dialog.querySelector(s);
+     const summary=find('.jn-summary');
+     if(summary){
+       summary.hidden=!!find('.jn-status');
+       summary.textContent='Jump Night   v'+version+'     ·     版本更新  ›';
+     }
+     if(!find('.jn-status'))return;
+     find('.jn-status').textContent=busy?'正在检查更新…':failed?'暂时连不上 GitHub':!latest?'尚未检查':update?'有新版本':cmp<0?'暂无更新':'已是最新正式版';
+     find('.jn-release').textContent=latest?(failed?'上次查到的正式版 ':'最新正式版 ')+tag:'';
+     find('.jn-date').textContent=latest?'上次检查 '+new Date(latest.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+     const action=find('.jn-check');
+     action.disabled=busy;action.textContent=busy?'检查中…':failed?'重新检查':'检查更新';
+     const link=find('a');link.textContent=update?'下载新版 ↗':'查看发布记录 ↗';
+     link.href=update?releases+'/latest':releases;
+     dialog.dataset.update=update?'yes':'no';
+   }
+   function receive(tag){
+     if(signal.aborted||!busy)return;
+     clearTimeout(timeout);busy=false;failed=!stable.test(tag);
+     if(!failed&&dialog?.open)latest={tag,time:Date.now()};
+     refreshVersion();
+   }
+   globalThis.__jnReleaseResult=receive;
+   function checkVersion(){
+     if(busy)return;
+     busy=true;refreshVersion();timeout=setTimeout(()=>receive(null),10500);
+     if(location.protocol==='app:'){
+       globalThis.__jnCheckRelease=true;globalThis.__jnWakeArt?.('/release');
+     }else{
+       fetch('https://api.github.com/repos/3031637853/codex-jump-night/releases/latest',
+         {credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(8000)})
+         .then(r=>r.ok?r.json():null).then(x=>receive(x?.tag_name)).catch(()=>receive(null));
+     }
+   }
+   signal.addEventListener('abort',()=>{
+     clearTimeout(timeout);dialog?.close();
+     if(globalThis.__jnReleaseResult===receive)delete globalThis.__jnReleaseResult;
+   },{once:true});
+   // The selected ID also scopes each band's stylesheet on the document root.
+   // Keep only the last two finished bitmaps, never a dialog or its handlers.
+   const ticketPrints=new Map();
+   const bandKey='jump-night.band.v1';
+   let band=0;
+   function selectBand(index,save){
+     band=index;
+     const item=bands[index];
+     html.dataset.jnBand=item.id;
+     html.style.setProperty('--jn-band-accent',item.accent);
+     if(save)try{localStorage.setItem(bandKey,item.id)}catch{}
+   }
+   let savedBand;
+   try{savedBand=localStorage.getItem(bandKey)}catch{}
+   selectBand(Math.max(0,bands.findIndex(x=>x.id===savedBand)),false);
+   window.addEventListener('storage',e=>{
+     if(e.key!==bandKey)return;
+     selectBand(Math.max(0,bands.findIndex(x=>x.id===e.newValue)),false);
+     dialog?.querySelector('.jn-pass')?.dispatchEvent(new Event('jn-band'));
+   },{signal});
+   function design(anchor,add,icon){
+     if(dialog?.open)return;
+     const d=dialog=document.createElement('dialog');d.dataset.jnDesign='';d.setAttribute('aria-label','设置');
+     const head=add(d,'header');add(head,'strong','设置');
+     const close=add(head,'button');close.type='button';close.setAttribute('aria-label','关闭');
+     icon(close,'M6 6l12 12M18 6 6 18');close.onclick=()=>d.close();
+     const nav=add(d,'div');nav.className='jn-sections';nav.setAttribute('role','group');nav.setAttribute('aria-label','设置分类');
+     const content=add(d,'div');content.className='jn-content';
+     const tabs=[];
+     let dispose=()=>{};
+     function section(label,build){
+       const b=add(nav,'button',label);b.type='button';tabs.push(b);
+       b.onclick=()=>{
+         if(b.getAttribute('aria-pressed')==='true')return;
+         dispose();content.replaceChildren();
+         for(const t of tabs)t.setAttribute('aria-pressed',String(t===b));
+         dispose=build(content)||(()=>{});
+         refreshVersion();
+       };
+     }
+     function themePage(page){
+       const pass=add(page,'div');pass.className='jn-pass';
+       const back=add(pass,'div');back.className='jn-under';back.inert=true;back.setAttribute('aria-hidden','true');
+       const backArt=add(back,'div');backArt.className='jn-pass-art';
+       const backStub=add(back,'div');backStub.className='jn-tear';
+       add(backStub,'i');add(backStub,'span');add(backStub,'em','撕下票根');
+       const body=add(pass,'div');body.className='jn-pass-art';
+       const stub=add(pass,'button');stub.className='jn-tear';stub.type='button';
+       add(stub,'i');add(stub,'span');add(stub,'em','撕下票根');
+       const deep=back.cloneNode(true);deep.classList.add('jn-deep');
+       pass.append(back,deep);
+       const caption=add(page,'div');caption.className='jn-caption';caption.setAttribute('aria-live','polite');
+       const name=add(caption,'b'),count=add(caption,'span');
+       const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||!effects.motion;
+       let active=true,locked=false,start=null,drag=0,ignoreClick=false;
+       // Rasterize once at the display's pixel density. Transforms during a tear
+       // only move the finished print; they never resample the original each frame.
+       const prints=new Map();
+       function paint(host){
+         const entry=prints.get(host);
+         if(!active||!entry)return;
+         const {canvas,fit,url}=entry;
+         const w=Math.round(host.clientWidth*devicePixelRatio),h=Math.round(host.clientHeight*devicePixelRatio);
+         if(!w||!h||(canvas.width===w&&canvas.height===h&&canvas.isConnected))return;
+         if(!entry.image){
+           const shared=printSource?.image;
+           if(shared?.naturalWidth&&shared.src===url)entry.image=shared;
+           else{
+             if(entry.decoding)return;
+             entry.decoding=true;
+             const img=new Image();img.src=url;
+             img.decode().then(()=>{
+               if(!active||prints.get(host)!==entry)return;
+               entry.image=img;paint(host);
+             }).catch(()=>{entry.decoding=false});
+             return;
+           }
+         }
+         const image=entry.image;
+         canvas.width=w;canvas.height=h;
+         const g=canvas.getContext('2d');
+         g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+         const scale=(fit==='cover'?Math.max:Math.min)(w/image.naturalWidth,h/image.naturalHeight);
+         const dw=image.naturalWidth*scale,dh=image.naturalHeight*scale;
+         g.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh);
+         host.replaceChildren(canvas);host.toggleAttribute('data-printed',true);
+         if(host===body){
+           if(!reduced())canvas.animate([{opacity:0},{opacity:1}],{duration:130});
+           prepareNext();
+         }
+       }
+       const sizes=new ResizeObserver(entries=>{for(const e of entries)paint(e.target)});
+       function print(host,url,fit){
+         if(prints.get(host)?.url===url)return;
+         host.replaceChildren();host.removeAttribute('data-printed');prints.delete(host);
+         if(!url)return;
+         const cached=ticketPrints.get(fit);
+         const reuse=cached?.url===url;
+         const canvas=reuse?cached.canvas:document.createElement('canvas');
+         ticketPrints.delete(fit);
+         canvas.setAttribute('aria-hidden','true');
+         prints.set(host,{canvas,url,fit});
+         if(reuse){host.append(canvas);host.toggleAttribute('data-printed',true)}
+         sizes.observe(host,{box:'device-pixel-content-box'});
+         paint(host);
+       }
+       function cover(file,url){
+         if(!active||!url)return;
+         loaded.set(file,url);if(loaded.size>6)loaded.delete(loaded.keys().next().value);
+         if(file===bands[band].cover)print(body,url,'cover');
+         prepareNext();
+       }
+       function surface(host,url){
+         host.style.background=url?'center/cover no-repeat url("'+url+'") #314558':'';
+       }
+       function prepareNext(){
+         const next=bands[(band+1)%bands.length],art=albums.find(x=>x.name===next.cover);
+         back.style.setProperty('--jn-band-accent',next.accent);
+         backStub.querySelector('span').textContent=String((band+1)%bands.length+1).padStart(2,'0');
+         const url=art?.url||loaded.get(next.cover);
+         surface(backArt,url||art?.preview);
+         const third=bands[(band+2)%bands.length],rear=albums.find(x=>x.name===third.cover);
+         deep.style.setProperty('--jn-band-accent',third.accent);
+         deep.querySelector('span').textContent=String((band+2)%bands.length+1).padStart(2,'0');
+         surface(deep.firstElementChild,rear?.url||loaded.get(third.cover)||rear?.preview);
+         if(art&&!url&&next.cover!==bands[band].cover&&prints.has(body)&&!globalThis.__jnWantedCover){
+           globalThis.__jnWantedCover='/cover/'+next.cover;
+           globalThis.__jnWakeArt?.(globalThis.__jnWantedCover);
+         }
+       }
+       function render(){
+         const item=bands[band],next=bands[(band+1)%bands.length];
+         name.textContent=item.name;count.textContent=(band+1)+' / '+bands.length;
+         stub.querySelector('span').textContent=String(band+1).padStart(2,'0');
+         stub.title=bands.length===1?'目前只有这一组，撕下后会换回同一张票':'下一组 · '+next.name;
+         stub.setAttribute('aria-label','撕下票根，'+stub.title);
+         const logo=stub.querySelector('i');
+         const src=getComputedStyle(logo).getPropertyValue('--jn-unit')||getComputedStyle(pass).getPropertyValue('--jn-default-unit');
+         print(logo,src.trim().replace(/^url\(["']?|["']?\)$/g,''),'contain');
+         const art=albums.find(x=>x.name===item.cover);
+         const url=art?.url||loaded.get(item.cover);
+         surface(body,url||art?.preview);
+         prepareNext();
+         if(url)cover(item.cover,url);
+         else {
+           print(body,null,'cover');
+           if(!art)return;
+           globalThis.__jnWantedCover='/cover/'+item.cover;
+           globalThis.__jnWakeArt?.(globalThis.__jnWantedCover);
+         }
+       }
+       globalThis.__jnReceiveCover=cover;pass.addEventListener('jn-band',render);render();
+       const animate=(el,frames,duration)=>el.animate(frames,{duration,easing:'cubic-bezier(.22,.72,.24,1)',fill:'forwards'});
+       const reset=()=>{stub.style.removeProperty('transform');body.style.removeProperty('clip-path');body.style.removeProperty('transform')};
+       // Expose the torn edge from the top as the stub peels away.
+       function seam(amount){
+         const points=Array.from({length:41},(_,i)=>
+           (100-(i%2)*.85*Math.min(1,Math.max(0,amount*41-i)))+'% '+(i*2.5)+'%');
+         return 'polygon(0 0,'+points.join(',')+',0 100%)';
+       }
+       async function tear(){
+         if(locked||!active)return;
+         locked=true;
+         try{
+           if(!reduced()){
+             const split=animate(stub,[{transform:getComputedStyle(stub).transform,opacity:1},
+               {offset:.55,transform:'translate(4px,12px) rotate(7deg) scale(.94)',opacity:.8},
+               {transform:'translate(24px,42px) rotate(15deg) scale(.9)',opacity:0}],330);
+             const edge=animate(body,Array.from({length:17},(_,i)=>({clipPath:seam(drag+(1-drag)*i/16)})),210);
+             await split.finished;
+             const out=animate(body,[{opacity:1,transform:getComputedStyle(body).transform},{transform:'translateX(-15%) rotate(-3deg)',opacity:0}],145);
+             const lift=animate(deep,[{transform:'var(--jn-third)',filter:'brightness(.62)'},{transform:'var(--jn-second)',filter:'brightness(.8)'}],360);
+             const rise=animate(back,[
+               {transform:'var(--jn-second)',filter:'brightness(.8)'},
+               {offset:.52,transform:'translate(-.35%,-1.1%) rotate(-1.5deg) scale(1.006)',filter:'brightness(1)'},
+               {transform:'none',filter:'brightness(1)'}
+             ],360);
+             await rise.finished;
+             if(!active)return;
+             split.cancel();edge.cancel();out.cancel();rise.cancel();lift.cancel();
+           }
+           if(!active)return;
+           reset();selectBand((band+1)%bands.length,true);render();
+           if(!reduced()){
+             const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],190);
+             await incoming.finished;incoming.cancel();
+           }
+         }catch(e){if(e.name!=='AbortError')throw e}
+         finally{reset();drag=0;locked=false}
+       }
+       stub.onpointerenter=()=>pass.toggleAttribute('data-glint',true);
+       stub.onpointerleave=()=>pass.removeAttribute('data-glint');
+       stub.onpointerdown=e=>{
+         pass.removeAttribute('data-glint');
+         if(locked||!e.isPrimary||e.button!==0)return;
+         ignoreClick=false;start=e.clientY;drag=0;stub.setPointerCapture(e.pointerId);
+       };
+       stub.onpointermove=e=>{
+         if(start===null||!stub.hasPointerCapture(e.pointerId))return;
+         drag=Math.max(0,Math.min(1,(e.clientY-start)/72));
+         if(!reduced()){body.style.clipPath=seam(drag);body.style.transform='translateX('+(-drag*3)+'%)';stub.style.transform='translate('+(-drag*4)+'%,'+drag*4+'px) rotate('+(drag*4)+'deg) scale('+(1-drag*.06)+')'}
+       };
+       stub.onpointerup=()=>{
+         if(start===null)return;
+         start=null;
+         if(drag>.06){ignoreClick=true;if(drag>.42)tear();else reset()}
+       };
+       stub.onlostpointercapture=()=>{if(start!==null){start=null;reset()}};
+       stub.onclick=e=>{if(!ignoreClick||!e.detail)tear();ignoreClick=false};
+       return ()=>{
+         active=false;sizes.disconnect();
+         for(const {canvas,url,fit} of prints.values()){
+           if(!canvas.parentNode)continue;
+           canvas.remove();ticketPrints.set(fit,{url,canvas});
+         }
+         prints.clear();for(const a of pass.getAnimations({subtree:true}))a.cancel();
+         if(globalThis.__jnReceiveCover===cover)delete globalThis.__jnReceiveCover;
+         globalThis.__jnWantedCover=null;
+       };
+     }
+     function versionPage(page){
+       const title=add(page,'div');title.className='jn-build';
+       add(title,'b','Jump Night');add(title,'span','当前版本  v'+version+(version.includes('-')?'  ·  开发版':''));
+       const row=add(page,'div');row.className='jn-release-row';
+       const status=add(row,'div');status.setAttribute('role','status');
+       add(status,'b').className='jn-status';add(status,'span').className='jn-release';
+       const check=add(row,'button');check.className='jn-check';check.type='button';check.onclick=checkVersion;
+       const foot=add(page,'footer');add(foot,'small').className='jn-date';
+       const link=add(foot,'a');link.target='_blank';link.rel='noopener noreferrer';
+     }
+     section('乐队主题',themePage);section('版本更新',versionPage);
+     const summary=add(d,'button');summary.className='jn-summary';summary.type='button';
+     summary.onclick=()=>tabs[1].click();
+     d.onclick=e=>{
+       if(e.target!==d)return;
+       const r=d.getBoundingClientRect();
+       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();
+     };
+     d.onkeydown=e=>e.stopPropagation();
+     d.onclose=()=>{dispose();d.remove();if(dialog===d)dialog=null;if(!dialog&&anchor.isConnected)anchor.focus({preventScroll:true})};
+     latest=null;failed=false;
+     document.body.append(d);d.showModal();tabs[0].click();
+   }
    function settingsMenu(anchor){
      if(panel?.matches(':popover-open')){panel.hidePopover();return}
      panel?.remove();
@@ -975,6 +1299,10 @@ export function apply({source,settings,albums,stickers,audio={}}){
        slider.oninput=()=>{stop(c);prefs[c]=+slider.value;paint();save()};
        listen.onclick=slider.onchange=()=>play(c==='fx'?'send':'thanks',c,true);
      }
+     const open=add(box,'button');open.type='button';open.className='jn-design';open.setAttribute('aria-haspopup','dialog');
+     icon(open,'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z');
+     add(open,'span','设置');add(open,'small','v'+version);add(open,'i','›');
+     open.onclick=()=>{box.hidePopover();design(anchor,add,icon)};
      paintTools();
      const life=new AbortController(),opts={signal:life.signal};
      function place(){
