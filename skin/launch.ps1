@@ -1,3 +1,4 @@
+param([switch]$InspectNotifications)
 $ErrorActionPreference='Stop'
 try {
  $pkg=Get-AppxPackage -Name OpenAI.Codex | Select-Object -First 1
@@ -33,7 +34,17 @@ public static class JumpActivation {
  }
 }
 "@
-   $ownerId=[JumpActivation]::Start(($pkg.PackageFamilyName+'!App'),"--jump-night-local --remote-debugging-address=127.0.0.1 --remote-debugging-port=$port")
+   $extra=''
+   if($InspectNotifications){
+     $fuse=Join-Path $PSScriptRoot 'notification/fuse.mjs'
+     if((& $node $fuse $exe) -eq 'enabled'){
+       Write-Warning '本次启动会额外开放主进程调试端口，同机程序可通过该端口执行代码。完全退出 Codex 后关闭。'
+       $probe=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,0)
+       try{$probe.Start();$inspectPort=$probe.LocalEndpoint.Port}finally{$probe.Stop()}
+       if($inspectPort -ne $port){$extra=" --inspect=127.0.0.1:$inspectPort"}
+     }
+   }
+   $ownerId=[JumpActivation]::Start(($pkg.PackageFamilyName+'!App'),"--jump-night-local --remote-debugging-address=127.0.0.1 --remote-debugging-port=$port$extra")
  }
  $until=(Get-Date).AddSeconds(35)
  do {
@@ -47,6 +58,9 @@ public static class JumpActivation {
  }
  & $node (Join-Path $PSScriptRoot 'attach.mjs') $port --with-watcher
  if($LASTEXITCODE){throw '未确认换肤成功。若窗口仍在加载，可再次双击。'}
+ try {
+   & (Join-Path $PSScriptRoot 'notification/detect.ps1') -Exe $exe -OwnerId $ownerId -Node $node -Install
+ } catch {Write-Warning '通知适配不可用，继续使用原生通知。'}
  $watch=Join-Path $PSScriptRoot 'watch.mjs'
  $observer=Start-Process -FilePath $node -ArgumentList @(('"{0}"' -f $watch),$port) -WindowStyle Hidden -PassThru
  if($observer.WaitForExit(800) -and $observer.ExitCode -ne 0){throw 'Jump Night window observer failed.'}

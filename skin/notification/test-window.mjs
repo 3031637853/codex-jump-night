@@ -1,0 +1,13 @@
+import {spawn} from 'node:child_process';
+import {EventEmitter} from 'node:events';
+import {adapt} from './adapter.mjs';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+const m={notifications:new Map(),getSuppressionReason(){}};
+const events=[];
+adapt(m,spawn,process.argv[2],path.resolve('card.ps1'));
+const n=Object.assign(new EventEmitter(),{title:'Jump Night',body:'通知预览',show(){events.push('native')},close(){}});
+for(const e of ['show','click','close'])n.on(e,()=>events.push(e));
+m.notifications.set(1,{conversationId:'test',completedThread:{path:'/test'},notification:n});
+n.show();
+process.on('beforeExit',()=>{console.log(events);assert.equal(events[0],'show');assert.equal(events.at(-1),'close')});

@@ -1,5 +1,13 @@
 # Jump Night for Codex
 
+> **Windows 任务通知实验分支**
+>
+> 这个分支尝试把右下角的任务完成通知换成下面这张卡片。能否自动替换取决于 Codex 版本。商店版 `26.1201.5006.0` 目前只能单独预览，实际任务仍使用系统通知。
+>
+> [下载实验分支源码](https://github.com/3031637853/codex-jump-night/archive/refs/heads/experiment/windows-notifications.zip) · [预览和启用方法](skin/notification/README.md) · [返回主分支](https://github.com/3031637853/codex-jump-night/tree/main)
+
+![任务完成通知预览](skin/notification/sample.png)
+
 ![Codex 世界计划皮肤 Jump Night，MORE MORE JUMP！四周年纪念票](docs/cover.jpg)
 
 平时挺喜欢玩PJSK，比较喜欢 MORE MORE JUMP！正好写代码又经常用 Codex，所以就想着干脆给自己做套 MMJ 的皮肤，想着应该也有别的烤批在用 Codex，就把代码也整理了一下发GitHub。

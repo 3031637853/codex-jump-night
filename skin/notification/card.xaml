@@ -1,0 +1,25 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="398" Height="144" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ShowActivated="False" ShowInTaskbar="False" Topmost="True" ResizeMode="NoResize" FontFamily="Microsoft YaHei UI" Foreground="#F5FAFF">
+<Grid Name="Card" Cursor="Hand">
+ <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+ <Border Margin="8,24,8,10" CornerRadius="19" BorderThickness="1.3">
+  <Border.BorderBrush><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F5B59A" Offset="0"/><GradientStop Color="#88A9CA" Offset=".36"/><GradientStop Color="#72CDBB" Offset=".82"/><GradientStop Color="#426A70" Offset="1"/></LinearGradientBrush></Border.BorderBrush>
+  <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,.6"><GradientStop Color="#393448" Offset="0"/><GradientStop Color="#222D42" Offset=".48"/><GradientStop Color="#1C4046" Offset="1"/></LinearGradientBrush></Border.Background>
+  <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="3" Opacity=".36"/></Border.Effect>
+  <Grid>
+   <Path Data="M345,0 L302,108 L325,108 L368,0 Z M372,4 L331,108 L337,108 L377,8 Z" Fill="#08D7FFFF" IsHitTestVisible="False"/>
+   <StackPanel Margin="116,12,40,18">
+    <StackPanel Orientation="Horizontal"><Path Data="M1,6 L5,10 L12,2" Stroke="#9DE9CB" StrokeThickness="2" StrokeLineJoin="Round" VerticalAlignment="Center"/><TextBlock Text="任务完成" FontSize="12" Foreground="#A6EAD7" Margin="7,0,0,0"/><TextBlock Text="  ·  Codex" FontSize="12" Foreground="#ABC4CF"/></StackPanel>
+    <TextBlock Name="Heading" FontWeight="Bold" FontSize="17" Margin="0,6,0,3" TextTrimming="CharacterEllipsis"/>
+    <TextBlock Name="Body" FontSize="13" Foreground="#D6E3EA" TextTrimming="CharacterEllipsis"/>
+   </StackPanel>
+   <Button Name="Dismiss" Width="30" Height="30" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,7,0" Background="Transparent" Foreground="#CADDE4" ToolTip="关闭" AutomationProperties.Name="关闭">
+    <Button.Template><ControlTemplate TargetType="Button"><Border Name="Surface" CornerRadius="15" Background="{TemplateBinding Background}"><Path HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" Data="M0,0 L10,10 M10,0 L0,10"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#23FFFFFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template>
+   </Button>
+   <Border Height="3" Margin="22,0,22,9" VerticalAlignment="Bottom" CornerRadius="2" Background="#324857">
+    <Border Name="Progress" CornerRadius="2" RenderTransformOrigin="0,.5"><Border.RenderTransform><ScaleTransform/></Border.RenderTransform><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#FFBC95" Offset="0"/><GradientStop Color="#9ACBFF" Offset=".34"/><GradientStop Color="#FFA5CC" Offset=".66"/><GradientStop Color="#9DEBD0" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+   </Border>
+  </Grid>
+ </Border>
+ <Image Name="Sticker" Width="112" Height="112" Margin="12,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality"/>
+</Grid>
+</Window>
