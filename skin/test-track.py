@@ -29,10 +29,10 @@ with sync_playwright() as w:
     const list=e.parentElement,a=document.createElement('div'),b=document.createElement('div');
     a.append(e.cloneNode(true),e.cloneNode(true));b.append(e.cloneNode(true));list.append(a,b);
     const lit=()=>Array.from(list.querySelectorAll('button')).filter(x=>getComputedStyle(x,'::after').backgroundImage!=='none');
-    await Promise.resolve();const first=lit().length===1&&lit()[0]===b.lastChild;
-    b.lastChild.removeAttribute('aria-current');
-    await Promise.resolve();const second=lit().length===1&&lit()[0]===a.lastChild;
-    a.remove();b.remove();return first&&second
+    await Promise.resolve();const first=lit().length===1&&lit()[0]===e;
+    e.removeAttribute('aria-current');
+    await Promise.resolve();const second=lit().length===1&&lit()[0]===a.firstChild;
+    e.setAttribute('aria-current','true');a.remove();b.remove();return first&&second
   }""")
   p.mouse.move(0,0)
   progress="e=>getComputedStyle(e.firstChild).getPropertyValue('--marker-progress')"

@@ -37,6 +37,52 @@ try{
    return r.result.value;
  };
  for(let i=0;i<80&&!await ev("!!document.querySelector('[data-jn-logo]')");i++)await wait(100);
+ // A captured pointer releases on the original button even after scrubbing.
+ assert.deepEqual(await ev(`(async()=>{
+   const host=document.createElement('div');host.className='group/thread-scroll-layout';
+   host.innerHTML='<nav data-thread-user-message-navigation-rail-list><button aria-current="true" data-thread-user-message-navigation-item-id="a"></button><button aria-current="true" data-thread-user-message-navigation-item-id="b"></button></nav><div class="thread-scroll-container" style="height:200px;overflow:auto;overflow-anchor:none"><div style="height:500px" data-content-search-unit-key="a"></div><div style="height:800px"></div></div>';
+   document.body.append(host);
+   const [a,b]=host.querySelectorAll('button'),v=host.lastChild,delay=n=>new Promise(r=>setTimeout(r,n));
+   try{
+     b.setAttribute('data-scrub-target','true');
+     a.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:0}));
+     a.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+     b.removeAttribute('data-scrub-target');
+     await delay(120);
+     const target=v.lastChild;target.dataset.contentSearchUnitKey='b';
+     target.innerHTML='<div style="overflow:hidden"><div data-user-message-bubble style="width:250px;height:64px;border-radius:20px;background:#30394b"></div></div>';
+     await delay(550);
+     const selected=b.hasAttribute('data-jn-current-turn')&&!a.hasAttribute('data-jn-current-turn');
+     const landed=Math.abs(v.scrollTop-484)<2;
+     v.firstChild.style.height='620px';await delay(550);
+     const settled=Math.abs(v.scrollTop-604)<2;
+     b.click();b.click();
+     const bubble=target.querySelector('[data-user-message-bubble]'),style=getComputedStyle(bubble);
+     const inside=style.outlineWidth==='2px'&&style.outlineOffset==='-2px'&&bubble.getAnimations().filter(a=>a.id==='jn-landing').length===1;
+     a.click();v.dispatchEvent(new WheelEvent('wheel',{bubbles:true}));v.scrollTop=310;
+     await delay(550);
+     return [selected,landed,settled,inside,v.scrollTop===310];
+   }finally{host.remove()}
+ })()`),[true,true,true,true,true]);
+ console.log('Rail selection, delayed anchors, layout shift and manual cancellation passed.');
+ // Loading a history page replaces placeholder IDs and can remount the rail.
+ assert.deepEqual(await ev(`(async()=>{
+   const host=document.createElement('div');host.className='group/thread-scroll-layout';
+   host.innerHTML='<nav data-thread-user-message-navigation-rail-list><button data-thread-user-message-navigation-item-id="turn:0:user"></button></nav><div class="thread-scroll-container" style="height:200px;overflow:auto;overflow-anchor:none"><div style="height:600px"></div><div style="height:600px"></div></div>';
+   document.body.append(host);
+   const v=host.lastChild,delay=n=>new Promise(r=>setTimeout(r,n));let calls=0;
+   try{
+     host.querySelector('button').click();
+     await delay(2600);
+     host.firstChild.outerHTML='<nav data-thread-user-message-navigation-rail-list><button aria-current="true" data-thread-user-message-navigation-item-id="older:0:user"></button><button aria-current="true" data-thread-user-message-navigation-item-id="turn:real"></button><button aria-current="true" data-thread-user-message-navigation-item-id="latest:real"></button></nav>';
+     host.querySelectorAll('button')[1].onclick=()=>{calls++;v.lastChild.dataset.contentSearchUnitKey='turn:real'};
+     await delay(2200);
+     const result=[calls,Math.abs(v.scrollTop-584)<2,host.querySelector('[data-jn-current-turn]')===host.querySelectorAll('button')[1]];
+     v.dispatchEvent(new WheelEvent('wheel',{bubbles:true}));v.scrollTop=v.scrollHeight;await delay(100);
+     return [...result,host.querySelector('[data-jn-current-turn]')===host.querySelectorAll('button')[2]];
+   }finally{host.remove()}
+ })()`),[1,true,true,true]);
+ console.log('Page replacement, remapped ID, single retry and final marker passed.');
  await ev(`window.count=0;window.tag='v0.1.0';window.fetch=async()=>{count++;if(!tag)throw Error('offline');return Response.json({tag_name:tag})};
  window.testMenu=()=>document.querySelector('[data-jn-logo]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}));
  window.openDesign=()=>document.querySelector('.jn-design').click();
@@ -67,6 +113,8 @@ try{
  assert.equal(await ev("localStorage.getItem('jump-night.band.v1')"),'fixture');
  await checkTear(320,300,2);
  assert.equal(await ev("document.documentElement.dataset.jnBand"),bands[0].id);
+ // The rear ticket can still be moving on slower renderers.
+ for(let i=0;i<40&&!await ev("!!document.querySelector('.jn-pass-art canvas')&&!document.querySelector('.jn-pass').getAnimations({subtree:true}).length");i++)await wait(50);
  await ev("window.oldPrint=document.querySelector('.jn-pass-art canvas');document.querySelector('.jn-summary').click()");
  assert.equal(await ev("document.querySelector('.jn-sections button').click();!!oldPrint&&oldPrint===document.querySelector('.jn-pass-art canvas')"),true);
  await ev("document.querySelector('.jn-summary').click()");

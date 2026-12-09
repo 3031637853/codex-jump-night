@@ -1675,7 +1675,7 @@ html [data-jn-audio]:popover-open {
 }
 
 /* Codex marks a visible range, sometimes spanning several virtualized groups.
-   Use its last message as the reading marker without changing aria-current. */
+   Keep one reading marker without changing native hit positions or aria-current. */
 @media screen and (forced-colors:none) {
  [data-thread-user-message-navigation-rail-list] button[data-thread-user-message-navigation-item-id] {
    --note:#ffb88e;
@@ -1689,9 +1689,9 @@ html [data-jn-audio]:popover-open {
  }
  [data-thread-user-message-navigation-rail-list] {
    /* Leave room for both tips at the viewport and virtual group edges. */
-   padding-block:3px;
+
    & > div > div {overflow-clip-margin:3px}
-   & button[aria-current=true][data-jn-current-turn] {
+   & button[data-jn-current-turn] {
      position:relative;
      /* The hit row is only 10px tall. Let the star extend beyond it. */
      &::after {
@@ -1701,7 +1701,7 @@ html [data-jn-audio]:popover-open {
      }
      &:is(:hover,:focus-visible,[data-scrub-target])::after {width:9px}
    }
-   & button[aria-current=true][data-jn-current-turn] > [class*="Marker-"] {
+   & button[data-jn-current-turn] > [class*="Marker-"] {
      opacity:1;color:var(--note);
      &::before {
        background:linear-gradient(90deg,var(--note),color-mix(in srgb,var(--note) 36%,white) 60%,#a4f3d9);
@@ -1710,7 +1710,7 @@ html [data-jn-audio]:popover-open {
    }
    /* The same progress drives the bookmark dot. Release it for the native hover fan. */
    &:not(:hover):not([data-scrubbing]):not([data-jn-has~="scrub"],:focus-within)
-   button[aria-current=true][data-jn-current-turn] > [class*="Marker-"] {
+   button[data-jn-current-turn] > [class*="Marker-"] {
      --marker-progress:max(.5,var(--navigation-rail-audio-level,0));
    }
  }

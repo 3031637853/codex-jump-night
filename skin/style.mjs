@@ -708,13 +708,48 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  ];
  const candidates=relations.map(([,sel])=>sel).join(',')+',[data-jn-has]';
  const pendingHosts=new Set();
- function matchHost(e){
-   if(e.hasAttribute('data-thread-user-message-navigation-rail-list')){
-     const rows=e.querySelectorAll('button[aria-current=true]');
-     const current=rows[rows.length-1];
-     for(const old of e.querySelectorAll('[data-jn-current-turn]'))if(old!==current)old.removeAttribute('data-jn-current-turn');
-     current?.toggleAttribute('data-jn-current-turn',true);
+ const railSel='[data-thread-user-message-navigation-rail-list]';
+ const tickSel='button[data-thread-user-message-navigation-item-id]';
+ const picks=new WeakMap(),bottomState=new WeakMap(),alignTimers=new Map();
+ // A cached chat can become visible already at the bottom without a scroll event.
+ const observedRails=new Set();
+ const railVisibility=new IntersectionObserver(entries=>{
+   for(const {target,isIntersecting} of entries)if(isIntersecting)syncStar(target);
+ });
+ function revealLast(list){
+   clearTimeout(alignTimers.get(list));
+   alignTimers.set(list,setTimeout(()=>{
+     alignTimers.delete(list);
+     if(!list.isConnected||list.matches(':hover,:focus-within,[data-scrubbing]'))return;
+     const view=list.closest(layoutSel)?.querySelector('.thread-scroll-container');
+     const rows=list.querySelectorAll(tickSel);
+     if(atEnd(view)&&rows[rows.length-1]?.hasAttribute('data-jn-current-turn'))
+       list.scrollTop=list.scrollHeight;
+   },400));
+ }
+ const layoutSel='[class~="group/thread-scroll-layout"]';
+ const tickId=b=>b?.dataset.threadUserMessageNavigationItemId;
+ const atEnd=v=>!!v?.clientHeight&&v.scrollHeight-v.clientHeight-v.scrollTop<=3;
+ function syncStar(list){
+   const pick=picks.get(list),view=list.closest(layoutSel)?.querySelector('.thread-scroll-container');
+   const bottom=atEnd(view);
+   if(view)bottomState.set(view,bottom);
+   let current=list.querySelector('button[aria-current=true]');
+   if(bottom){
+     const all=list.querySelectorAll(tickSel);
+     const last=all[all.length-1];
+     // The bottom of an older loaded page need not contain the latest message.
+     if(last&&(last.getAttribute('aria-current')==='true'||view.querySelector('[data-content-search-unit-key="'+CSS.escape(tickId(last))+'"]')))current=last;
    }
+   if(pick&&list.contains(pick.button)&&tickId(pick.button)===pick.id&&
+      (pick.pending||(!bottom&&pick.button.getAttribute('aria-current')==='true')))current=pick.button;
+   else if(!pick?.pending)picks.delete(list);
+   for(const old of list.querySelectorAll('[data-jn-current-turn]'))if(old!==current)old.removeAttribute('data-jn-current-turn');
+   current?.toggleAttribute('data-jn-current-turn',true);
+   if(bottom&&current)revealLast(list);
+ }
+ function matchHost(e){
+   if(e.matches(railSel)){observedRails.add(e);railVisibility.observe(e);syncStar(e)}
    const flags=[];
    for(const [key,sel,rel] of relations)
      if(e.matches(sel)&&e.matches(':has('+rel+')'))flags.push(key);
@@ -746,6 +781,10 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
          for(const e of r.target.children)if(e.matches(candidates))pendingHosts.add(e);
      }
      for(let e=r.target;e;e=e.parentElement)if(e.matches(candidates))pendingHosts.add(e);
+   }
+   for(const rail of observedRails)if(!rail.isConnected){
+     railVisibility.unobserve(rail);observedRails.delete(rail);
+     clearTimeout(alignTimers.get(rail));alignTimers.delete(rail);
    }
    for(const e of pendingHosts)if(e.isConnected)matchHost(e);
    pendingHosts.clear();
@@ -792,6 +831,117 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  const clicks=globalThis.__jumpNightClicks=new AbortController();
  // Local visual feedback only. Never dispatch composer actions or inspect message text.
  const signal=clicks.signal,html=document.documentElement;
+ // Codex owns navigation and virtual history loading. Track the exact released
+ // marker, including pointer capture during scrubbing. Never navigate by index.
+ let landing=null,released=null,replaying=false;
+ function cancelLanding(){
+   if(!landing)return;
+   const {list,timer,flash}=landing;
+   clearTimeout(timer);flash?.cancel();picks.delete(list);landing=null;syncStar(list);
+ }
+ function followTick(button){
+   const list=button.closest(railSel),layout=list?.closest(layoutSel);
+   const view=layout?.querySelector('.thread-scroll-container');
+   if(!view)return;
+   cancelLanding();
+   const id=tickId(button),split=id.indexOf(':'),prefix=id.slice(0,split+1);
+   // Unloaded turns use turnKey:0:user. Loading can replace both the ID
+   // and the entire group. Only resolve aliases inside the original turn.
+   const provisional=split>0&&/^\d+:user$/.test(id.slice(split+1));
+   const siblings=l=>Array.from(l.querySelectorAll(tickSel)).filter(b=>tickId(b).startsWith(prefix));
+   const ordinal=provisional?siblings(list).indexOf(button):-1;
+   const pick=landing={list,button,id,pending:true};
+   picks.set(list,pick);syncStar(list);
+   const started=performance.now(),retried=new Set();
+   let last,stable=0,corrected=0,missingSince=started,settled=0;
+   function highlight(target){
+     const bubble=target.querySelector('[data-user-message-bubble],[data-composer-attachment-pill]')||target;
+     if(pick.flash?.effect?.target===bubble)return;
+     pick.flash?.cancel();
+     for(const a of bubble.getAnimations())if(a.id==='jn-landing')a.cancel();
+     // Virtual rows clip at the bubble edge. Keep the whole stroke inside it.
+     pick.flash=bubble.animate([{outline:'2px solid #99eedd',outlineOffset:'-2px'},
+       {outline:'2px solid transparent',outlineOffset:'-2px'}],
+       {id:'jn-landing',duration:matchMedia('(prefers-reduced-motion:reduce)').matches?450:1100,easing:'ease-in'});
+   }
+   // Repeated clicks on an already aligned message should respond immediately.
+   const shown=view.querySelectorAll('[data-content-search-unit-key="'+CSS.escape(id)+'"]');
+   if(shown.length===1){
+     const y=shown[0].getBoundingClientRect().top-view.getBoundingClientRect().top;
+     if(y>=0&&y<view.clientHeight&&(y<48||atEnd(view)))highlight(shown[0]);
+   }
+   function check(){
+     if(landing!==pick)return;
+     const now=performance.now(),rail=layout.querySelector(railSel),pane=layout.querySelector('.thread-scroll-container');
+     if(!layout.isConnected||!pane?.clientHeight||now-started>14000)return cancelLanding();
+     if(rail){
+       let row=rail.contains(pick.button)&&tickId(pick.button)===pick.id?pick.button:
+         rail.querySelector('[data-thread-user-message-navigation-item-id="'+CSS.escape(pick.id)+'"]');
+       if(!row&&provisional&&pick.id===id&&ordinal>=0)row=siblings(rail)[ordinal];
+       if(row&&(row!==pick.button||rail!==pick.list||tickId(row)!==pick.id)){
+         picks.delete(pick.list);pick.list=rail;pick.button=row;pick.id=tickId(row);
+         picks.set(rail,pick);syncStar(rail);missingSince=now;stable=settled=0;
+       }
+       const matches=pane.querySelectorAll('[data-content-search-unit-key="'+CSS.escape(pick.id)+'"]');
+       const target=matches.length===1?matches[0]:null;
+       if(target&&target.getClientRects().length){
+         missingSince=now;
+         const y=target.getBoundingClientRect().top-pane.getBoundingClientRect().top;
+         const inset=(parseFloat(getComputedStyle(target).scrollMarginTop)||16)+(parseFloat(getComputedStyle(pane).scrollPaddingTop)||0);
+         const pos=Math.round(pane.scrollTop)+':'+Math.round(y);
+         if(last!==pos){stable=settled=0;last=pos}else stable++;
+         if(stable>=2){
+           const top=Math.max(0,Math.min(pane.scrollHeight-pane.clientHeight,pane.scrollTop+y-inset));
+           if(Math.abs(top-pane.scrollTop)>4&&corrected<4){
+             pane.scrollTo({top,behavior:'instant'});corrected++;stable=settled=0;
+           }else{
+             highlight(target);
+             if(++settled>=10){pick.pending=false;syncStar(rail);landing=null;return}
+           }
+         }
+       }else{
+         stable=settled=0;last=null;
+         // Let Codex finish loading first. Replay only the matching native
+         // navigation button, once per identity, if its anchor is still absent.
+         if(row&&!matches.length&&!retried.has(pick.id)&&retried.size<2&&
+            now-missingSince>(pick.id===id?2200:550)){
+           retried.add(pick.id);replaying=true;
+           try{row.click()}finally{replaying=false}
+         }
+       }
+     }
+     if(landing===pick)pick.timer=setTimeout(check,now-started<3000?100:220);
+   }
+   pick.timer=setTimeout(check,100);
+ }
+ const captureRail={capture:true,passive:true,signal};
+ document.addEventListener('scroll',e=>{
+   const pane=e.target;
+   if(!pane.matches?.('.thread-scroll-container')||bottomState.get(pane)===atEnd(pane))return;
+   const rail=pane.closest(layoutSel)?.querySelector(railSel);
+   if(rail)syncStar(rail);
+ },captureRail);
+ document.addEventListener('pointerdown',()=>{released=null;cancelLanding()},captureRail);
+ document.addEventListener('pointerup',e=>{
+   if(e.button!==0)return;
+   const list=e.target.closest?.(railSel),tick=list?.querySelector('button[data-scrub-target]');
+   if(!tick)return;
+   released=list;followTick(tick);
+ },captureRail);
+ document.addEventListener('click',e=>{
+   if(replaying)return;
+   const tick=e.target.closest?.(tickSel);
+   if(tick&&(!e.detail||released!==tick.closest(railSel)))followTick(tick);
+   released=null;
+ },captureRail);
+ document.addEventListener('wheel',cancelLanding,captureRail);
+ document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' ','Escape'].includes(e.key))cancelLanding()},captureRail);
+ signal.addEventListener('abort',()=>{
+   cancelLanding();railVisibility.disconnect();observedRails.clear();
+   for(const timer of alignTimers.values())clearTimeout(timer);
+   alignTimers.clear();
+ },{once:true});
+
  // Draw one focus ring around the field, including its search icon. Resolve
  // the shell only on focus, since toolbar and settings fields nest differently.
  let field=null,ring=null;
@@ -1344,7 +1494,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      if(!b||b.matches(':disabled,[aria-disabled=true]')||b.closest('[data-jn-audio]'))return;
      const label=b.getAttribute('aria-label')||b.title||'';
      if(b.matches('[data-jn-album],[data-jn-logo]')){play('tap');return}
-     if(b.matches('[data-thread-user-message-navigation-item-id]')){play('tap');return}
+     if(b.matches('[data-thread-user-message-navigation-item-id]')){if(!replaying)play('tap');return}
      if(b.querySelector('[data-jn-icon="compose"]')||/^(新建?聊天|新建?对话|new chat)(?:\s|$)/i.test(label)){
        play('menu');voice(birthday()?.[1]||'cheer');greetUntil=performance.now()+3000;
        requestAnimationFrame(greet);return;
@@ -1717,6 +1867,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  }
  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.closest?.('[class*="ComposerLayoutRoot-"] [contenteditable=true],[class*="ComposerLayoutRoot-"] textarea')&&!e.repeat){arm();sound.play('send')}},{capture:true,signal});
  document.addEventListener('click',e=>{
+   if(replaying)return;
    const b=e.target.closest?.('button,[role="button"]');
    if(e.target.closest?.('[data-sidebar-navigation-root],[data-app-navigation-rail]')){armed=0;started=false;clearStamp()}
    if(!b)return;
