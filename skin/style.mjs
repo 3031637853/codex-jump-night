@@ -398,15 +398,128 @@ export function apply({source,settings,albums,stickers,audio={}}){
      for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))grad.setAttribute(key,value);
    }
  }
+ // Some usage labels arrive in English even in the Simplified Chinese UI.
+ // Keep React's text nodes and live values, and observe only the open card.
+ globalThis.__jnReleaseUsage?.();
+ let usageRoot=null;
+ const translated=new Map();
+ function usageLabel(s){
+   return s.replace(/^额度来源[：:]\s*你的\s*(.+?)\s*套餐$/,'当前套餐 · $1')
+     .replace(/^每周限额$/,'每周额度')
+     .replace(/^每日限额$/,'每日额度')
+     .replace(/^(\d+)\s*小时限额$/,'$1 小时额度')
+     .replace(/^额度$/,'额外点数')
+     .replace(/^额度[：:]\s*([\d.,]+)$/,'$1 点')
+     .replace(/^Usage source: Your (.+) plan$/i,'当前套餐 · $1')
+     .replace(/^Usage source:\s*/i,'用量来源 · ')
+     .replace(/^Weekly limit$/i,'每周额度')
+     .replace(/^Daily limit$/i,'每日额度')
+     .replace(/^(\d+)[ -]hour limit$/i,'$1 小时额度')
+     .replace(/^([\d.,]+%) left$/i,'剩余 $1')
+     .replace(/^Credits$/i,'额外点数')
+     .replace(/^([\d.,]+) credits?$/i,'$1 点')
+     .replace(/^Manage usage$/i,'管理用量');
+ }
+ function lifeBar(row,pct){
+   if(!Number.isFinite(pct))return;
+   row.dataset.jnLife=pct<=20?'low':'normal';
+   row.style.setProperty('--jn-life',Math.max(0,Math.min(100,pct))+'%');
+ }
+ function localizeUsage(){
+   if(!usageRoot)return;
+   clearUsageArt();
+   for(const n of translated.keys())if(!usageRoot.contains(n))translated.delete(n);
+   const walk=document.createTreeWalker(usageRoot,NodeFilter.SHOW_TEXT);
+   for(let n;n=walk.nextNode();){
+     const raw=n.data,clean=raw.trim(),zh=usageLabel(clean);
+     if(!zh)continue;
+     if(clean!==zh){translated.set(n,[raw,zh]);n.data=zh}
+     const label=n.parentElement;
+     if(label.closest('[data-menu-row-content]'))continue;
+     if(zh==='额外点数')label.dataset.jnResource='crystal';
+     if(!/^(每周额度|每日额度|\d+ 小时额度)$/.test(zh))continue;
+     label.dataset.jnResource='energy';
+     for(let row=label.parentElement;row&&row!==usageRoot;row=row.parentElement){
+       const match=row.textContent.match(/(?:剩余\s*)?([\d.]+)%/g);
+       if(!match)continue;
+       if(match.length!==1)break;
+       const pct=parseFloat(match[0].replace(/^剩余\s*/,''));
+       lifeBar(row,pct);
+       break;
+     }
+   }
+   // The first response may already be localized by Codex. Read the value
+   // column directly so the artwork survives a change of language or wording.
+   for(const row of usageRoot.querySelectorAll('[data-menu-row-content]')){
+     const label=row.firstElementChild,value=row.lastElementChild;
+     if(!label||label===value)continue;
+     const text=value.textContent.trim(),pct=text.match(/(\d+(?:\.\d+)?)\s*[%％]/);
+     if(pct){
+       label.dataset.jnResource='energy';
+       lifeBar(row,Number(pct[1]));
+     }else if(/^(额外点数|额度|点数|积分|Credits)$/i.test(label.textContent.trim())||/^[\d.,]+\s*(点|credits?)$/i.test(text)){
+       label.dataset.jnResource='crystal';
+     }
+   }
+ }
+ function clearUsageArt(){
+   for(const el of usageRoot?.querySelectorAll('[data-jn-resource],[data-jn-life]')||[]){
+     delete el.dataset.jnResource;delete el.dataset.jnLife;el.style.removeProperty('--jn-life');
+   }
+ }
+ const usageObserver=new MutationObserver(localizeUsage);
+ function watchUsage(root){
+   if(root===usageRoot)return;
+   usageObserver.disconnect();
+   clearUsageArt();
+   for(const [n,[raw,zh]] of translated)if(n.data===zh)n.data=raw;
+   translated.clear();usageRoot=root;
+   if(root){
+     localizeUsage();
+     usageObserver.observe(root,{subtree:true,childList:true,characterData:true});
+   }
+ }
+ // Radix mounts the hover text outside the usage menu.
+ function translateHint(tip){
+   if(!usageRoot||!tip?.isConnected)return;
+   const walk=document.createTreeWalker(tip,NodeFilter.SHOW_TEXT);
+   for(let n;n=walk.nextNode();){
+     const text=n.data.trim();
+     if(/^Credits let you keep working after you reach a plan limit\.?$/i.test(text))
+       n.data='套餐额度用完后，可以用额外点数继续使用。';
+     const m=text.match(/^Resets in ((?:\d+\s*[dhms]\s*)+)\.?$/i);
+     if(m)n.data=m[1].toLowerCase().replace(/\s/g,'').replace(/[dhms]/g,u=>({d:' 天 ',h:' 小时 ',m:' 分钟 ',s:' 秒 '})[u]).trimEnd()+'后重置';
+   }
+ }
+ const hintObserver=new MutationObserver(()=>translateHint(activeHint));
+ let activeHint=null;
+ function watchHint(tip){
+   hintObserver.disconnect();activeHint=tip;
+   if(!tip)return;
+   translateHint(tip);
+   hintObserver.observe(tip,{childList:true,subtree:true,characterData:true});
+ }
+ globalThis.__jnReleaseUsage=()=>{watchHint(null);watchUsage(null)};
+ const usageTrigger='[data-app-navigation-rail] button:is([aria-label="用量"],[aria-label="Usage" i],[aria-label="使用量"])';
+ function syncUsage(){
+  const meter=document.querySelector(usageTrigger+'[aria-expanded="true"]');
+  const popup=meter&&(document.getElementById(meter.getAttribute('aria-controls')||'')||
+    (meter.id&&document.querySelector('[role="menu"][aria-labelledby="'+CSS.escape(meter.id)+'"]')));
+  for(const el of document.querySelectorAll('[data-jn-usage]'))if(el!==popup)el.removeAttribute('data-jn-usage');
+  if(popup&&!popup.hasAttribute('data-jn-usage'))popup.setAttribute('data-jn-usage','');
+  const previous=usageRoot;
+  watchUsage(popup&&/^(zh|zh-CN|zh-SG|zh-Hans(?:-.*)?)$/i.test(document.documentElement.lang||navigator.language)?popup:null);
+  if(!usageRoot&&activeHint)watchHint(null);
+  if(usageRoot&&previous!==usageRoot){
+    const tip=document.querySelector('[data-radix-popper-content-wrapper] [role=tooltip]');
+    if(tip)watchHint(tip);
+  }
+ }
  function paint(){
   meterInk();
   mountLight();
   const next=new Map();
-  const meter=document.querySelector('[data-app-navigation-rail] button:is([aria-label="用量"],[aria-label="Usage" i],[aria-label="使用量"])[aria-expanded="true"]');
-  const popup=meter&&(document.getElementById(meter.getAttribute('aria-controls')||'')||
-    (meter.id&&document.querySelector('[role="menu"][aria-labelledby="'+CSS.escape(meter.id)+'"]')));
-  for(const el of document.querySelectorAll('[data-jn-usage]'))if(el!==popup)el.removeAttribute('data-jn-usage');
-  if(popup)popup.setAttribute('data-jn-usage','');
+  syncUsage();
 
   for(const pane of document.querySelectorAll(scope)){
    for(const item of pane.querySelectorAll('[data-sidebar-destination],button,a,[role="button"],[data-sidebar-project-drop-zone]')){
@@ -514,6 +627,10 @@ export function apply({source,settings,albums,stickers,audio={}}){
  const structural=[pageBits,menus,splitSelector,markBits,homeBits,navBits,popupSelector].join(',');
  let nav=false,pages=false,menu=false,split=false,marks=false,album=false,meter=false,paintFrame=0;
  function note(n){
+   // Bind before entrance effects and before the next paint, even when
+   // aria-controls is the only link to a newly portalled menu.
+   if(n===usageRoot||n.matches('[role=menu],[data-radix-menu-content]'))syncUsage();
+   if(usageRoot&&n.matches('[role=tooltip]')&&(n.isConnected||activeHint===n))watchHint(n.isConnected?n:null);
    if(!n.isConnected){if(presented.has(n))forgetPopup(n)}
    else if(n.matches(popupSelector))nativePopup(n);
    pages ||= n.matches(pageBits);
@@ -614,6 +731,10 @@ export function apply({source,settings,albums,stickers,audio={}}){
      if(t.closest('[data-jn-burst],[data-jn-audio]'))continue;
      if(r.type==='attributes'){
        const k=r.attributeName;
+       // React can link a portal after either side has mounted, or reuse it.
+       if(t===usageRoot||t.matches(usageTrigger)||
+          (['id','role','aria-labelledby','data-state'].includes(k)&&t.matches('[role=menu],[data-radix-menu-content]')))syncUsage();
+       if(k==='id'||k==='aria-labelledby'||k==='role')continue;
        menu ||= t.matches(menus);
        if(k==='data-state'){
          if(t.matches(popupSelector)){
@@ -635,7 +756,7 @@ export function apply({source,settings,albums,stickers,audio={}}){
    }
    if(!paintFrame&&(nav||pages||menu||split||marks||album||meter))paintFrame=requestAnimationFrame(flush);
  });
- observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','data-app-action-sidebar-project-collapsed']});
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']});
  globalThis.__jumpNightNav=observer;
  globalThis.__jumpNightClicks?.abort();
  const clicks=globalThis.__jumpNightClicks=new AbortController();

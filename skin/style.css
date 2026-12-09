@@ -648,10 +648,13 @@ html[data-jn-light-paused] {
    background:repeating-linear-gradient(125deg,transparent 0 1.5cqw,#ffffff38 1.5cqw 3cqw) #a7e8db;color:#184a50}
  & i:first-child {width:8cqw;height:8cqw;background:url(@leaf.svg) center/contain no-repeat;
    transform:translate(calc(var(--tx)*.65cqw),calc(var(--ty)*.55cqw))}
- & b {font:italic 900 11cqw/1 Arial;letter-spacing:-.5cqw}
+ & b {font:italic 900 11cqw/1 Arial;letter-spacing:-.5cqw;translate:-1.33cqw 0}
  & small {font:bold 2.1cqw Arial;letter-spacing:.18cqw}
  & i:last-child {width:68%;height:13%;background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 4px,currentColor 4px 5px,transparent 5px 7px,currentColor 7px 10px,transparent 10px 12px)}
- /* The foil is printed in the stock. Only its reflection moves. Keep faces clear. */
+ /* One reflection across the laminate. Oversized backgrounds move opposite
+    their percentage offset. Keep the clover stamp and grain fixed on paper. */
+ --jn-sweep:calc(var(--tx) + var(--ty)*.31);
+ --jn-light-x:calc(50% - var(--jn-sweep)*38%);
  & .jn-foil {
    position:absolute;inset:0;border-radius:inherit;overflow:hidden;
    box-shadow:inset 0 1px #fff,inset 0 -2px #77485a32;
@@ -661,24 +664,22 @@ html[data-jn-light-paused] {
  & .jn-foil::before {
    content:"";position:absolute;inset:0;opacity:var(--shine);
    mask:url(@leaf.svg) 1.4cqw .8cqw/7cqw 7cqw repeat;
-   background:linear-gradient(116deg,transparent 36%,#b6ffff77 43%,#fff 47%,#ffe3acbb 50%,#ffcfe477 52%,transparent 61%)
-     calc(50% + var(--tx)*38% + var(--ty)*12%) 50% / 240% 100%;
+   background:linear-gradient(116deg,transparent 39%,#b6ffff77 46%,#fff 50%,#ffe3acbb 52%,#ffcfe477 54%,transparent 61%)
+     var(--jn-light-x) 50% / 240% 100%;
  }
  & .jn-foil::after {
    content:"";position:absolute;inset:0;opacity:var(--shine);
-   background:radial-gradient(ellipse 26% 58% at calc(50% + var(--tx)*48%) calc(50% + var(--ty)*49%),#fff9,transparent),
-     repeating-linear-gradient(113deg,transparent 0 3px,#fff5 3.3px,transparent 3.9px);
-   mask:linear-gradient(113deg,transparent 41%,black 49%,transparent 57%) calc(50% + var(--tx)*38% + var(--ty)*12%) 50%/240% 100%;
+   background:repeating-linear-gradient(116deg,transparent 0 3px,#fff5 3.3px,transparent 3.9px);
+   mask:linear-gradient(116deg,transparent 44%,black 50%,transparent 56%) var(--jn-light-x) 50%/240% 100%;
  }
- &::before,&::after {content:"";position:absolute;z-index:1;inset:-38% -64%;opacity:var(--shine)}
- &::before {background:linear-gradient(114deg,transparent 39%,#a6eaff18 45%,#fff5 49.7%,#fff1 50%,#fff4 51%,#ffe8ba20 54%,transparent 61%);
-   transform:translate(calc(var(--tx)*23%),calc(var(--ty)*16%)) rotate(calc(var(--ty)*4deg))}
- &::after {background:linear-gradient(115deg,transparent 44%,#a0ecff35 47%,#ffceea30 50%,#fff7bd42 52%,#90ffde30 54%,transparent 60%);
-   mask:radial-gradient(white .55px,transparent .95px) 0 0/3px 3px;
-   transform:translate(calc(var(--tx)*29%),calc(var(--ty)*-9%))}
+ &::before {
+   content:"";position:absolute;z-index:1;inset:0;opacity:var(--shine);pointer-events:none;
+   background:linear-gradient(116deg,transparent 39%,#b6edff12 46%,#fff3 49.6%,#fff5 50%,#fff2 50.7%,#ffe7c213 54%,transparent 61%)
+     var(--jn-light-x) 50%/240% 100%;
+ }
  /* Small foil facets catch the light at different angles, without idle blinking. */
  & .jn-glint {
-   --catch:clamp(0,calc(1 - abs(var(--tx) + var(--ty)*.24 - var(--angle))*4.6),1);
+   --catch:clamp(0,calc(1 - abs(var(--jn-sweep) - var(--angle))*4.6),1);
    position:absolute;z-index:2;left:4%;top:15%;width:6cqw;height:6cqw;
    opacity:calc(var(--catch)*var(--shine));transform:scale(calc(.48 + var(--catch)*.62)) rotate(10deg);
    filter:drop-shadow(0 0 1px #47818b99) drop-shadow(0 0 4px #fff7bc);
@@ -695,20 +696,14 @@ html[data-jn-light-paused] {
  html:not([data-reduced-motion=true]) .jn-ticket {
    transition:transform .23s ease-out;
    & .jn-stub {transition:background-color .28s ease,color .28s ease}
-   &::before,&::after,& i:first-child {transition:transform .2s ease-out,opacity .24s}
+   & i:first-child {transition:transform .2s ease-out}
    & .jn-print>span {transition:opacity .28s,translate .22s ease-out}
    & .jn-glint {transition:opacity .16s ease-out,transform .2s ease-out}
-   & .jn-foil::before,& .jn-foil::after {
+   &::before,& .jn-foil::before,& .jn-foil::after {
      transition:background-position .19s ease-out,mask-position .19s ease-out,opacity .23s;
    }
    & .jn-current {animation:jn-deal .36s ease-out}
-   & .jn-current::after {
-     content:"";position:absolute;inset:0;opacity:0;
-     background:linear-gradient(112deg,transparent 28%,#c0fff522 40%,#fff8 49%,#fff1 50%,#fff4 52%,transparent 66%);
-     animation:jn-uncover .68s ease-out both;
-   }
  }
- @keyframes jn-uncover {0%{transform:translateX(-85%);opacity:0}24%{opacity:.8}100%{transform:translateX(90%);opacity:0}}
  @keyframes jn-deal {from{transform:translateX(5%) rotate(1deg)}}
 }
 @media(max-height:640px){[data-jn-album]{width:min(68%,31vh);margin-block:13px 18px}}
@@ -1227,10 +1222,24 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
  }
 }
 
+/* Codex inserts questions between the rail and the editor. Only tuck
+   the rail into the raised logo when the editor is directly below it. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface]
+ [data-codex-composer-root]:not([data-composer-placement=home]):has(:is([data-codex-composer-request-navigation],[data-codex-composer-request],[data-request-input-submit]))
+ > [data-composer-rail][data-composer-rail-placement=above][data-jn-has~="present"] {
+   width:100%!important;box-sizing:border-box;margin:0 0 10px!important;
+   padding:3px 5px!important;border-radius:16px!important;
+   background:linear-gradient(112deg,#303946,#233b42)!important;
+   box-shadow:inset 0 0 0 1px #a8e6d33d!important;
+   backdrop-filter:none!important;
+ }
+}
+
 /* The native rail sits behind the left shoulder. The composer keeps its own rim. */
 @media screen and (min-height:461px) and (forced-colors:none) {
  html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface]
- [data-codex-composer-root][data-jn-side-rail]:not([data-composer-placement=home])[data-jn-has~="marked"]
+ [data-codex-composer-root][data-jn-side-rail]:not([data-composer-placement=home])[data-jn-has~="marked"]:not(:has(:is([data-codex-composer-request-navigation],[data-codex-composer-request],[data-request-input-submit])))
  > [data-composer-rail][data-composer-rail-placement=above][data-jn-has~="present"] {
    --jn-right-space:185px;
    position:relative;z-index:2;
@@ -1457,14 +1466,22 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
        width:fit-content;max-width:100%;margin-inline:auto;
      }
      & :is(.markdown,.prose,[class*="MarkdownContent-"],[class*="MarkdownRoot-"],[data-message-author-role]) {
-       & h1:not(.sr-only), & h2:not(.sr-only) {
+       /* Align each emblem with the first line, including wrapped headings. */
+       & h1:not(.sr-only) {
+         color:#fff0ce!important;
+         padding-inline-start:1.58em!important;
+         --jn-crown:min(1.25em,1lh);
+         background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffda91' fill-rule='evenodd' d='M2 9Q1.6 7 3.4 8L10 12.5 15 4Q16 2.4 17 4L22 12.5 28.6 8Q30.4 7 30 9L27.2 22H4.8ZM16 11Q16.8 15 20 16Q16.8 17 16 21Q15.2 17 12 16Q15.2 15 16 11Z'/%3E%3Cpath stroke='%23ffb780' stroke-width='2.8' stroke-linecap='round' d='M6.6 26H25.4'/%3E%3C/svg%3E") left calc((1lh - var(--jn-crown))/2)/var(--jn-crown) auto no-repeat!important;
+       }
+       & h2:not(.sr-only) {
+         color:#9ae8ce!important;
          padding-inline-start:1.62em!important;
          background:url(@leaf.svg) left calc((1lh - 1.3em)/2)/1.3em auto no-repeat!important;
        }
-       & h2:not(.sr-only) {color:#9ae8ce!important}
        & h3:not(.sr-only) {
-         padding-inline-start:1.38em!important;color:#accaff!important;
-         background:url(@spark.svg) left calc((1lh - 1.1em)/2)/1.1em auto no-repeat!important;
+         color:#ffbad4!important;
+         padding-inline-start:1.32em!important;
+         background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='%23ffaccf'%3E%3Cpath d='M6 4 18 1.5V13H16V6L8 7.7V15H6Z'/%3E%3Cellipse cx='4.6' cy='15.4' rx='3.6' ry='2.8' transform='rotate(-22 4.6 15.4)'/%3E%3Cellipse cx='14.6' cy='13.4' rx='3.6' ry='2.8' transform='rotate(-22 14.6 13.4)'/%3E%3C/g%3E%3C/svg%3E") left calc((1lh - 1em)/2)/1em auto no-repeat!important;
        }
      }
    }
@@ -1706,5 +1723,59 @@ html [data-jn-audio]:popover-open {
        background-color:transparent!important;caret-color:#a4f5da;
      }
    }
+ }
+}
+
+/* Live bonus battery, crystal and the concert life gauge. */
+@media screen and (forced-colors:none) {
+ :is([data-jn-usage],#meterTip) {
+   & [data-jn-resource] {display:inline-flex;align-items:center;gap:7px}
+   & [data-jn-resource]::before {content:"";width:19px;height:19px;flex:none;background:center/contain no-repeat}
+   & [data-jn-resource=energy]::before {
+     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='b' x2='.15' y2='1'%3E%3Cstop stop-color='%23c2eaff'/%3E%3Cstop offset='.47' stop-color='%2337eee2'/%3E%3Cstop offset='1' stop-color='%234480ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='rotate(17 12 12)'%3E%3Crect x='9' y='1' width='6' height='4' rx='1.4' fill='%23d5caff'/%3E%3Crect x='5.6' y='3.2' width='12.8' height='18.4' rx='3' fill='url(%23b)' stroke='%239fafff'/%3E%3Cpath fill='%23fffbc2' d='M13.7 5.5 8.4 13h3l-1 5.5 5.4-8h-3.1z'/%3E%3C/g%3E%3C/svg%3E");
+   }
+   & [data-jn-resource=crystal]::before {
+     background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http%3A//www.w3.org/2000/svg'%20viewBox='0%200%2048%2056'%3E%3Cdefs%3E%3ClinearGradient%20id='c'%20x2='.3'%20y2='1'%3E%3Cstop%20stop-color='%23fff9a1'/%3E%3Cstop%20offset='.48'%20stop-color='%23dfffac'/%3E%3Cstop%20offset='1'%20stop-color='%239befff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d='M24%202%2046%2016%2043%2043%2024%2055%205%2043%202%2016Z'%20fill='%23fff'%20stroke='%23329ac6'%20stroke-width='2'%20stroke-linejoin='round'/%3E%3Cpath%20fill='%2338e3eb'%20d='M24%205%2043%2017%2040%2041%2024%2052%208%2041%205%2017Z'/%3E%3Cpath%20fill='%23fcffff'%20d='M24%205%2013%2020%205%2017Z'/%3E%3Cpath%20fill='%23ff9ddb'%20d='M24%205%2043%2017%2035%2020Z'/%3E%3Cpath%20fill='%23a8b8ff'%20d='M24%205%2035%2020%2013%2020Z'/%3E%3Cpath%20fill='%237bd5ff'%20d='M43%2017%2040%2041%2033%2037%2035%2020Z'/%3E%3Cpath%20fill='%23e9b2ff'%20d='M8%2041%2015%2037%2024%2052Z'/%3E%3Cpath%20fill='%23c6ffff'%20d='M15%2037%2033%2037%2024%2052Z'/%3E%3Cpath%20fill='%23effaff'%20d='M33%2037%2040%2041%2024%2052Z'/%3E%3Cpath%20fill='url(%23c)'%20d='M13%2020%2035%2020%2033%2037%2015%2037Z'/%3E%3C/svg%3E");
+   }
+   & [data-jn-life] {
+     --hp:#87f6a4;position:relative;padding-bottom:24px!important;min-height:42px;
+     &::after {content:"";position:absolute;left:2px;right:4px;bottom:8px;height:6px;border-radius:999px;
+       background:linear-gradient(90deg,var(--hp),color-mix(in srgb,var(--hp),white 22%)) left center/var(--jn-life) 100% no-repeat,#121a2b;
+       box-shadow:0 0 0 2px #a9b5d330,inset 0 1px 1px #05111a44}
+     &[data-jn-life=low] {--hp:#ff859e}
+   }
+ }
+}
+/* Projects > Add new project, Codex desktop 26.1201.5006 (December 2026).
+   Match the folder picker as well as the name field, including populated lists. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme=dark]) .codex-dialog:has(form .divide-y.overflow-y-auto):has(input:is([placeholder="项目名称"],[placeholder="Project name" i],button[data-slot] ~ input[data-jn-field])):has(.heading-dialog):has(button[type=submit]) {
+   background:linear-gradient(120deg,#303448,#223343 52%,#203c41)!important;
+   border-radius:21px!important;
+   box-shadow:inset 0 0 0 1px #beece744,0 14px 38px #080e1966!important;
+   & .heading-dialog {padding-inline-start:1.55em;background:url(@leaf.svg) left center/1.18em auto no-repeat}
+   & :is([data-jn-field-ring],.border:has(> input)), & .divide-y.overflow-y-auto {
+     background:#162631d9!important;border-color:#a8d9dd47!important;border-radius:13px!important;
+   }
+   & :is([data-jn-field-ring],.border:has(> input)):focus-within {
+     border-color:#94dfcc!important;box-shadow:0 0 0 2px #94dfcc24!important;
+   }
+   & :is([data-jn-field-ring],.border:has(> input)) button {color:#a5e7d3!important}
+   & .divide-y.overflow-y-auto:has(> .select-none.p-6) {
+     background:radial-gradient(ellipse at 100% 0%,#77dccc12,transparent 66%),#192d38!important;
+     border-style:dashed!important;
+   }
+   & .border > input {background:transparent!important}
+   & .select-none.p-6 > button:has(svg):not([data-state]) {
+     background:#304e54!important;color:#b6f4df!important;border-radius:10px!important;
+     padding-inline:13px!important;min-height:30px;
+     &:enabled:hover {background:#396461!important}
+   }
+   & button[type=submit] {
+     background:#9be5cf!important;color:#133630!important;border-radius:12px!important;
+     &:enabled:hover {background:#baf4de!important}
+     &:disabled {opacity:.58!important}
+   }
+   & .justify-end > button[type=button]:enabled:hover {background:#b6eae518!important;color:#eafafa!important}
  }
 }

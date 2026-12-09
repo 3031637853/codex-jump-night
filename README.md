@@ -1,16 +1,18 @@
 # Jump Night for Codex
 
+![Codex 世界计划皮肤 Jump Night，MORE MORE JUMP！四周年纪念票](docs/cover.jpg)
+
 平时挺喜欢玩PJSK，比较喜欢 MORE MORE JUMP！正好写代码又经常用 Codex，所以就想着干脆给自己做套 MMJ 的皮肤，想着应该也有别的烤批在用 Codex，就把代码也整理了一下发GitHub。
 
 不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1201.5006.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。macOS 和 Linux 也加了启动脚本，目前还没在这两个系统上实机测试。
 
-**[下载最新版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装)
+**[下载皮肤](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [声音和动效](#声音和动效) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-[界面展示](#界面展示) · [换图和表情](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办) · [修改皮肤](#想自己改的话)
+目前 Release 里的 v0.1.0 只有 Windows 版。想玩下面的周年闪卡、听角色语音，或者在 macOS 和 Linux 上试用，可以先用[源码版](#想自己改的话)。额度血条还在开发中。
 
 ## 界面展示
 
-新聊天和聊天全貌用的是随包附带的离线预览，里面的对话是我写的例子。分栏、插件、资料空间和设置这几张截自 Codex。
+新聊天和聊天全貌用的是离线预览，里面的对话是我写的例子。插件、资料空间和设置这几张截自 Codex。
 
 ### 新聊天
 
@@ -30,7 +32,7 @@
 
 ![两条待发送的消息叠在输入框左上方](docs/queue.png)
 
-长对话左边的导航条做成了四色音轨。亮起来的几条对应当前正在看的消息，点击或拖动就能跳到前面的对话。
+聊天记录长了以后，可以点左边的彩色短条，或者按住鼠标上下拖动，跳到前面聊过的地方。当前这条旁边有一颗四角星，方便找到刚才看到哪儿了。
 
 聊天里用 Markdown 写的标题、表格、引用和代码块也改了样式。打开右边的「输出内容」或者分栏看文件时，正文和输入框会一起跟着聊天区居中。
 
@@ -50,44 +52,29 @@
 
 ![遥在队徽上方](docs/sticker-split.png)
 
-有几张还会在聊天的时候自己冒出来。比如发出去的消息进了队列，雫就会出来说「放轻松哦」。下面是默认的搭配，想换的话可以直接改[表情配置](#表情怎么配)。
+新建聊天时，实乃理会来打招呼。如果发出去的消息进了队列，雫就会出来说「放轻松哦」。翻纪念票和点队徽用的是同一组表情，来回点也会接着上一次的顺序换。四个人都配了日服原声，右键点队徽就能[调音量或者静音](#声音和动效)。
 
-**开始回复**
+<details>
+<summary>看看全部 12 张表情包</summary>
 
-![爱莉，交给我吧](art/stickers/05-start.png)
-
-**消息排队**
-
-![雫，放轻松哦](art/stickers/06-wait.png)
-
-**回复结束**
-
-![实乃理，嘿嘿](art/stickers/01-done.png)
-
-**点击重试**
-
-![实乃理，再来一次](art/stickers/07-retry.png)
-
-**给回复点赞**
-
-![遥，谢谢](art/stickers/03-thanks.png)
-
-**搜索没有结果**
-
-![雫，哎呀](art/stickers/04-empty.png)
-
-点新聊天时，实乃理会出来打招呼。翻纪念票和点队徽用的是同一组表情，来回点也会接着上一次的顺序换。给消息加书签时则是爱莉。四个人都配了日服原声，可以右键点队徽调音量。
-
-![实乃理](art/stickers/09-cheer.png)
+![实乃理，加油](art/stickers/09-cheer.png)
 ![遥](art/stickers/10-stage.png)
 ![爱莉](art/stickers/11-save.png)
 ![雫](art/stickers/12-smile.png)
 
-点队徽还能看到下面这两张。
+![爱莉，交给我吧](art/stickers/05-start.png)
+![雫，放轻松哦](art/stickers/06-wait.png)
+![实乃理，嘿嘿](art/stickers/01-done.png)
+![实乃理，再来一次](art/stickers/07-retry.png)
 
+![遥，谢谢](art/stickers/03-thanks.png)
+![雫，哎呀](art/stickers/04-empty.png)
 ![遥，一起加油吧](art/stickers/02-welcome.png)
-
 ![雫，太好了呢](art/stickers/08-pass.png)
+
+想换掉自动弹出的表情，可以看看[表情配置](#表情怎么配)。
+
+</details>
 
 ### 输入框和模型选择
 
@@ -113,9 +100,13 @@
 
 ![侧栏图标和项目文件夹的展开、收起状态](docs/sidebar-icons.png)
 
-左下角头像上面那圈彩虹会随着剩余额度变短，把鼠标移上去就能看具体还剩多少。
+左下角头像上面的彩虹圈会随着剩余额度变短。
 
-![额度环和用量详情](docs/quota.png)
+![左下角的额度环](docs/quota.png)
+
+最近还把打歌时的血条搬到了用量卡片里，打算用它来显示剩余额度。把鼠标放到百分比上，还能看多久以后重置。
+
+![用量卡片，每周额度剩余 68%，额外点数为 0](docs/usage-life.png)
 
 ### 插件、资料空间和设置
 
@@ -139,13 +130,34 @@
 
 ### 下载并解压
 
-打开 [最新版 Release](https://github.com/3031637853/codex-jump-night/releases/latest)，在页面下方的 **Assets** 里按系统选压缩包。Windows 用 `Windows.zip`，macOS 和 Linux 共用 `macOS-Linux.zip`。如果当前 Release 只有 Windows 包，另外两个系统的版本还在测试。
+直接去 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest)，在页面下方展开 **Assets**，下载文件名以 `Windows.zip` 结尾的压缩包。只想装皮肤的话，用这个包就行，下面两个 `Source code` 是源码。
 
 解压后，把整个文件夹放到平时不会清理的位置。启动时还会用到里面的脚本和图片，所以要一起保留。
 
 如果想先看看效果，直接双击 `交互预览.html` 就能在浏览器里试用，不用安装 Node.js，也不用退出 Codex。
 
-### macOS 和 Linux
+### Windows
+
+#### 准备一下环境
+
+先确认微软商店版 Codex 本身能正常打开，再去外观设置里选深色。下面这两项如果已经有了，就可以直接启动。
+
+- [Node.js](https://nodejs.org/en/download) 选 Windows 的 LTS 安装包（.msi），版本至少要 22.4。按默认选项装好，再继续下一步。
+- **PowerShell 7** 会优先用 Codex 运行环境里自带的那份。如果启动时提示找不到 `pwsh`，再按[微软的安装说明](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows)装。Windows 自带的 PowerShell 5.1 单独用不行。
+
+#### 启动
+
+> 启动皮肤时会打开 Codex 的本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
+
+1. 等手头的任务结束并保存好工作后，点 Windows 右下角托盘的小箭头，找到 Codex，右键退出。这里稍微注意一下，如果只点窗口右上角的叉，Codex 可能还在后台运行。
+2. 双击 **启动 Jump Night.cmd**，脚本会自动启动 Codex 并加载皮肤。
+3. 等 Codex 打开后，随便点进一条聊天。如果输入框右上角能看到 **MORE MORE JUMP！** 的 Logo，就说明加载上了。窗口太矮时 Logo 会隐藏，可以先把窗口拉高一点。
+
+以后想从桌面启动的话，可以右键「启动 Jump Night.cmd」，选择「显示更多选项 → 发送到 → 桌面快捷方式」。原来的 Codex 快捷方式也可以留着，方便换回原版。
+
+### macOS 和 Linux（源码版）
+
+这两个系统暂时没有单独的 Release 包，可以从[仓库首页](https://github.com/3031637853/codex-jump-night)点 **Code → Download ZIP**，解压后使用对应的启动脚本。
 
 先装好 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本，把 Codex 切到深色并完全退出。启动期间会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。用完后完全退出 Codex，端口就会关闭。
 
@@ -164,25 +176,6 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 ```
 
 这两个系统使用期间都请保留启动时的终端窗口，方便给新开的窗口加载皮肤。如果提示没有收到调试地址，先确认客户端已经完全退出。部分打包版本会屏蔽调试参数或使用不同的页面地址，目前只适配允许本机调试且页面地址为 `app://-/` 或 `app://codex/` 的版本。
-
-### Windows
-
-#### 准备一下环境
-
-先确认微软商店版 Codex 本身能正常打开，再去外观设置里选深色。已经装过下面这两个东西的话，直接往下看启动方法。
-
-- [Node.js](https://nodejs.org/en/download) 选 Windows 的 LTS 安装包（.msi），版本至少要 22.4。按默认选项装好，再继续下一步。
-- **PowerShell 7** 会优先用 Codex 运行环境里自带的那份。如果启动时提示找不到 `pwsh`，再按[微软的安装说明](https://learn.microsoft.com/zh-cn/powershell/scripting/install/installing-powershell-on-windows)装。Windows 自带的 PowerShell 5.1 单独用不行。
-
-#### 启动
-
-> 启动皮肤时会打开 Codex 的本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
-
-1. 等手头的任务结束并保存好工作后，点 Windows 右下角托盘的小箭头，找到 Codex，右键退出。这里稍微注意一下，如果只点窗口右上角的叉，Codex 可能还在后台运行。
-2. 双击 **启动 Jump Night.cmd**，脚本会自动启动 Codex 并加载皮肤。
-3. 等 Codex 打开后，随便点进一条聊天。如果输入框右上角能看到 **MORE MORE JUMP！** 的 Logo，就说明加载上了。窗口太矮时 Logo 会隐藏，可以先把窗口拉高一点。
-
-以后想从桌面启动的话，可以右键「启动 Jump Night.cmd」，选择「显示更多选项 → 发送到 → 桌面快捷方式」。原来的 Codex 快捷方式也可以留着，方便换回原版。
 
 ### 平时怎么用
 
@@ -207,7 +200,7 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 - [art/albums](art/albums) 里的图会出现在新聊天页，点一下就能换图。横图比较合适，卡片会按 16∶9 居中裁切。
 - [art/stickers](art/stickers) 里的图会在点击队徽或翻纪念票时轮流出现，建议用透明背景的图。
 
-两个文件夹都支持 PNG、JPG、WebP、GIF 和 AVIF，只读取直接放在里面的图片。改完以后再双击一次「启动 Jump Night.cmd」就能重新加载。如果想在离线预览里看新图，需要装好 Node.js，再双击「预览皮肤.cmd」重新生成。
+两个文件夹都支持 PNG、JPG、WebP、GIF 和 AVIF，只读取直接放在里面的图片。改完以后，Windows 下再双击一次「启动 Jump Night.cmd」就能重新加载，macOS 和 Linux 下完全退出后再用启动脚本打开。如果想在离线预览里看新图，Windows 下双击「预览皮肤.cmd」，其他系统运行 `node skin/preview.mjs` 重新生成。
 
 ### 表情怎么配
 
@@ -223,6 +216,10 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 | 点击重试 | `retry` | `07-retry.png` |
 | 给回复点赞 | `thanks` | `03-thanks.png` |
 | 搜索没有结果 | `empty` | `04-empty.png` |
+| 平时新建聊天（实乃理生日当天也用这张） | `cheer` | `09-cheer.png` |
+| 遥生日当天新建聊天 | `stage` | `10-stage.png` |
+| 添加消息书签，或爱莉生日当天新建聊天 | `save` | `11-save.png` |
+| 雫生日当天新建聊天 | `smile` | `12-smile.png` |
 
 假如我想让周年图按顺序翻，点队徽的时候随机出表情，回复结束时换成雫的「太好了呢」，另外搜索不到东西的时候就不用弹了。那整份 `art/media.json` 就可以这么写，里面用的都是自带的图片。
 
@@ -236,18 +233,22 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
     "done": "08-pass.png",
     "retry": "07-retry.png",
     "thanks": "03-thanks.png",
-    "empty": ""
+    "empty": "",
+    "cheer": "09-cheer.png",
+    "stage": "10-stage.png",
+    "save": "11-save.png",
+    "smile": "12-smile.png"
   }
 }
 ```
 
-如果只想自己点队徽玩，把整段 `"events": { ... }` 换成 `"events": {}` 就行。点队徽会从整个表情文件夹里选图，所以关掉自动弹出以后，那几张图也还能点出来。
+如果不想自动弹表情，把整段 `"events": { ... }` 换成 `"events": {}` 就行。点队徽会从整个表情文件夹里选图，所以关掉自动弹出以后，那几张图也还能点出来。只想临时关掉的话，右键点队徽就能设置。
 
 改文件名时记得把扩展名也写上。比如把 `01-done.png` 换成了同名的 WebP，就得把配置里的文件名一起改成 `01-done.webp`。如果只想换掉某一张，直接用相同格式、相同文件名的图片替换最省事。
 
 ## 更新和卸载
 
-**更新皮肤**时，先从 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 下载对应系统的压缩包，再解压到旧版旁边，留着旧版方便换回去。如果你加过自己的图，就把它们从旧版的 `art/albums` 和 `art/stickers` 复制过去。改过 `art/media.json` 的话，也记得把自己的配置带过去。
+**更新皮肤**时，从 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 下载新包。如果用的是源码版，就重新下载源码。把新包解压到旧版旁边，留着旧版方便换回去。如果你加过自己的图，就把它们从旧版的 `art/albums` 和 `art/stickers` 复制过去。改过 `art/media.json` 的话，也记得把自己的配置带过去。
 
 等正在跑的任务结束，完全退出 Codex，再用新版的启动文件打开。桌面快捷方式如果还指向旧目录，也得重新建一下。
 
@@ -265,7 +266,9 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 ## 想自己改的话
 
-要改源码的话，可以在仓库首页点 Code → Download ZIP，或者用 Git 克隆仓库。源码里的离线预览需要先用 Node.js 生成。
+在[仓库首页](https://github.com/3031637853/codex-jump-night)点 **Code → Download ZIP** 并解压，或者用 Git 克隆仓库。装好 Node.js 22.4 或更新版本后，就可以按[上面的步骤](#怎么装)运行对应系统的启动脚本。源码版可以直接启动，只有离线预览需要先生成。
+
+如果想先在浏览器里看看，Windows 下双击「预览皮肤.cmd」就行。macOS 和 Linux 下在项目目录运行 `node skin/preview.mjs`，然后打开 `交互预览.html`。
 
 启动器不替换官方安装文件。运行期间会有一个 Node.js 进程，负责给新开的窗口和刷新后的页面补上皮肤，调试连接断开后退出。
 
@@ -296,7 +299,7 @@ python skin/test-media.py
 
 ## 素材来源
 
-插画、表情包和组合 Logo 都来自《世界计划》官方公开素材。
+插画、表情包、组合 Logo 和角色语音均来自《世界计划》官方公开素材。
 
 ## 开源协议
 
