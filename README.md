@@ -6,9 +6,9 @@
 
 不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1201.5006.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。macOS 和 Linux 也加了启动脚本，目前还没在这两个系统上实机测试。
 
-**[下载皮肤](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
+**[下载正式版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [项目结构](#项目结构) · [换插画和表情包](#换插画和表情包) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-Windows、macOS 和 Linux 的启动包都放在 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 里，按系统下载就行。
+平时用 Git 的话，建议[直接克隆仓库](#用-git-安装)。新功能和修复会先推到主分支，这样就能随时在原目录更新，不用等下一次 Release。如果平时不用 Git，直接下载上面的正式版就好。
 
 ## 界面展示
 
@@ -72,7 +72,7 @@ Windows、macOS 和 Linux 的启动包都放在 [Releases](https://github.com/30
 ![遥，一起加油吧](art/stickers/02-welcome.png)
 ![雫，太好了呢](art/stickers/08-pass.png)
 
-想换掉自动弹出的表情，可以看看[表情配置](#表情怎么配)。
+想换掉自动弹出的表情，可以看看[表情配置](#表情和语音怎么配)。
 
 </details>
 
@@ -138,13 +138,36 @@ Windows、macOS 和 Linux 的启动包都放在 [Releases](https://github.com/30
 
 ## 怎么装
 
-### 下载并解压
+先选一种方式拿到皮肤文件。平时不用 Git 的话，直接下载正式版就行。已经下载或克隆好的，可以直接看自己系统的启动步骤。
+
+| 系统 | 压缩包文件名后缀 | 启动方式 |
+| --- | --- | --- |
+| [Windows](#windows) | Windows.zip | 双击 `启动 Jump Night.cmd` |
+| [macOS](#macos) | macOS-Linux.zip | 双击 `Jump-Night.command` |
+| [Linux](#linux) | macOS-Linux.zip | 在皮肤目录运行 `sh Jump-Night.sh` |
+
+三个系统都需要先装好 Codex 桌面端。启动皮肤时会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
+
+### 下载正式版
 
 打开 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest)，在页面下方展开 **Assets**。Windows 下载以 `Windows.zip` 结尾的文件，macOS 和 Linux 下载以 `macOS-Linux.zip` 结尾的文件。
 
-解压后，把整个文件夹放到平时不会清理的位置。启动时还会用到里面的脚本和图片，所以要一起保留。
+解压后，打开里面的 `Jump-Night` 文件夹。能同时看到 `art`、`skin` 和启动脚本的地方，就是下面说的「皮肤目录」。把整个文件夹放到平时不会清理的位置。启动时还会用到里面的脚本和图片，所以要一起保留。
 
 如果想先看看效果，直接双击 `交互预览.html` 就能在浏览器里试用，不用安装 Node.js，也不用退出 Codex。
+
+### 用 Git 安装
+
+在准备存放皮肤的目录里打开终端，运行下面两行命令。
+
+```sh
+git clone https://github.com/3031637853/codex-jump-night.git
+cd codex-jump-night
+```
+
+源码可以直接运行，不用编译。接下来和正式版一样，按下面对应系统的步骤启动就行。以后想更新，在这个目录里运行 `git pull --ff-only`，然后完全退出 Codex，再用原来的脚本启动。
+
+如果没装 Git，也可以[下载主分支 ZIP](https://github.com/3031637853/codex-jump-night/archive/refs/heads/main.zip)。这样也能用上最新改动，不过下次更新要重新下载。源码里没有现成的离线预览，想在浏览器里看效果可以[自己生成](#想自己改的话)。
 
 ### Windows
 
@@ -157,37 +180,55 @@ Windows、macOS 和 Linux 的启动包都放在 [Releases](https://github.com/30
 
 #### 启动
 
-> 启动皮肤时会打开 Codex 的本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
-
 1. 等手头的任务结束并保存好工作后，点 Windows 右下角托盘的小箭头，找到 Codex，右键退出。这里稍微注意一下，如果只点窗口右上角的叉，Codex 可能还在后台运行。
-2. 双击 **启动 Jump Night.cmd**，脚本会自动启动 Codex 并加载皮肤。
-3. 等 Codex 打开后，随便点进一条聊天。如果输入框右上角能看到 **MORE MORE JUMP！** 的 Logo，就说明加载上了。窗口太矮时 Logo 会隐藏，可以先把窗口拉高一点。
+2. 打开皮肤目录，双击 **启动 Jump Night.cmd**，脚本会自动启动 Codex 并加载皮肤。
 
 以后想从桌面启动的话，可以右键「启动 Jump Night.cmd」，选择「显示更多选项 → 发送到 → 桌面快捷方式」。原来的 Codex 快捷方式也可以留着，方便换回原版。
 
-### macOS 和 Linux
+### macOS
 
-先装好 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本，把 Codex 切到深色并完全退出。启动期间会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。用完后完全退出 Codex，端口就会关闭。
+1. 安装 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本。用默认安装方式的话，下载 macOS 的 LTS 安装包即可。
+2. 打开 Codex，选好深色外观。等任务结束后按 **⌘Q** 完全退出。
+3. 在访达里打开皮肤目录，双击 **Jump-Night.command**。它会打开终端并启动 Codex，使用期间请保留这个终端窗口。
 
-**macOS** 默认查找「应用程序」和个人目录下的 `Applications/Codex.app`。解压后双击 `Jump-Night.command`，或者在解压目录打开终端运行下面的命令。如果装在别处，可以像第二行那样指定路径，两种方式选一种就行。
+如果双击打不开，或者你用 nvm 管理 Node.js，可以从终端启动。先输入 `cd`，加一个空格，把皮肤文件夹从访达拖进终端，按回车。然后运行下面这条命令。
 
 ```sh
 sh Jump-Night.command
-sh Jump-Night.command "/你的目录/Codex.app"
 ```
 
-**Linux** 需要已经能运行的 Codex Electron 桌面客户端。脚本会尝试几个常见安装位置。如果用的是 AppImage 或者自己安装的桌面版，可以把可执行文件的完整路径传进去。终端里的 Codex CLI 和网页版用不了这套皮肤。
+脚本会在系统和个人的「应用程序」目录里查找 Codex。如果提示找不到，可以在命令末尾加一个空格，再把 `Codex.app` 拖进终端，填入它的实际路径。例如应用放在桌面时可以这样启动。
+
+```sh
+sh Jump-Night.command "$HOME/Desktop/Codex.app"
+```
+
+### Linux
+
+1. 确认 Codex 的 Electron 桌面客户端能正常运行。只有 Codex CLI 或网页版的话，用不了这套皮肤。
+2. 安装 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本。可以运行 `node -v` 查看版本。
+3. 在 Codex 里选好深色外观，等任务结束后完全退出，包括托盘里的后台程序。
+4. 在文件管理器里打开皮肤目录，右键空白处选「在终端中打开」，然后运行下面这条命令。使用期间请保留终端窗口。
 
 ```sh
 sh Jump-Night.sh
-sh Jump-Night.sh "/你的目录/Codex.AppImage"
 ```
 
-这两个系统使用期间都请保留启动时的终端窗口，方便给新开的窗口加载皮肤。如果提示没有收到调试地址，先确认客户端已经完全退出。部分打包版本会屏蔽调试参数或使用不同的页面地址，目前只适配允许本机调试且页面地址为 `app://-/` 或 `app://codex/` 的版本。
+如果脚本找不到客户端，就把桌面程序的完整路径放在命令后面。比如你用的是 AppImage，文件放在 `~/Applications/Codex.AppImage`，就运行下面这条命令。记得换成自己电脑上的路径和文件名。
+
+```sh
+sh Jump-Night.sh "$HOME/Applications/Codex.AppImage"
+```
+
+### 怎么确认启动成功
+
+打开一条聊天，看到输入框右上角的 **MORE MORE JUMP！** 队徽就说明皮肤加载好了。窗口太矮时队徽会隐藏，可以先把窗口拉高一点。
+
+macOS 和 Linux 的启动脚本还没有实机测试。如果终端提示没有收到调试地址，先完全退出 Codex 再试。部分桌面客户端会屏蔽调试参数，或者使用不同的页面地址。目前脚本支持允许本机调试且页面地址为 `app://-/` 或 `app://codex/` 的客户端。
 
 ### 平时怎么用
 
-只要 Codex 还在后台，关掉窗口再打开就可以接着用。新开的独立窗口也会加载皮肤。如果重启了电脑，记得从 Jump Night 的快捷方式打开。
+只要 Codex 还在后台，新开的窗口也会加载皮肤。完全退出或重启电脑后，想继续用皮肤，就按上面对应系统的方式再启动一次。
 
 如果只是想用这套深色配色，可以打开 `theme.txt`，复制整行主题代码，到 Codex 的外观设置里导入。之前自己调过颜色的话，记得先备份。这样用就不用运行启动脚本，也不用开调试端口。
 
@@ -211,9 +252,46 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 ![设置里的版本信息](docs/version.png)
 
-版本号里带 `dev` 的是开发版，所以有时候会比正式版高。检查更新只看 GitHub Release。
+版本号里带 `dev` 的是开发版。这里仅比较正式版的版本号，所以即使显示「已是最新正式版」，主分支也可能有新的提交。
 
 有更新时，点「下载新版」就能打开 GitHub 发布页。皮肤不会自动替换本地文件，换版本的方法见[更新和卸载](#更新和卸载)。
+
+## 项目结构
+
+启动脚本会从它所在的这份项目里读取皮肤。如果电脑上同时留着几个版本，先看看平时用的快捷方式指向哪个文件夹，再去那里面换图。
+
+下面是源码的目录。Release 按系统打包，只保留对应的启动脚本，另外附带两份生成好的 HTML 预览。
+
+~~~
+codex-jump-night/
+├── 启动 Jump Night.cmd       Windows 入口
+├── Jump-Night.command       macOS 入口
+├── Jump-Night.sh            Linux 入口
+├── 预览皮肤.cmd              在 Windows 上生成离线预览
+├── theme.txt                可以单独导入 Codex 的配色
+├── art/                     皮肤实际使用的素材
+│   ├── albums/              新聊天页的插画
+│   ├── stickers/            表情包
+│   ├── audio/               角色语音和操作音效
+│   ├── media.json           插画、表情的播放顺序和事件配置
+│   ├── unit.webp            输入框上的队徽
+│   └── *.svg                图标、背景和装饰
+├── skin/                    启动、换肤、预览和测试代码
+│   ├── launch.ps1           Windows 启动脚本
+│   ├── launch.mjs           macOS 和 Linux 启动脚本
+│   ├── attach.mjs           给已经打开的窗口加载皮肤
+│   ├── watch.mjs            在新窗口打开或页面刷新后重新加载
+│   ├── style.css            布局、颜色和动画
+│   ├── style.mjs            读取素材、识别界面元素和处理交互
+│   ├── release.mjs          手动查询 GitHub 正式版
+│   ├── preview.mjs          生成交互预览和按钮对照
+│   └── package.py           打包两个平台的发布文件
+├── docs/                    README 用的截图、封面和动图
+├── README.md
+└── LICENSE
+~~~
+
+想换图一般只要改 `art/`。例如，替换 `docs/home.png` 只会改变这篇说明里的截图，要换新聊天页的插画，应该把图放进 `art/albums/`。
 
 ## 换插画和表情包
 
@@ -224,11 +302,21 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 两个文件夹都支持 PNG、JPG、WebP、GIF 和 AVIF，只读取直接放在里面的图片。改完以后，Windows 下再双击一次「启动 Jump Night.cmd」就能重新加载，macOS 和 Linux 下完全退出后再用启动脚本打开。如果想在离线预览里看新图，Windows 下双击「预览皮肤.cmd」，其他系统运行 `node skin/preview.mjs` 重新生成。
 
-### 表情怎么配
+### 再加一张插画
+
+比如把 `04-夏日演出.webp` 放进 `art/albums/`，重新加载后，在新聊天页点票面就能翻到它。保留默认的三张图并按顺序播放时，它会排在第四张。新增插画的票根按文件顺序编号，颜色会跟着画面变化。
+
+原来的三张周年图按文件名识别，所以票根分别写着 04、05、06。想保留周年标记和画师名，就保留原文件名。自己加的普通插画会显示 `NO.` 和序号。
+
+**设置里的乐队票面单独指定。** 目前 MMJ 用的是 `art/albums/01-four.webp`。如果想换成刚加的夏日演出，又想保留原来的周年图，在源码 `skin/style.mjs` 里找到 `bands`，把 MMJ 的 `cover` 改成 `04-夏日演出.webp`。往插画目录加图只会扩充新聊天的图库，不会新增乐队。
+
+### 表情和语音怎么配
 
 如果想随机播放，用记事本打开 [art/media.json](art/media.json)，把对应的 `cycle` 改成 `random`。其中 `albums` 管新聊天的插画，`stickers` 管点队徽时出现的表情。两边可以分开设置，随机时会把这一轮放完再重新打乱。
 
-自动弹出的表情可以单独指定。比如想在回复结束时显示「好耶.png」，就把图放进表情文件夹，再把 `events` 里的 `"done": "01-done.png"` 改成 `"done": "好耶.png"`。不想在某个时候弹表情，就把对应的文件名改成 `""`。
+比如把 `好耶.png` 放进 `art/stickers/`，重新加载以后，点队徽或者翻纪念票就有机会看到它。只想把它加入轮播的话，到这里就可以了。
+
+自动弹出的表情可以单独指定。比如想在回复结束时显示「好耶.png」，就把 `events` 里的 `"done": "01-done.png"` 改成 `"done": "好耶.png"`。不想在某个时候弹表情，就把对应的文件名改成 `""`。
 
 | 什么时候显示 | 配置项 | 默认图片 |
 | --- | --- | --- |
@@ -266,15 +354,19 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 如果不想自动弹表情，把整段 `"events": { ... }` 换成 `"events": {}` 就行。点队徽会从整个表情文件夹里选图，所以关掉自动弹出以后，那几张图也还能点出来。只想临时关掉的话，右键点队徽就能设置。
 
+图片和语音可以分开换。新增表情时，即使在旁边放一个同名 MP3，也不会自动配音。想替换现有声音，先在 [声音列表](art/audio/README.md) 找到对应的文件，再用同名 MP3 替换 `art/audio/` 里的那一份。想给新表情单独配音，还需要改 `skin/style.mjs` 里的音频加载列表和 `show()` 的对应关系。
+
 改文件名时记得把扩展名也写上。比如把 `01-done.png` 换成了同名的 WebP，就得把配置里的文件名一起改成 `01-done.webp`。如果只想换掉某一张，直接用相同格式、相同文件名的图片替换最省事。
 
 ## 更新和卸载
 
-**更新皮肤**时，从 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 下载新包。如果用的是源码版，就重新下载源码。把新包解压到旧版旁边，留着旧版方便换回去。如果你加过自己的图，就把它们从旧版的 `art/albums` 和 `art/stickers` 复制过去。改过 `art/media.json` 的话，也记得把自己的配置带过去。
+**用 Git 安装的**，在皮肤目录打开终端，运行 `git pull --ff-only`。如果自己改过配置或素材，可以先用 `git status` 看看。遇到 Git 提示本地修改会被覆盖，先保存好自己的改动再更新。
 
-等正在跑的任务结束，完全退出 Codex，再用新版的启动文件打开。桌面快捷方式如果还指向旧目录，也得重新建一下。
+**下载压缩包的**，去 [Releases](https://github.com/3031637853/codex-jump-night/releases/latest) 下载新版，或者重新下载[主分支 ZIP](https://github.com/3031637853/codex-jump-night/archive/refs/heads/main.zip)。把新包解压到旧版旁边，留着旧版方便换回去。如果你加过自己的图，就把它们从旧版的 `art/albums` 和 `art/stickers` 复制过去。改过 `art/media.json` 的话，也记得把自己的配置带过去。
 
-**换回原版**只要完全退出 Codex，再从原来的 Codex 图标打开就行。哪天想卸掉皮肤，把自己加的图片备份好，再删掉解压出来的文件夹和自己建的快捷方式就可以了。如果另外导入过 `theme.txt`，记得在外观设置里把配色也换回来。
+等正在跑的任务结束，完全退出 Codex，再用新版的启动文件打开。如果换了目录，记得把桌面快捷方式也改到新目录。
+
+**换回原版**只要完全退出 Codex，再从原来的 Codex 图标打开就行。哪天想卸掉皮肤，把自己加的图片备份好，再删掉皮肤文件夹和自己建的快捷方式就可以了。如果另外导入过 `theme.txt`，记得在外观设置里把配色也换回来。
 
 ## 遇到问题怎么办
 
@@ -288,21 +380,17 @@ sh Jump-Night.sh "/你的目录/Codex.AppImage"
 
 ## 想自己改的话
 
-在[仓库首页](https://github.com/3031637853/codex-jump-night)点 **Code → Download ZIP** 并解压，或者用 Git 克隆仓库。装好 Node.js 22.4 或更新版本后，就可以按[上面的步骤](#怎么装)运行对应系统的启动脚本。源码版可以直接启动，只有离线预览需要先生成。
+可以先[克隆仓库](#用-git-安装)，这样改完以后用 `git diff` 就能看到自己改了哪些地方。
 
 如果想先在浏览器里看看，Windows 下双击「预览皮肤.cmd」就行。macOS 和 Linux 下在项目目录运行 `node skin/preview.mjs`，然后打开 `交互预览.html`。
 
 启动器不替换官方安装文件。运行期间会有一个 Node.js 进程，负责给新开的窗口和刷新后的页面补上皮肤，调试连接断开后退出。
 
-| 想改什么 | 去哪里找 |
-| --- | --- |
-| 颜色、间距、圆角、动画 | `skin/style.css` |
-| 侧栏图标、表情、插画 | `art/` |
-| 插画顺序和事件表情 | `art/media.json` |
-| 按钮图标和事件判断 | `skin/style.mjs` |
-| 当前版本和更新检查 | `skin/style.mjs` 里的 `version` 和 `skin/release.mjs` |
-| 启动和加载皮肤 | `skin/launch.ps1`、`skin/launch.mjs`、`skin/attach.mjs`、`skin/watch.mjs` |
-| 离线演示里的聊天内容 | `skin/fixture.html` |
+侧栏图标主要在 `art/icon-*.svg`，输入框按钮在 `art/solid-*.svg`。替换原图时可以沿用文件名。如果另起了名字，记得在 `skin/style.css` 或 `skin/style.mjs` 里一起改引用。
+
+离线预览的示例聊天写在 `skin/fixture.html`，按钮示例写在 `skin/buttons.html`。直接编辑生成的 HTML，下次生成时会被覆盖。
+
+如果要把新素材一起发到仓库，记得把文件加入 Git。打包脚本主要按 Git 跟踪的文件收集 `art/` 和 `docs/` 下的内容，所以本地能看到的图也要检查一下有没有进压缩包。
 
 改完在项目目录运行 `node skin/preview.mjs`，会重新生成 `交互预览.html` 和 `按钮对照.html`。如果 Codex 已经是从皮肤入口启动的，Windows 下改完样式或图片再双击一次启动文件就能看效果。改了启动脚本或者窗口监听逻辑的话，建议从托盘退出后重新启动。
 
