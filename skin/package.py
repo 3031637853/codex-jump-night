@@ -15,7 +15,7 @@ shared+=['skin/'+x for x in ('attach.mjs','watch.mjs','release.mjs','style.mjs',
 shared.extend('art/stickers/'+name+'.png' for name in ('09-cheer','10-stage','11-save','12-smile'))
 shared=sorted(set(shared)|{"docs/settings.png","docs/version.png","docs/band.png"}|{f.relative_to(root).as_posix() for f in (root/"art/audio").iterdir() if f.suffix==".mp3" or f.name=="README.md"})
 for platform,extra in [('Windows',['启动 Jump Night.cmd','预览皮肤.cmd','skin/launch.ps1']),
-                       ('macOS-Linux',['Jump-Night.command','Jump-Night.sh','skin/launch.mjs'])]:
+                       ('macOS-Linux',['mac-start.command','linux-start.sh','skin/launch.mjs'])]:
     dest=out/('Jump-Night-'+platform+'.zip')
     with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
         for name in sorted(shared+extra):

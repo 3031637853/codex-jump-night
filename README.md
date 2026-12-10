@@ -143,10 +143,12 @@
 | 系统 | 压缩包文件名后缀 | 启动方式 |
 | --- | --- | --- |
 | [Windows](#windows) | Windows.zip | 双击 `启动 Jump Night.cmd` |
-| [macOS](#macos) | macOS-Linux.zip | 双击 `Jump-Night.command` |
-| [Linux](#linux) | macOS-Linux.zip | 在皮肤目录运行 `sh Jump-Night.sh` |
+| [macOS](#macos) | macOS-Linux.zip | 双击 `mac-start.command` |
+| [Linux](#linux) | macOS-Linux.zip | 在皮肤目录运行 `sh linux-start.sh` |
 
 三个系统都需要先装好 Codex 桌面端。启动皮肤时会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
+
+如果下载的是 v0.2.0，Mac 和 Linux 的启动文件还叫 `Jump-Night.command` 和 `Jump-Night.sh`，下面的命令换成对应的旧文件名就能用。
 
 ### 下载正式版
 
@@ -189,18 +191,18 @@ cd codex-jump-night
 
 1. 安装 [Node.js](https://nodejs.org/en/download) 22.4 或更新版本。用默认安装方式的话，下载 macOS 的 LTS 安装包即可。
 2. 打开 Codex，选好深色外观。等任务结束后按 **⌘Q** 完全退出。
-3. 在访达里打开皮肤目录，双击 **Jump-Night.command**。它会打开终端并启动 Codex，使用期间请保留这个终端窗口。
+3. 在访达里打开皮肤目录，双击 **mac-start.command**。它会打开终端并启动 Codex，使用期间请保留这个终端窗口。
 
 如果双击打不开，或者你用 nvm 管理 Node.js，可以从终端启动。先输入 `cd`，加一个空格，把皮肤文件夹从访达拖进终端，按回车。然后运行下面这条命令。
 
 ```sh
-sh Jump-Night.command
+sh mac-start.command
 ```
 
 脚本会在系统和个人的「应用程序」目录里查找 Codex。如果提示找不到，可以在命令末尾加一个空格，再把 `Codex.app` 拖进终端，填入它的实际路径。例如应用放在桌面时可以这样启动。
 
 ```sh
-sh Jump-Night.command "$HOME/Desktop/Codex.app"
+sh mac-start.command "$HOME/Desktop/Codex.app"
 ```
 
 ### Linux
@@ -211,13 +213,13 @@ sh Jump-Night.command "$HOME/Desktop/Codex.app"
 4. 在文件管理器里打开皮肤目录，右键空白处选「在终端中打开」，然后运行下面这条命令。使用期间请保留终端窗口。
 
 ```sh
-sh Jump-Night.sh
+sh linux-start.sh
 ```
 
 如果脚本找不到客户端，就把桌面程序的完整路径放在命令后面。比如你用的是 AppImage，文件放在 `~/Applications/Codex.AppImage`，就运行下面这条命令。记得换成自己电脑上的路径和文件名。
 
 ```sh
-sh Jump-Night.sh "$HOME/Applications/Codex.AppImage"
+sh linux-start.sh "$HOME/Applications/Codex.AppImage"
 ```
 
 ### 怎么确认启动成功
@@ -265,8 +267,8 @@ macOS 和 Linux 的启动脚本还没有实机测试。如果终端提示没有�
 ~~~
 codex-jump-night/
 ├── 启动 Jump Night.cmd       Windows 入口
-├── Jump-Night.command       macOS 入口
-├── Jump-Night.sh            Linux 入口
+├── mac-start.command       macOS 入口
+├── linux-start.sh           Linux 入口
 ├── 预览皮肤.cmd              在 Windows 上生成离线预览
 ├── theme.txt                可以单独导入 Codex 的配色
 ├── art/                     皮肤实际使用的素材
