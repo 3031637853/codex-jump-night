@@ -1,3 +1,5 @@
+import {bands,preferences,asset,names,expand,sheetFor} from './library.mjs';
+export {bands};
 import fs from 'node:fs';
 
 import path from 'node:path';
@@ -16,6 +18,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
     .filter(f=>f.isFile() && /\.(png|webp|jpe?g|gif|avif)$/i.test(f.name))
     .sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))
     .map(({name})=>{
+      if(lazy&&folder==='stickers')return {name};
       if(lazy&&folder==='albums')return name==='01-four.webp'&&fs.statSync(path.join(dir,name)).size===819420?{name,preview:fourPreview}:{name};
       const type=path.extname(name).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
       return {name,url:'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,name)).toString('base64')};
@@ -24,33 +27,23 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
  return {settings,albums:read('albums'),stickers:read('stickers')};
 }
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
-export function albumURL(name){
- const dir=fileURLToPath(new URL('../art/albums/',import.meta.url));
- try{
-   const entry=fs.readdirSync(dir,{withFileTypes:true}).find(f=>f.isFile()&&f.name===name&&/\.(png|webp|jpe?g|gif|avif)$/i.test(f.name));
-   if(!entry)return null;
-   const type=path.extname(entry.name).slice(1).toLowerCase().replace(/^jpg$/,'jpeg');
-   return 'data:image/'+type+';base64,'+fs.readFileSync(path.join(dir,entry.name)).toString('base64');
- }catch{return null}
-}
+export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.2.0';
+export const version='0.3.0';
 // Order determines the next ticket. Scope each band's artwork to html[data-jn-band].
-export const bands=[{id:'mmj',name:'MORE MORE JUMP！',cover:'01-four.webp',accent:'#98ead4'}];
 export function css(lazy=false){
- const source= fs.readFileSync(new URL('./style.css',import.meta.url),'utf8').replace(/@([a-z-]+\.(svg|png|webp))/g,(_,name)=>{
-   const bytes=fs.readFileSync(new URL('../art/'+name,import.meta.url));
-   return '"data:image/'+(name.endsWith('svg')?'svg+xml':name.split('.').pop())+';base64,'+bytes.toString('base64')+'"';
- });
- const audio={};
- for(const name of 'done welcome thanks empty start wait retry pass long album new cheer stage save smile tap menu send notice back'.split(' ')){
-   const file=new URL('../art/audio/'+name+'.mp3',import.meta.url);
-   if(fs.existsSync(file))audio[name]=fs.readFileSync(file).toString('base64');
- }
- return {source,version,bands,audio,...media(undefined,lazy)};
+ const source=expand(fs.readFileSync(new URL('./style.css',import.meta.url),'utf8'));
+ const {band,updates}=lazy?preferences():{};const prefs={schema:1,band,updates};
+ const current=bands.find(b=>b.id===prefs.band)||bands[0];
+ const sheets=Object.fromEntries((lazy?[current]:bands).map(b=>[b.id,sheetFor(b.id)]));
+ const library=media(undefined,lazy);
+ const audio=Object.fromEntries(names('audio').map(n=>
+   [n,lazy&&!['tap','menu','send','notice','back'].includes(n)?true:asset('audio',n)]));
+ const tapAtlas='data:image/webp;base64,'+fs.readFileSync(new URL('../art/tap-frames.webp',import.meta.url),'base64');
+ return {source,tapAtlas,version,bands,audio,...library,prefs,sheets,lazy};
 }
 // Local styling, navigation icons and transient click feedback.
-export function apply({source,version,bands,settings,albums,stickers,audio={}}){
+export function apply({source,tapAtlas,version,bands,settings,albums,stickers,audio={},prefs:profile={schema:1},sheets={},lazy=false}){
  const main=document.querySelector('main[data-app-shell-main-surface]');
  if(!document.body)return {ready:false};
  if(main&&getComputedStyle(main).position==="static")main.style.position="relative";
@@ -58,9 +51,92 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  const previousBeam=document.getAnimations().find(a=>a.animationName==='jn-key-light');
  const previousPhase=previousBeam ? previousBeam.currentTime-previousBeam.effect.getTiming().delay : null;
  const sheet=new CSSStyleSheet();sheet.replaceSync(source);
+ const themeSheet=new CSSStyleSheet();
  const old=globalThis.__jumpNightLocalSheet;
- document.adoptedStyleSheets=[...document.adoptedStyleSheets.filter(x=>x!==old),sheet];
+ document.adoptedStyleSheets=[...document.adoptedStyleSheets.filter(x=>x!==old&&x!==globalThis.__jnThemeSheet),sheet,themeSheet];
  globalThis.__jumpNightLocalSheet=sheet;
+ globalThis.__jnThemeSheet=themeSheet;
+ const profileKey='jump-night.profile.v1',allAlbums=albums,allStickers=stickers;let catalog=settings;
+ const pending=new Map(),jobs=globalThis.__jnJobs??=[];
+ globalThis.__jnReply=(id,value)=>pending.get(id)?.(value);
+ function request(op,arg){
+   if(!lazy)return Promise.resolve(null);
+   return new Promise(resolve=>{
+     const id=globalThis.__jnSerial=(globalThis.__jnSerial||0)+1,msg='/job/'+JSON.stringify([id,op,arg]);
+     const timer=setTimeout(()=>{const i=jobs.indexOf(msg);if(i>=0)jobs.splice(i,1);pending.get(id)?.(null)},10000);
+     pending.set(id,v=>{clearTimeout(timer);pending.delete(id);resolve(v)});
+     jobs.push(msg);globalThis.__jnWakeArt?.(jobs[0]);
+   });
+ }
+ const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
+ const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+ if(!lazy)try{const v=JSON.parse(get(profileKey));if(v?.schema===1)profile=v}catch{}
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
+
+ let currentBand=bands.find(b=>b.id===(profile.band||get('jump-night.band.v1')))||bands[0];
+ let overrides,bindings,stampGeneration=0;
+ const pool=(items,...choices)=>{
+   const map=new Map(items.map(x=>[x.name,x]));
+   for(const ids of choices)if(Array.isArray(ids)){
+     const list=[...new Set(ids)].map(id=>map.get(id)).filter(Boolean);
+     if(list.length||!ids.length)return list;
+   }
+   return items.slice();
+ };
+ function configure(){
+   overrides=currentBand.id==='mmj'?catalog:obj(catalog.themes?.[currentBand.id]);
+   albums=pool(allAlbums,overrides.art);
+   stickers=pool(allStickers,overrides.pool);
+   const mode=k=>overrides[k]==='random'?'random':'cycle';
+   settings={albums:mode('albums'),stickers:mode('stickers'),events:obj(overrides.events)};
+   bindings=obj(catalog.voices);
+ }
+ let changes=0,scanId=0;
+ async function change(key,value,id){
+   if(!lazy){globalThis.__jnPreviewMedia=catalog;return}
+   changes++;scanId++;
+   const ok=await request('change',{band:currentBand.id,key,id,value});
+   changes--;
+   const error=document.querySelector('[data-jn-design] .jn-error');
+   if(error)error.textContent=ok?'':'无法保存，请检查 art/media.json 和目录写入权限';
+   if(ok)put('jump-night.media.changed',String(Date.now()));
+   else scan();
+ }
+ async function scan(){
+   if(!lazy||changes)return;
+   const id=++scanId,data=await request('catalog');
+   if(!data?.settings||id!==scanId||signal.aborted)return;
+   let changed=JSON.stringify(catalog)!==JSON.stringify(data.settings);
+   for(const [kind,list] of [['albums',allAlbums],['stickers',allStickers]]){
+     if(JSON.stringify(list.map(x=>x.name))===JSON.stringify(data[kind]))continue;
+     const old=new Map(list.map(x=>[x.name,x]));
+     list.splice(0,list.length,...data[kind].map(name=>old.get(name)||{name}));changed=true;
+   }
+   for(const name of Object.keys(audio))if(!data.audio.includes(name)){delete audio[name];changed=true}
+   for(const name of data.audio)if(!Object.hasOwn(audio,name)){audio[name]=true;changed=true}
+   if(changed){
+     catalog=data.settings;refreshMedia();
+     document.querySelector('.jn-library')?.dispatchEvent(new Event('jn-sync'));
+   }
+ }
+ configure();
+ function persist(){
+   put(profileKey,JSON.stringify(profile));
+   if(lazy)request('save',profile).then(ok=>{
+     const el=document.querySelector('[data-jn-design] .jn-error');
+     if(el)el.textContent=ok?'':'设置未能写入本机，请重试';
+   });
+ }
+ function refreshMedia(){
+   stampGeneration++;
+   configure();
+   chosen=albums.find(x=>x.name===chosen?.name);
+   nextArt=deck(albums,settings.albums,chosen?.name);
+   nextSticker=deck(stickers,settings.stickers);
+   chosen??=nextArt();
+   if(card.isConnected&&chosen)showArt(chosen);
+   syncAlbum();
+ }
  // Scope icon matching to navigation. No positional mapping: pinned items can move.
  globalThis.__jumpNightNav?.disconnect();
  document.querySelectorAll("[data-jn-album]").forEach(el=>el.remove());
@@ -141,8 +217,8 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    };
  }
  const saved=albums.find(x=>x.name===globalThis.__jumpNightSlide);
- const nextArt=deck(albums,settings.albums,saved?.name);
- const nextSticker=deck(stickers,settings.stickers);
+ let nextArt=deck(albums,settings.albums,saved?.name);
+ let nextSticker=deck(stickers,settings.stickers);
  // Local calendar, checked whenever a new conversation mounts.
  function birthday(){
    const d=new Date();
@@ -351,6 +427,10 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      // Allow 214px for a short queue row even beside an open inspector.
      host?.toggleAttribute('data-jn-side-rail',w>=400&&h>0);
      if(!w||!h)continue;
+     // Dot overlays its footer on the transcript. Share the measured inset
+     // with both the scroll fade and the existing end spacer.
+     const footer=m.closest('.messaging-root.messaging-embedded .conversation-footer');
+     if(footer)footer.closest('.thread-pane')?.style.setProperty('--jn-dot-foot',footer.offsetHeight+'px');
      const style=getComputedStyle(m),lift=parseFloat(style.getPropertyValue('--lift'));
      const x=w-parseFloat(style.getPropertyValue('--jn-shoulder')),r=22;
      // A single closed outline. The upper right corner rises into the wordmark.
@@ -384,8 +464,9 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  const ns='http://www.w3.org/2000/svg';
  let sequence=0;
  document.querySelectorAll('defs[data-jn-meter]').forEach(e=>e.remove());
+ const inkGeometry=new WeakMap();
  function meterInk(){
-   for(const path of document.querySelectorAll('[data-app-navigation-rail] g[class*="segment-"][class*="plan-"] path[stroke-dashoffset]')){
+   for(const path of document.querySelectorAll(':is([data-app-navigation-rail],[data-sidebar-navigation-root]) g[class*="segment-"][class*="plan-"] path[stroke-dashoffset]')){
      const svg=path.ownerSVGElement;
      let defs=svg.querySelector('defs[data-jn-meter]');
      if(!defs){defs=document.createElementNS(ns,'defs');defs.dataset.jnMeter='';svg.append(defs)}
@@ -399,6 +480,11 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        defs.append(grad);path.dataset.jnProgress=grad.id;
        path.style.setProperty('--jn-progress','url(#'+grad.id+')');
      }
+     // Reading SVG geometry can force layout while a conversation is mounting.
+     const key=['d','pathLength','stroke-dashoffset'].map(k=>path.getAttribute(k)).join('|');
+     const last=inkGeometry.get(path);
+     if(last?.grad===grad&&last.key===key)continue;
+     inkGeometry.set(path,{grad,key});
      const length=path.getTotalLength(),remaining=1-Number(path.getAttribute('stroke-dashoffset'))/(Number(path.getAttribute('pathLength'))||length);
      const a=path.getPointAtLength(0),b=path.getPointAtLength(Math.min(remaining*length,39.27));
      for(const [key,value] of Object.entries({x1:a.x,y1:a.y,x2:b.x,y2:b.y}))grad.setAttribute(key,value);
@@ -428,6 +514,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  }
  function lifeBar(row,pct){
    if(!Number.isFinite(pct))return;
+   // CN 6.4.0 stayed green at 280 LIFE and turned red at 120. Approximate the boundary at 20%.
    row.dataset.jnLife=pct<=20?'low':'normal';
    row.style.setProperty('--jn-life',Math.max(0,Math.min(100,pct))+'%');
  }
@@ -506,7 +593,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    hintObserver.observe(tip,{childList:true,subtree:true,characterData:true});
  }
  globalThis.__jnReleaseUsage=()=>{watchHint(null);watchUsage(null)};
- const usageTrigger='[data-app-navigation-rail] button:is([aria-label="用量"],[aria-label="Usage" i],[aria-label="使用量"])';
+ const usageTrigger=':is([data-app-navigation-rail],[data-sidebar-navigation-root]) button:is([aria-label="用量"],[aria-label="Usage" i],[aria-label="使用量"])';
  function syncUsage(){
   const meter=document.querySelector(usageTrigger+'[aria-expanded="true"]');
   const popup=meter&&(document.getElementById(meter.getAttribute('aria-controls')||'')||
@@ -521,21 +608,40 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
     if(tip)watchHint(tip);
   }
  }
+ const projectRoot='[data-sidebar-project-container-id]',folderIcon='[data-sidebar-project-drop-zone="project-icon"]';
+ const dirtyFolders=new Set();
+ function updateFolder(item,next){
+   if(!item?.isConnected)return;
+   const icon=item.querySelector('svg,img,[class*="IconAsset"],[style*="mask-image"]');
+   if(!icon||item.querySelector('img,[data-emoji],[style*="color:"]')||
+      icon.closest('[data-sidebar-thread-actions-disabled]')||
+      /chevron|caret|spinner|loading/i.test([icon.getAttribute('class'),icon.getAttribute('data-icon-name'),icon.getAttribute('data-lucide')].join(' '))){
+     if(icon?.dataset.jnIcon?.startsWith('folder'))icon.removeAttribute('data-jn-icon');
+     return;
+   }
+   const kind=item.closest('[data-app-action-sidebar-project-collapsed="false"],[data-sidebar-project-expandable][aria-expanded="true"]')?'folder-open':'folder';
+   if(next)next.set(icon,kind);
+   else if(icon.dataset.jnIcon!==kind)icon.dataset.jnIcon=kind;
+ }
+ function noteNav(t){
+   if(nav||!t.closest(scope))return;
+   const project=t.closest('[data-app-action-sidebar-project-row]')||t.closest(projectRoot);
+   if(!project){nav=true;return}
+   // Thread rows do not own skin icons. Only the project header can change one.
+   if(t===project||project.matches('[data-app-action-sidebar-project-row]')||t.closest(folderIcon))
+     dirtyFolders.add(project);
+ }
  function paint(){
-  meterInk();
-  mountLight();
   const next=new Map();
-  syncUsage();
 
   for(const pane of document.querySelectorAll(scope)){
    for(const item of pane.querySelectorAll('[data-sidebar-destination],button,a,[role="button"],[data-sidebar-project-drop-zone]')){
     if(item.closest('main,header[data-app-shell-page-header],[data-sidebar-chatgpt-conversation-key]'))continue;
-    const project=item.matches('[data-sidebar-project-drop-zone="project-icon"]');
-    if(!project&&item.closest('[data-sidebar-project-container-id]'))continue;
+    if(item.matches(folderIcon)){updateFolder(item,next);continue}
+    if(item.closest(projectRoot))continue;
     const id=(item.getAttribute('data-sidebar-destination')||'').replace(/^builtin:/,'');
     const label=(item.getAttribute('aria-label')||item.title||'').trim().toLowerCase().split(/\s*[（(]/)[0];
-    let kind=project?'folder':Object.hasOwn(ids,id)?ids[id]:Object.hasOwn(labels,label)?labels[label]:null;
-    if(project && item.closest('[data-app-action-sidebar-project-collapsed="false"],[data-sidebar-project-expandable][aria-expanded="true"]'))kind='folder-open';
+    let kind=Object.hasOwn(ids,id)?ids[id]:Object.hasOwn(labels,label)?labels[label]:null;
     if(id.startsWith('orbit:'))kind='agent';
     if(label==='活动视图'||label==='activity view')kind='filter';
     if(id.startsWith('mcp:')&&id.includes('"ai-playlet"'))kind='film';
@@ -548,14 +654,18 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
       if(span.childElementCount)continue;
       const t=span.firstChild?.nodeValue?.trim().toLowerCase();
       if(['新聊天','新建聊天','new chat'].includes(t)){kind='compose';break}
+       if(item.getAttribute('aria-haspopup')==='menu'&&['更多','more'].includes(t)){kind='more-grid';break}
      }
     }
     if(!kind)continue;
+    if(kind==='more-grid'){
+      for(const source of item.querySelectorAll('svg'))next.set(source,kind);
+      continue;
+    }
     if(id==='codex'||label==='codex')continue;
     const icon=item.querySelector('svg,img,[class*="IconAsset"],[style*="mask-image"]');
-    if(project&&item.querySelector('img,[data-emoji],[style*="color:"]'))continue;
     if(icon&&/chevron|caret|spinner|loading/i.test([icon.getAttribute('class'),icon.getAttribute('data-icon-name'),icon.getAttribute('data-lucide')].join(' ')))continue;
-    if(!icon||icon.closest('[data-sidebar-thread-actions-disabled]')||project&&icon.matches('img'))continue;
+    if(!icon||icon.closest('[data-sidebar-thread-actions-disabled]'))continue;
     next.set(icon,kind);
    }
   }
@@ -611,10 +721,11 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    }
  }
  function syncMenus(){
-   document.documentElement.toggleAttribute('data-jn-meter-open',!!document.querySelector('[data-app-navigation-rail] button:is([aria-label="用量"],[aria-label="Usage" i])[aria-expanded=true]'));
+   document.documentElement.toggleAttribute('data-jn-meter-open',!!document.querySelector(':is([data-app-navigation-rail],[data-sidebar-navigation-root]) button:is([aria-label="用量"],[aria-label="Usage" i])[aria-expanded=true]'));
    document.documentElement.toggleAttribute('data-jn-permissions-open',!!document.querySelector('[data-composer-navigation-target="permissions"]:is([aria-expanded=true],[data-state=open])'));
  }
  syncPages();syncMenus();
+ mountLight();meterInk();syncUsage();
  const count=paint();
  const homeBits='.heading-xl[data-feature="game-source"],[data-home-feed-composer],[data-composer-placement],main[data-app-shell-main-surface],[data-jn-album]';
  const markBits='[data-image-preview-composer],[data-jn-mark],[class*="ComposerLayoutRoot-"]';
@@ -639,10 +750,11 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    if(usageRoot&&n.matches('[role=tooltip]')&&(n.isConnected||activeHint===n))watchHint(n.isConnected?n:null);
    if(!n.isConnected){if(presented.has(n))forgetPopup(n)}
    else if(n.matches(popupSelector))nativePopup(n);
+   marks ||= n.matches(markBits);
+   if(n.closest('[data-image-preview-composer],[data-image-preview-toolbar]'))return;
    pages ||= n.matches(pageBits);
    menu ||= n.matches(menus);
    split ||= n.matches(splitSelector);
-   marks ||= n.matches(markBits);
    album ||= n.matches(homeBits);
    nav ||= n.matches(navBits);
  }
@@ -653,7 +765,10 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    if(menu)syncMenus();
    if(marks)syncMarks();
    if(album)syncAlbum();
-   if(nav)paint();else if(meter)meterInk();
+   if(nav){mountLight();paint();syncUsage()}
+   else for(const project of dirtyFolders)updateFolder(project.matches(folderIcon)?project:project.querySelector(folderIcon));
+   dirtyFolders.clear();
+   if(nav||meter)meterInk();
    if(split)watchSplits();
    nav=pages=menu=split=marks=album=meter=false;
  }
@@ -679,7 +794,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    ["heading",".codex-dialog",".heading-dialog"],
    ["field",".codex-dialog .border","> input"],
    ["empty-folder",".codex-dialog .divide-y.overflow-y-auto","> .select-none.p-6"],
-   ["progress", "[data-app-navigation-rail] svg", "[data-jn-progress]"],
+   ["progress", ":is([data-app-navigation-rail],[data-sidebar-navigation-root]) svg", "[data-jn-progress]"],
    ["slider", "[role^=menuitem],[role=option],[data-highlighted],[data-model-picker-view] div,[data-model-picker-view] button", "[data-model-picker-power-slider]"],
    ["slider-parent", "[data-model-picker-view] div,[data-model-picker-view] button,[role^=menuitem],[role=option]", "> [data-model-picker-power-slider]"],
    ["footer", "[class*=\"shiftWithTranscript-\"],[class*=\"footer-\"]", "> [data-thread-scroll-footer]"],
@@ -707,7 +822,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    ["home-row", "[data-codex-composer-root]", "> [data-composer-rail] > [data-composer-utility-rail][data-composer-rail-item=present]"]
  ];
  const candidates=relations.map(([,sel])=>sel).join(',')+',[data-jn-has]';
- const pendingHosts=new Set();
+ const pendingHosts=new Set(),visitedAncestors=new Set();
  const railSel='[data-thread-user-message-navigation-rail-list]';
  const tickSel='button[data-thread-user-message-navigation-item-id]';
  const picks=new WeakMap(),bottomState=new WeakMap(),alignTimers=new Map();
@@ -761,15 +876,11 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  for(const e of document.querySelectorAll(candidates))matchHost(e);
  const local=new MutationObserver(records=>{
    for(const r of records){
-     if(r.target.closest('[data-jn-burst],[data-jn-audio]'))continue;
-     if(r.attributeName==='aria-valuenow'){
-       if(r.target.closest('[data-model-picker-power-slider]'))stepBeat(r.target);
-       continue;
-     }
+     if(r.target.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-power-slider]'))continue;
      if(r.type==='childList'){
        let elements=false;
        for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
-         if(n.nodeType!==1)continue;
+         if(n.nodeType!==1||n.hasAttribute('data-jn-burst'))continue;
          elements=true;
          if(!n.isConnected)continue;
          if(n.matches(candidates))pendingHosts.add(n);
@@ -780,24 +891,27 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        if(r.target.hasAttribute('data-jn-input-host'))
          for(const e of r.target.children)if(e.matches(candidates))pendingHosts.add(e);
      }
-     for(let e=r.target;e;e=e.parentElement)if(e.matches(candidates))pendingHosts.add(e);
+     for(let e=r.target;e&&!visitedAncestors.has(e);e=e.parentElement){
+       visitedAncestors.add(e);
+       if(e.matches(candidates))pendingHosts.add(e);
+     }
    }
    for(const rail of observedRails)if(!rail.isConnected){
      railVisibility.unobserve(rail);observedRails.delete(rail);
      clearTimeout(alignTimers.get(rail));alignTimers.delete(rail);
    }
    for(const e of pendingHosts)if(e.isConnected)matchHost(e);
-   pendingHosts.clear();
+   pendingHosts.clear();visitedAncestors.clear();
  });
  globalThis.__jnRelations?.disconnect();globalThis.__jnRelations=local;
  local.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:[
    'class','role','aria-current','data-scrub-target','aria-invalid','data-jn-field-ring','data-jn-field','type','contenteditable','placeholder','data-composer-rail-item','data-jn-progress','data-model-picker-view',
-   'data-composer-dropdown-foreground','data-model-picker-power-slider','data-highlighted','aria-valuenow'
+   'data-composer-dropdown-foreground','data-model-picker-power-slider'
  ]});
  const observer=new MutationObserver(records=>{
    for(const r of records){
      const t=r.target;
-     if(t.closest('[data-jn-burst],[data-jn-audio]'))continue;
+     if(t.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-power-slider]'))continue;
      if(r.type==='attributes'){
        const k=r.attributeName;
        // React can link a portal after either side has mounted, or reuse it.
@@ -813,17 +927,19 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        }
        meter ||= k==='stroke-dashoffset';
        album ||= k==='data-composer-placement'||k==='data-home-feed-composer';
-       nav ||= !!t.closest(scope);
+       noteNav(t);
        continue;
      }
+     let checkedNav=false;
      for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
-       if(n.nodeType!==1)continue;
-       nav ||= !!t.closest(scope);
+       if(n.nodeType!==1||n.hasAttribute('data-jn-burst'))continue;
+       if(!checkedNav){noteNav(t);checkedNav=true}
+       nav ||= n.matches(projectRoot)&&!n.matches(folderIcon);
        note(n);
        for(const child of n.querySelectorAll(structural))note(child);
      }
    }
-   if(!paintFrame&&(nav||pages||menu||split||marks||album||meter))paintFrame=requestAnimationFrame(flush);
+   if(!paintFrame&&(nav||dirtyFolders.size||pages||menu||split||marks||album||meter))paintFrame=requestAnimationFrame(flush);
  });
  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']});
  globalThis.__jumpNightNav=observer;
@@ -831,6 +947,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  const clicks=globalThis.__jumpNightClicks=new AbortController();
  // Local visual feedback only. Never dispatch composer actions or inspect message text.
  const signal=clicks.signal,html=document.documentElement;
+ signal.addEventListener('abort',()=>{for(const finish of pending.values())finish(null)},{once:true});
  // Codex owns navigation and virtual history loading. Track the exact released
  // marker, including pointer capture during scrubbing. Never navigate by index.
  let landing=null,released=null,replaying=false;
@@ -998,13 +1115,13 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    anim.finished.then(done,done);
  }
  function nativePopup(el){
-   if(presented.has(el)||el.matches('[data-jn-context],[data-jn-audio],[data-state=closed],[hidden],[aria-hidden=true]')||
+   if(presented.has(el)||el.matches('[data-jn-context],[data-jn-audio],[data-state=closed],[hidden],[aria-hidden=true],[aria-modal=true]')||
       el.parentElement?.closest(popupSelector))return;
    // Keep existing client entrances, including Radix presence/exit bookkeeping.
    // Codex puts fixed hover cards inside a zero-size top-layer anchor.
    // Scaling that host makes it a containing block and breaks CSS anchoring.
    const rect=el.getClientRects()[0];
-   if(!rect?.width||!rect.height||el.getAttribute('aria-modal')==='true')return;
+   if(!rect?.width||!rect.height)return;
    const style=getComputedStyle(el);
    if(style.visibility!=='visible'||style.opacity==='0'||!['none','1'].includes(style.scale))return;
    if(el.getAnimations().some(a=>a.playState==='running'&&
@@ -1060,6 +1177,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      },2500);
    }
    async function play(name,c='fx',manual=false){
+     if(Object.hasOwn(audio,catalog.audio?.[name]))name=catalog.audio[name];
      if(!audio[name]||prefs.muted||signal.aborted||document.hidden)return;
      if(!prefs[c]){
        // Unlock on the send gesture even when only automatic voices are enabled.
@@ -1080,7 +1198,12 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      try{
        ctx??=new AudioContext({latencyHint:'playback'});
        if(ctx.state!=='running')await ctx.resume();
-       if(!buffers.has(name))buffers.set(name,ctx.decodeAudioData(Uint8Array.from(atob(audio[name]),x=>x.charCodeAt(0)).buffer));
+       if(!buffers.has(name)){
+         const raw=audio[name]===true?await request('audio',name):audio[name];
+         if(!raw||signal.aborted||id!==ticket[c])return;
+         if(buffers.size>=10)buffers.delete(buffers.keys().next().value);
+         buffers.set(name,ctx.decodeAudioData(Uint8Array.from(atob(raw),x=>x.charCodeAt(0)).buffer));
+       }
        const data=await buffers.get(name);
        if(signal.aborted||id!==ticket[c]||document.hidden||performance.now()-now>1200)return;
        active[c]?.stop();
@@ -1104,6 +1227,8 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    function refreshVersion(){
      const cmp=latest?compareRelease(latest.tag):0;
      const update=cmp>0&&!failed,tag=latest?'v'+latest.tag.replace(/^v/,''):'';
+     if(lazy&&dialog?.querySelector('.jn-status')&&update&&get(seenKey)!==latest.tag)put(seenKey,latest.tag);
+     html.toggleAttribute('data-jn-update',lazy&&profile.updates!==false&&cmp>0&&latest.tag!==get(seenKey));
      if(!dialog)return;
      const find=s=>dialog.querySelector(s);
      const summary=find('.jn-summary');
@@ -1124,7 +1249,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    function receive(tag){
      if(signal.aborted||!busy)return;
      clearTimeout(timeout);busy=false;failed=!stable.test(tag);
-     if(!failed&&dialog?.open)latest={tag,time:Date.now()};
+     if(!failed){latest={tag,time:Date.now()};if(lazy)put(releaseKey,JSON.stringify(latest))}
      refreshVersion();
    }
    globalThis.__jnReleaseResult=receive;
@@ -1148,21 +1273,60 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    const ticketPrints=new Map();
    const bandKey='jump-night.band.v1';
    let band=0;
-   function selectBand(index,save){
-     band=index;
-     const item=bands[index];
-     html.dataset.jnBand=item.id;
-     html.style.setProperty('--jn-band-accent',item.accent);
-     if(save)try{localStorage.setItem(bandKey,item.id)}catch{}
+   let selection=0;
+   function prepareTheme(index){
+     const id=bands[index].id;
+     if(index===band&&themeSheet.cssRules.length)return null;
+     return sheets[id]??(lazy?request('theme',id):null);
    }
-   let savedBand;
-   try{savedBand=localStorage.getItem(bandKey)}catch{}
-   selectBand(Math.max(0,bands.findIndex(x=>x.id===savedBand)),false);
+   async function selectBand(index,save,prepared){
+     const item=bands[index],seq=++selection;
+     if(item!==currentBand||html.dataset.jnBand!==item.id||!themeSheet.cssRules.length){
+       const next=prepared??prepareTheme(index);
+       const css=typeof next==='string'?next:await next;
+       if(signal.aborted||seq!==selection||css==null)return;
+       themeSheet.replaceSync(css);
+       html.dataset.jnBand=item.id;
+       html.style.setProperty('--jn-band-accent',item.accent);
+       band=index;
+       if(currentBand!==item){currentBand=item;refreshMedia()}
+     }
+     if(save&&(profile.band!==item.id||get(bandKey)!==item.id)){profile.band=item.id;put(bandKey,item.id);persist()}
+   }
+   selectBand(bands.indexOf(currentBand),false);
    window.addEventListener('storage',e=>{
-     if(e.key!==bandKey)return;
-     selectBand(Math.max(0,bands.findIndex(x=>x.id===e.newValue)),false);
-     dialog?.querySelector('.jn-pass')?.dispatchEvent(new Event('jn-band'));
+     if(e.key==='jump-night.media.changed'){scan();return}
+     if(e.key!==profileKey||!e.newValue)return;
+     try{
+       const v=JSON.parse(e.newValue);if(v.schema!==1)return;
+       profile=v;
+       const index=Math.max(0,bands.findIndex(b=>b.id===v.band));
+       if(index===band)refreshMedia();
+       selectBand(index,false).then(()=>{
+         dialog?.querySelector('.jn-pass')?.dispatchEvent(new Event('jn-band'));
+         dialog?.querySelector('.jn-library')?.dispatchEvent(new Event('jn-sync'));
+         refreshVersion();
+       });
+     }catch{}
    },{signal});
+   const releaseKey='jump-night.release.v1',seenKey=releaseKey+'.seen';
+   function cached(){
+     try{const x=JSON.parse(get(releaseKey));if(stable.test(x?.tag))latest=x}catch{}
+   }
+   function daily(){
+     if(!lazy||location.protocol!=='app:'||document.hidden||profile.updates===false)return;
+     cached();refreshVersion();
+     if(Date.now()-Number(get(releaseKey+'.attempt'))<86400000)return;
+     put(releaseKey+'.attempt',String(Date.now()));checkVersion();
+   }
+   if(lazy){
+     cached();refreshVersion();
+     document.addEventListener('visibilitychange',daily,{signal});
+     window.addEventListener('focus',daily,{signal});
+     window.addEventListener('storage',e=>{if(e.key?.startsWith(releaseKey)){cached();refreshVersion()}},{signal});
+     const id=setTimeout(daily,3500);
+     signal.addEventListener('abort',()=>clearTimeout(id),{once:true});
+   }
    function design(anchor,add,icon){
      if(dialog?.open)return;
      const d=dialog=document.createElement('dialog');d.dataset.jnDesign='';d.setAttribute('aria-label','设置');
@@ -1188,10 +1352,10 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        const back=add(pass,'div');back.className='jn-under';back.inert=true;back.setAttribute('aria-hidden','true');
        const backArt=add(back,'div');backArt.className='jn-pass-art';
        const backStub=add(back,'div');backStub.className='jn-tear';
-       add(backStub,'i');add(backStub,'span');add(backStub,'em','撕下票根');
+       add(backStub,'i');add(backStub,'span');add(backStub,'em');
        const body=add(pass,'div');body.className='jn-pass-art';
        const stub=add(pass,'button');stub.className='jn-tear';stub.type='button';
-       add(stub,'i');add(stub,'span');add(stub,'em','撕下票根');
+       add(stub,'i');add(stub,'span');add(stub,'em');
        const deep=back.cloneNode(true);deep.classList.add('jn-deep');
        pass.append(back,deep);
        const caption=add(page,'div');caption.className='jn-caption';caption.setAttribute('aria-live','polite');
@@ -1259,12 +1423,12 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
          host.style.background=url?'center/cover no-repeat url("'+url+'") #314558':'';
        }
        function prepareNext(){
-         const next=bands[(band+1)%bands.length],art=albums.find(x=>x.name===next.cover);
+         const next=bands[(band+1)%bands.length],art=allAlbums.find(x=>x.name===next.cover);
          back.style.setProperty('--jn-band-accent',next.accent);
          backStub.querySelector('span').textContent=String((band+1)%bands.length+1).padStart(2,'0');
          const url=art?.url||loaded.get(next.cover);
          surface(backArt,url||art?.preview);
-         const third=bands[(band+2)%bands.length],rear=albums.find(x=>x.name===third.cover);
+         const third=bands[(band+2)%bands.length],rear=allAlbums.find(x=>x.name===third.cover);
          deep.style.setProperty('--jn-band-accent',third.accent);
          deep.querySelector('span').textContent=String((band+2)%bands.length+1).padStart(2,'0');
          surface(deep.firstElementChild,rear?.url||loaded.get(third.cover)||rear?.preview);
@@ -1282,7 +1446,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
          const logo=stub.querySelector('i');
          const src=getComputedStyle(logo).getPropertyValue('--jn-unit')||getComputedStyle(pass).getPropertyValue('--jn-default-unit');
          print(logo,src.trim().replace(/^url\(["']?|["']?\)$/g,''),'contain');
-         const art=albums.find(x=>x.name===item.cover);
+         const art=allAlbums.find(x=>x.name===item.cover);
          const url=art?.url||loaded.get(item.cover);
          surface(body,url||art?.preview);
          prepareNext();
@@ -1306,6 +1470,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        async function tear(){
          if(locked||!active)return;
          locked=true;
+         const nextIndex=(band+1)%bands.length,prepared=prepareTheme(nextIndex);
          try{
            if(!reduced()){
              const split=animate(stub,[{transform:getComputedStyle(stub).transform,opacity:1},
@@ -1325,7 +1490,7 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
              split.cancel();edge.cancel();out.cancel();rise.cancel();lift.cancel();
            }
            if(!active)return;
-           reset();selectBand((band+1)%bands.length,true);render();
+           reset();await selectBand(nextIndex,true,prepared);if(!active)return;render();
            if(!reduced()){
              const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],190);
              await incoming.finished;incoming.cancel();
@@ -1363,6 +1528,163 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
          globalThis.__jnWantedCover=null;
        };
      }
+     function libraryPage(page,isStamp){
+       const mode=isStamp?'stickers':'albums',key=isStamp?'pool':'art',all=isStamp?allStickers:allAlbums;
+       const box=add(page,'div');box.className='jn-library';
+       const events={start:'开始任务',wait:'加入队列',steer:'引导对话',done:'完成任务',retry:'重试',thanks:'点赞',empty:'搜索没有结果',cheer:'新建聊天',stage:'遥的生日',save:'添加书签或爱莉生日',smile:'雫的生日'};
+       const sounds={done:'实乃理 · 完成',welcome:'遥 · 欢迎',thanks:'遥 · 感谢',empty:'雫 · 搜索',start:'爱莉 · 开始',wait:'雫 · 等待',retry:'实乃理 · 重试',pass:'雫 · 太好了',long:'雫 · 完成',album:'遥 · 插画',new:'雫 · 问候',cheer:'实乃理 · 应援',stage:'遥 · 应援',save:'爱莉 · 应援',smile:'雫 · 应援'};
+       const captions=['完成','欢迎','谢谢','没有结果','交给我吧','稍等一下','再来一次','太好了','一起加油','表现得真不错','不错嘛','呵呵'];
+       const label=x=>labelsArt[x.name]||captions[Number(x.name.match(/^(\d+)-\w+\.png$/)?.[1])-1]||x.name.replace(/^user\//,'').replace(/\.[^.]+$/,'');
+       let observer,revision=0,tab='list';
+       function button(parent,text,action){
+         const b=add(parent,'button',text);b.type='button';b.onclick=action;return b;
+       }
+       function update(patch){
+         const target=currentBand.id==='mmj'?catalog:((catalog.themes??={})[currentBand.id]??={});
+         for(const [k,v] of Object.entries(patch)){
+           if(v===undefined)delete target[k];else target[k]=v;
+           change(k,v);
+         }
+         if(!isStamp)refreshMedia();else {configure();nextSticker=deck(stickers,settings.stickers)}
+         render();
+       }
+       function bind(k,id,value){
+         const target=k==='voices'||currentBand.id==='mmj'?catalog:((catalog.themes??={})[currentBand.id]??={});
+         const map=target[k]??={};
+         if(value==='default')delete map[id];else map[id]=value;
+         configure();change(k,value==='default'?null:value,id);
+       }
+       const glyph={
+         folder:'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
+         reset:'M4 11a8 8 0 1 1 1 6M4 5v6h6',check:'M5 12l5 5 9-10',back:'M14 5l-7 7 7 7',next:'M10 5l7 7-7 7',
+         cycle:'M4 7h15l-3-3m3 3-3 3M20 17H5l3 3m-3-3 3-3',random:'M3 6h3c4 0 8 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-2 4-4m4-5c1-2 2-3 4-3h3m-3-3 3 3-3 3',
+         sort:'M4 6h10M4 12h7M4 18h4M18 4v16m-4-4 4 4 4-4',play:'M8 5v14l11-7Z',
+         wave:'M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4',up:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
+         plus:'M5 12h14M12 5v14',mute:'M4 9h4l5-4v14l-5-4H4ZM17 10l5 5m0-5-5 5'
+       };
+       function tool(parent,key,title,action,text=false){
+         const b=button(parent,'',action);icon(b,glyph[key]);b.title=title;b.setAttribute('aria-label',title);
+         if(text)add(b,'span',title);return b;
+       }
+       const pressed=(b,on)=>b.setAttribute('aria-pressed',String(on));
+       let detail=null,sorting=false,offset=0,returnTo='';
+       const autoVoice=item=>item.name.match(/^\d+-(\w+)\.png$/)?.[1]??'';
+       const voiceName=n=>sounds[n]||n?.replace(/^user\//,'')||'无语音';
+       function render(){
+         const rev=++revision,focus=box.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
+         observer?.disconnect();box.replaceChildren();
+         const top=add(box,'div');top.className='jn-tools';
+         const list=add(box,'div');list.className='jn-items';
+         let chain=Promise.resolve();
+         observer=new IntersectionObserver(entries=>{
+           for(const e of entries)if(e.isIntersecting){
+             const img=e.target;observer.unobserve(img);
+             chain=chain.then(async()=>{
+               if(rev!==revision||!img.isConnected)return;
+               const url=await request(mode,img.dataset.file);
+               if(url&&rev===revision&&img.isConnected)img.src=url;
+             });
+           }
+         },{root:list});
+         function image(parent,item){
+           const img=add(parent,'img');img.alt='';img.loading='lazy';
+           const src=item.url||(isStamp?stampCache:loaded).get(item.name)||item.preview;
+           if(src)img.src=src;else{img.dataset.file=item.name;observer.observe(img)}
+         }
+         const enter=(value,trigger)=>{offset=list.scrollTop;returnTo=trigger.getAttribute('aria-label');detail=value;render()};
+         const back=()=>{detail=null;render();listFor().scrollTop=offset;restore(returnTo)};
+         const listFor=()=>box.querySelector('.jn-items');
+         function restore(name){if(name)[...box.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')===name)?.focus({preventScroll:true})}
+         box.onkeydown=e=>{if(e.key==='Escape'&&detail){e.preventDefault();e.stopPropagation();back()}};
+         function option(value,title,selected,action,item){
+           const b=button(list,'',action);b.dataset.choice=value;b.className='jn-option';pressed(b,selected);
+           if(item)image(b,item);
+           add(b,'span',title);
+           if(selected)icon(add(b,'i'),glyph.check);
+           return b;
+         }
+         if(detail){
+           const go=tool(top,'back','返回',back);
+           if(detail.item)image(top,detail.item);
+           add(top,'strong',detail.item?label(detail.item)+' · 语音':events[detail.event]+' · 表情');
+           if(detail.item){
+             const item=detail.item,id=item.name,v=obj(catalog.voices)[id]??'default';
+             const choices=[['default','跟随默认'],['','无语音'],...Object.keys(audio).filter(n=>!['tap','menu','send','notice','back'].includes(n)).map(n=>[n,voiceName(n)])];
+             for(const [n,title] of choices){
+               const row=add(list,'div');row.className='jn-track';
+               const b=option(n,title,v===n,()=>{bind('voices',id,n);back()});row.append(b);
+               const clip=n==='default'?autoVoice(item):n;
+               if(clip&&audio[clip])tool(row,'play','试听 '+title,()=>voice(clip,true));
+             }
+             add(box,'small','这张表情在各乐队中使用同一段语音。');
+           }else{
+             const id=detail.event,v=obj(overrides.events)[id]??'';
+             const pick=n=>{bind('events',id,n);back()};
+             option('','关闭',v==='',()=>pick(''));
+             for(const item of all)option(item.name,label(item),v===item.name,()=>pick(item.name),item);
+           }
+           go.focus({preventScroll:true});list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+           return;
+         }
+         if(isStamp){
+           const group=add(top,'div');group.className='jn-segment';
+           for(const [id,t] of [['list','队徽轮播'],['events','触发场景']]){
+             const b=button(group,t,()=>{tab=id;sorting=false;render()});b.dataset.view=id;b.setAttribute('aria-label',t);pressed(b,tab===id);
+           }
+         }else add(top,'strong','新对话插画');
+         if(lazy)tool(top,'folder','素材文件夹',()=>request('folder'));
+         if(tab==='list'){
+           const reset=tool(top,'reset','使用文件夹中的全部素材',()=>update({[key]:undefined}));
+           reset.dataset.reset='';
+         }
+         if(tab==='events'){
+           for(const [id,title] of Object.entries(events)){
+             const item=all.find(x=>x.name===settings.events[id]);
+             const b=button(list,'',()=>enter({event:id},b));b.className='jn-event';b.setAttribute('aria-label',title);
+             add(b,'span',title);if(item)image(b,item);add(b,'small',item?label(item):'关闭');icon(add(b,'i'),glyph.next);
+           }
+           restore(focus);return;
+         }
+         const chosenList=isStamp?stickers:albums,ids=chosenList.map(x=>x.name),index=new Map(ids.map((id,i)=>[id,i]));
+         const bar=add(box,'div');box.insertBefore(bar,list);bar.className='jn-order';
+         const group=add(bar,'div');group.className='jn-segment';
+         for(const [id,t] of [['cycle','顺序'],['random','随机']]){
+           const b=tool(group,id,t,()=>update({[mode]:id}),true);pressed(b,settings[mode]===id);
+         }
+         add(bar,'small','已选 '+ids.length+' / '+all.length);
+         const sort=tool(bar,sorting?'check':'sort',sorting?'完成':'排序',()=>{sorting=!sorting;render()},true);pressed(sort,sorting);
+         sort.disabled=!sorting&&ids.length<2;
+         if(sorting){
+           for(const [i,item] of chosenList.entries()){
+             const row=add(list,'div');row.className='jn-track';add(row,'small',String(i+1).padStart(2,'0'));image(row,item);add(row,'span',label(item));
+             for(const step of [-1,1]){
+               const b=tool(row,step<0?'up':'down',(step<0?'上移 ':'下移 ')+label(item),()=>{
+                 const order=ids.slice();[order[i],order[i+step]]=[order[i+step],order[i]];update({[key]:order});
+                 listFor().children[i+step]?.scrollIntoView({block:'nearest'});
+               });b.disabled=i+step<0||i+step>=ids.length;
+             }
+           }
+           restore(focus);return;
+         }
+         list.classList.add(isStamp?'jn-stamps':'jn-prints');
+         for(const item of all){
+           const on=index.has(item.name),title=label(item),tile=add(list,'div');tile.className='jn-tile';
+           const pick=button(tile,'',()=>{const y=list.scrollTop;update({[key]:on?ids.filter(n=>n!==item.name):[...ids,item.name]});listFor().scrollTop=y});
+           pick.className='jn-pick';pressed(pick,on);pick.setAttribute('aria-label',title);pick.title=item.name;
+           image(pick,item);icon(add(pick,'i'),on?glyph.check:glyph.plus);add(pick,'b',title);
+           if(isStamp){
+             const clip=bindings[item.name]??autoVoice(item);
+             const b=tool(tile,clip?'wave':'mute','选择语音 · '+title,()=>enter({item},b));
+             b.className='jn-voice';add(b,'span',clip?voiceName(clip):'无语音');icon(add(b,'i'),glyph.next);
+           }
+         }
+         if(!all.length)add(list,'small',isStamp?'还没有表情':'还没有插画');
+         restore(focus);
+       }
+       box.addEventListener('jn-sync',()=>{detail=null;render()});render();
+       window.addEventListener('focus',scan);scan();
+       return ()=>{window.removeEventListener('focus',scan);revision++;observer?.disconnect()};
+     }
      function versionPage(page){
        const title=add(page,'div');title.className='jn-build';
        add(title,'b','Jump Night');add(title,'span','当前版本  v'+version+(version.includes('-')?'  ·  开发版':''));
@@ -1370,12 +1692,22 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
        const status=add(row,'div');status.setAttribute('role','status');
        add(status,'b').className='jn-status';add(status,'span').className='jn-release';
        const check=add(row,'button');check.className='jn-check';check.type='button';check.onclick=checkVersion;
+       if(lazy){
+         const label=add(page,'label');label.className='jn-auto';
+         const toggle=add(label,'input');toggle.type='checkbox';toggle.checked=profile.updates!==false;
+         add(label,'span','每天检查一次正式版更新');
+         toggle.onchange=()=>{profile.updates=toggle.checked;persist();refreshVersion();if(toggle.checked)daily()};
+       }
        const foot=add(page,'footer');add(foot,'small').className='jn-date';
        const link=add(foot,'a');link.target='_blank';link.rel='noopener noreferrer';
      }
-     section('乐队主题',themePage);section('版本更新',versionPage);
+     section('乐队主题',themePage);
+     section('纪念票',page=>libraryPage(page,false));
+     section('表情与语音',page=>libraryPage(page,true));
+     section('版本更新',versionPage);
+     add(d,'small').className='jn-error';
      const summary=add(d,'button');summary.className='jn-summary';summary.type='button';
-     summary.onclick=()=>tabs[1].click();
+     summary.onclick=()=>tabs.at(-1).click();
      d.onclick=e=>{
        if(e.target!==d)return;
        const r=d.getBoundingClientRect();
@@ -1383,7 +1715,8 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      };
      d.onkeydown=e=>e.stopPropagation();
      d.onclose=()=>{dispose();d.remove();if(dialog===d)dialog=null;if(!dialog&&anchor.isConnected)anchor.focus({preventScroll:true})};
-     latest=null;failed=false;
+     if(!lazy)latest=null;
+     failed=false;
      document.body.append(d);d.showModal();tabs[0].click();
    }
    function settingsMenu(anchor){
@@ -1496,7 +1829,11 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      if(b.matches('[data-jn-album],[data-jn-logo]')){play('tap');return}
      if(b.matches('[data-thread-user-message-navigation-item-id]')){if(!replaying)play('tap');return}
      if(b.querySelector('[data-jn-icon="compose"]')||/^(新建?聊天|新建?对话|new chat)(?:\s|$)/i.test(label)){
-       play('menu');voice(birthday()?.[1]||'cheer');greetUntil=performance.now()+3000;
+       play('menu');
+       const event=birthday()?.[1]||'cheer',file=settings.events[event];
+       const clip=bindings[file]??file?.match(/^\d+-(\w+)\.png$/)?.[1]??event;
+       if(file&&clip)voice(clip);
+       greetUntil=performance.now()+3000;
        requestAnimationFrame(greet);return;
      }
      if(b.closest('[class*="ComposerLayoutRoot-"]')&&(/发送|排队|队列|引导|send|queue|steer/i.test(label)||b.type==='submit')){play('send');return}
@@ -1750,17 +2087,28 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    if(signal.aborted||performance.now()>greetUntil||!visible(card)||!find('[data-jn-logo]'))return;
    greetUntil=0;show(birthday()?.[1]||'cheer',undefined,false,true);
  }
- function show(kind,item=stickers.find(x=>x.name===settings.events?.[kind]),manual=false,silent=false){
-   const match=item?.name.match(/^0[1-8]-(done|welcome|thanks|empty|start|wait|retry|pass)\.png$/);
-   const clip=manual?match?.[1]:kind==='done'&&performance.now()-began>=90000?'long':match?.[1]||kind;
-   if(clip==='long'&&item?.name==='01-done.png')item=stickers.find(x=>x.name==='08-pass.png')||item;
+ const stampCache=new Map();
+ async function show(kind,item=allStickers.find(x=>x.name===settings.events?.[kind]),manual=false,silent=false){
+   const seq=++stampGeneration;
+   if(!manual&&!item)return;
+   const match=item?.name.match(/^\d+-(\w+)\.png$/);
+   let clip=manual?match?.[1]:kind==='done'&&performance.now()-began>=90000?'long':match?.[1]||kind;
+   if(clip==='long'&&item?.name==='01-done.png'&&!Object.hasOwn(bindings,item.name))item=allStickers.find(x=>x.name==='08-pass.png')||item;
+   if(item&&Object.hasOwn(bindings,item.name))clip=bindings[item.name];
    if(clip&&!silent)sound.voice(clip,manual);
    const viewer=document.querySelector('.codex-dialog:has([data-image-preview-composer])');
    const logo=[...(viewer||document).querySelectorAll('[data-jn-logo]')].find(e=>e.getBoundingClientRect().width);
    if(!item||!logo||document.hidden||(!manual&&!effects.stickers))return;
+   let url=item.url||stampCache.get(item.name);
+   if(!url){
+     url=await request('stickers',item.name);
+     if(!url||seq!==stampGeneration||signal.aborted||document.hidden||!logo.isConnected)return;
+     if(stampCache.size>=6)stampCache.delete(stampCache.keys().next().value);
+     stampCache.set(item.name,url);
+   }
    clearStamp();
    stamp=document.createElement('i');stamp.dataset.jnSticker=kind;stamp.setAttribute('aria-hidden','true');
-   stamp.style.backgroundImage='url("'+item.url+'")';
+   stamp.style.backgroundImage='url("'+url+'")';
    // The logo moves when clicked. Anchor to the whole silhouette instead.
    const mark=logo.previousElementSibling;
    if(!mark?.matches('[data-jn-mark]'))return clearStamp();
@@ -1834,10 +2182,12 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  function stepBeat(el){
    const track=el.closest('[data-model-picker-power-slider]');
    if(!track)return;
-   const value=el.getAttribute('aria-valuenow')??el.value;
-   if(value==null||steps.get(track)===String(value))return;
-   steps.set(track,String(value));
-   beat(track.querySelector('[class*="Thumb-"],[role=slider]')||track,true);
+   const value=parseFloat(el.getAttribute('aria-valuenow')??el.value);
+   if(!Number.isFinite(value))return;
+   const step=Math.round(value);
+   if(steps.get(track)===step)return;
+   steps.set(track,step);
+   beat(track.querySelector('[class*="Thumb-"]')||el,true);
  }
  document.addEventListener('input',e=>{if(e.target.matches?.('input[type=range]'))stepBeat(e.target)},{capture:true,passive:true,signal});
  const promptSelector='[data-codex-approval-surface],[data-request-input-submit]';
@@ -1854,22 +2204,28 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
    const queue=!!queuedRow;
    const finals=document.querySelectorAll('main [data-local-conversation-final-assistant="true"]'),last=finals[finals.length-1];
    if(armed&&performance.now()<armed){
-     if(queue&&!wasQueued){beat(queuedRow.closest('[data-composer-rail-item]'));show('wait')}
+     if(queue&&!wasQueued){steerPane=null;beat(queuedRow.closest('[data-composer-rail-item]'));show('wait')}
      else if(busy&&!started){beat(busyButton);started=true;began=performance.now();armed=performance.now()+3600000;show('start')}
      if(started&&!busy&&last&&last!==seenFinal){show('done');armed=0;started=false}
    }
    if(!started)seenFinal=last;
    wasQueued=queue;
  }
- function arm(){
+ let steerPane=null,steerUntil=0;
+ const userAnchor='[data-local-conversation-user-anchor],[data-message-author-role=user],[data-user-message-bubble]';
+ function arm(source,explicitSteer=false){
+   const pane=source.closest('main');
+   if(pane&&(explicitSteer||started||pane.querySelector('button:is([aria-label="停止生成"],[aria-label="停止响应"],[aria-label="停止"],[aria-label="Stop"],[aria-label="Stop generating" i])'))){
+     steerPane=pane;steerUntil=performance.now()+15000;
+   }
    if(performance.now()>armed)started=false;
    if(!started){state();armed=performance.now()+15000}
  }
- document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.closest?.('[class*="ComposerLayoutRoot-"] [contenteditable=true],[class*="ComposerLayoutRoot-"] textarea')&&!e.repeat){arm();sound.play('send')}},{capture:true,signal});
+ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.closest?.('[class*="ComposerLayoutRoot-"] [contenteditable=true],[class*="ComposerLayoutRoot-"] textarea')&&!e.repeat){arm(e.target);sound.play('send')}},{capture:true,signal});
  document.addEventListener('click',e=>{
    if(replaying)return;
    const b=e.target.closest?.('button,[role="button"]');
-   if(e.target.closest?.('[data-sidebar-navigation-root],[data-app-navigation-rail]')){armed=0;started=false;clearStamp()}
+   if(e.target.closest?.('[data-sidebar-navigation-root],[data-app-navigation-rail]')){armed=0;started=false;steerPane=null;clearStamp()}
    if(!b)return;
    if(b.matches('[data-thread-user-message-navigation-item-id]')){
      const mark=b.firstElementChild;
@@ -1883,8 +2239,10 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      b.classList.remove('jn-jump');void b.offsetWidth;b.classList.add('jn-jump');return;
    }
    const label=b.getAttribute('aria-label')||'';
-   if(b.closest('[class*="ComposerLayoutRoot-"]')&&/^(停止生成|停止响应|停止|Stop(?: generating| response)?)$/i.test(label)){armed=0;started=false;clearStamp();return}
-   if(b.closest('[class*="ComposerLayoutRoot-"]')&&(/发送|排队|队列|引导|send|queue|steer/i.test(label)||b.type==='submit'))arm();
+   if(b.closest('[class*="ComposerLayoutRoot-"]')&&/^(停止生成|停止响应|停止|Stop(?: generating| response)?)$/i.test(label)){armed=0;started=false;steerPane=null;clearStamp();return}
+   const steer=/引导|steer/i.test(label||b.textContent);
+   if((b.closest('[class*="ComposerLayoutRoot-"]')&&(/发送|排队|队列|引导|send|queue|steer/i.test(label)||b.type==='submit'))||
+      (steer&&b.closest('[data-composer-rail-item]')))arm(b,steer);
    if(/^(重试|重新尝试|Retry|Try again)$/i.test(label)&&b.closest('[data-turn-key],[data-composer-rail-item]'))show('retry');
    if(/^(赞|点赞|Good response|Like)$/i.test(label)&&b.closest('[data-turn-key]')&&b.getAttribute('aria-pressed')!=='true')show('thanks');
  },{capture:true,signal});
@@ -1901,13 +2259,13 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  document.querySelectorAll('[data-jn-logo]').forEach(b=>b.remove());
  logos();state();
  let frame=0,dirtyPrompt=false,dirtyLogo=false,dirtySearch=false,dirtyState=false;
- const searchScope='[role=dialog],[cmdk-list],[data-sidebar-navigation-root]';
+ const searchScope='[cmdk-input],[cmdk-list],[cmdk-empty],input[type=search],[data-sidebar-navigation-root]';
  const stateScope='[data-composer-rail-item],[data-local-conversation-final-assistant],[class*="ComposerLayoutRoot-"]';
  const events=new MutationObserver(records=>{
    for(const r of records){
      const t=r.target;
      if(t.nodeType!==1)continue;
-     if(t.closest('[data-jn-burst],[data-jn-audio]'))continue;
+     if(t.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-view],[data-selected-reasoning-effort]'))continue;
      if(r.attributeName==='data-bookmarked'){
        if(t.hasAttribute('data-bookmarked')&&t.closest('[data-thread-user-message-navigation-item-id]'))show('save');
        continue;
@@ -1915,8 +2273,17 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
      if(!dirtySearch&&t.closest(searchScope))dirtySearch=true;
      if(armed&&!dirtyState&&(r.attributeName==='data-local-conversation-final-assistant'||t.closest(stateScope)))dirtyState=true;
      if(r.type!=='childList')continue;
+     if(steerPane){
+       if(performance.now()>steerUntil||!steerPane.isConnected)steerPane=null;
+       else if(steerPane.contains(t)&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(userAnchor)||n.querySelector(userAnchor)))){
+         steerPane=null;
+         if(!started){started=true;began=performance.now();armed=began+3600000}
+         show('steer');
+       }
+     }
      for(const n of [...r.addedNodes,...r.removedNodes]){
        if(n.nodeType!==1)continue;
+       if(n.hasAttribute('data-jn-burst'))continue;
        const contains=q=>n.matches(q)||!!n.querySelector(q);
        if(!dirtyPrompt&&contains(promptSelector))dirtyPrompt=true;
        if(!dirtyLogo&&contains('[data-jn-mark],[data-jn-logo]'))dirtyLogo=true;
@@ -1938,49 +2305,82 @@ export function apply({source,version,bands,settings,albums,stickers,audio={}}){
  events.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-bookmarked','aria-label','data-local-conversation-final-assistant','data-composer-rail-item']});
  signal.addEventListener('abort',()=>{events.disconnect();cancelAnimationFrame(frame)},{once:true});
 
- const bursts=new Set();
- const clear=()=>{for(const el of bursts)el.remove();bursts.clear()};
+ // Move one pre-rendered sheet behind a fixed clip. Compositor playback
+ // can continue while Codex mounts the next conversation on the main thread.
+ // Cell 33 is blank, so a late finish callback cannot leave a visible frame.
+ const tapFrames=Array.from({length:34},(_,i)=>({
+   offset:i/33,easing:'steps(1,end)',
+   transform:'translate3d('+(-144*(i%6))+'px,'+(-144*Math.floor(i/6))+'px,0)'
+ }));
+ // Keep the body child list stable. Appending an image directly to body
+ // invalidates document-wide structural selectors on every press and finish.
+ const tapHost=document.createElement('span');
+ tapHost.dataset.jnBurstHost='';tapHost.setAttribute('aria-hidden','true');
+ tapHost.style.cssText='position:fixed;inset:0 auto auto 0;width:0;height:0;pointer-events:none;z-index:2147483646';
+ const tapRoot=tapHost.attachShadow({mode:'open'});
+ document.body.append(tapHost);
+ clicks.signal.addEventListener('abort',()=>tapHost.remove(),{once:true});
+ let playing=null,atlas,nextTap=0;
+ const chatTapScope='main[data-jn-thread-page],main[data-jn-composer-page],[data-codex-composer-root],[data-image-preview-composer]';
+ function prepareTap(){
+   if(!atlas&&tapAtlas){
+     atlas=new Image();
+     atlas.alt='';atlas.draggable=false;
+     atlas.style.cssText='display:block;position:absolute;inset:0 auto auto 0;width:864px;height:864px;max-width:none;max-height:none;pointer-events:none;will-change:transform';
+     atlas.src=tapAtlas;
+     atlas.decode().catch(()=>{});
+   }
+   return atlas;
+ }
+ // Decode once when the pointer first enters a control, outside the click path.
+ function warmTap(e){
+   if(!effects.tap||document.hidden||!e.target.closest?.('button,[role="button"],'+chatTapScope)||
+      matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches)return;
+   document.removeEventListener('pointerover',warmTap,true);
+   prepareTap();
+ }
+ document.addEventListener('pointerover',warmTap,{capture:true,passive:true,signal:clicks.signal});
+ const clear=()=>{
+   if(!playing)return;
+   const {box,animation}=playing;
+   playing=null;
+   animation.cancel();box.remove();atlas.remove();
+ };
  clicks.signal.addEventListener('abort',clear,{once:true});
  document.addEventListener('visibilitychange',clear,{signal:clicks.signal});
  function tap(event){
   if(!effects.tap)return;
   if(event.type==='pointerdown'&&(!event.isPrimary||event.button!==0))return;
-  if(event.type==='click'&&event.detail!==0)return;
   if(document.hidden||document.documentElement.dataset.reducedMotion==='true'||matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches)return;
-  const b=event.target.closest?.('button,[role="button"]');
+  const target=event.target;
+  if(!target.closest||target.closest('[data-composer-model-picker],[data-model-picker-view],[data-selected-reasoning-effort],[role=slider],input[type=range],[data-composer-attachments-row]'))return;
+  const b=target.closest('button,[role="button"]');
   // The send control gets one acknowledgement when Codex actually changes state.
   if(b?.closest('[class*="ComposerLayoutRoot-"]')&&/^(发送消息|发送|Send|Send message)$/i.test(b.getAttribute('aria-label')||''))return;
-  if(b?.closest('[data-composer-model-picker],[data-model-picker-view],[data-selected-reasoning-effort]'))return;
-  if(!b||b.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]'))return;
-  if(!b.closest('[data-image-preview-toolbar],[data-viewer-header-item],[class*="ComposerLayoutRoot-"],[data-app-navigation-rail],[data-sidebar-navigation-root]')&&!b.querySelector('[data-jn-icon]'))return;
-  const r=b.getBoundingClientRect(),x=event.type==='pointerdown'?event.clientX:r.left+r.width/2,y=event.type==='pointerdown'?event.clientY:r.top+r.height/2;
+  if(b){
+    if(event.type==='click'&&event.detail!==0)return;
+    if(b.matches(':disabled,[aria-disabled="true"],[aria-busy="true"]'))return;
+    if(!b.closest(chatTapScope+',[data-image-preview-toolbar],[data-viewer-header-item],[data-app-navigation-rail],[data-sidebar-navigation-root]')&&!b.querySelector('[data-jn-icon]'))return;
+  }else{
+    // Wait for a completed click in text so dragging a selection never starts a burst.
+    if(event.type!=='click'||event.detail!==1||!target.closest(chatTapScope)||!document.getSelection()?.isCollapsed)return;
+    if(target.matches('input,textarea')&&target.selectionStart!==target.selectionEnd)return;
+  }
+  // Limit visual feedback only. Never queue delayed clicks behind navigation.
+  const now=performance.now();
+  if(now<nextTap||!prepareTap())return;
+  nextTap=now+320;
+  const r=event.type==='click'&&event.detail===0?b.getBoundingClientRect():null;
+  const x=r?r.left+r.width/2:event.clientX,y=r?r.top+r.height/2:event.clientY;
+  clear();
   const box=document.createElement('span');
   box.dataset.jnBurst='';box.setAttribute('aria-hidden','true');
-  box.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;width:0;height:0;left:'+x+'px;top:'+y+'px';
-  if(bursts.size>=4){const first=bursts.values().next().value;first.remove();bursts.delete(first)}
-  document.body.append(box);bursts.add(box);
-  const animations=[];
-  function layer(size,css,frames,duration){
-   const el=document.createElement('i');
-   el.style.cssText='position:absolute;box-sizing:border-box;pointer-events:none;opacity:0;width:'+size+'px;height:'+size+'px;top:'+(-size/2)+'px;left:'+(-size/2)+'px;'+css;
-   box.append(el);
-   animations.push(el.animate(frames,{duration,fill:'both'}).finished);
-  }
-  const ring=(scale,opacity,offset)=>({transform:'scale('+scale+')',opacity,offset});
-  layer(76,'border-radius:50%;border:1.3px solid #bcfff8;box-shadow:inset 0 0 9px #6affec80,0 0 6px #63eed75c',
-    [ring(.22,.95,0),ring(.68,.77,.29),ring(.93,.32,.63),ring(1,0,1)],345);
-  layer(52,'border-radius:50%;background:radial-gradient(circle,#f5ffffb0,transparent 55%,#92fff64a 66%,#eff 69%,transparent 71%)',
-    [ring(.36,.95,0),ring(1.12,.78,.29),ring(1.64,0,1)],225);
-  const colors=['#64f6e2','#fff','#ff91bf','#9fcaff','#fff7ad'];
-  const shapes=['50% 0,100% 95%,0 76%','50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%','50% 0,85% 50%,50% 100%,15% 50%'];
-  const turn=Math.random()*Math.PI*2;
-  for(const [angle,d,size,color,shape] of [[0,47,9,0,0],[24,34,5,1,2],[63,53,8,1,1],[108,42,7,2,0],[137,46,4,0,2],[176,36,8,1,1],[205,52,9,3,0],[239,40,4,4,2],[286,48,10,0,1],[316,37,6,1,0]]){
-   const a=turn+angle*Math.PI/180;
-   const frame=(f,k,opacity,offset)=>({transform:'translate('+Math.cos(a)*d*f+'px,'+Math.sin(a)*d*f+'px) rotate('+(shape===1?0:angle+f*76)+'deg) scale('+k+')',opacity,offset});
-   layer(size,'background:'+colors[color]+';clip-path:polygon('+shapes[shape]+')',
-     [frame(.19,.25,0,0),frame(.58,1,1,.21),frame(.87,.74,.89,.51),frame(1,.08,0,1)],310+d*2+angle%67);
-  }
-  Promise.allSettled(animations).then(()=>{box.remove();bursts.delete(box)});
+  box.style.cssText='position:fixed;pointer-events:none;z-index:2147483646;width:144px;height:144px;overflow:clip;contain:strict;left:'+
+    (x-72)+'px;top:'+(y-72)+'px;transform:rotate('+Math.random()*360+'deg) scaleY('+(Math.random()<.5?-1:1)+')';
+  box.append(atlas);tapRoot.append(box);
+  const animation=atlas.animate(tapFrames,{duration:550,fill:'forwards'});
+  playing={box,animation};
+  animation.onfinish=()=>{if(playing?.animation===animation)clear()};
  }
  for(const type of ['pointerdown','click'])document.addEventListener(type,tap,{capture:true,passive:true,signal});
  const root=main?.querySelector('[class*="ComposerLayoutRoot-"]');

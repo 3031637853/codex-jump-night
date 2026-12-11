@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {setTimeout as wait} from 'node:timers/promises';
+import {sheetFor} from './library.mjs';
 import {version,bands} from './style.mjs';
 
 // Run preview.mjs first. Use an isolated profile and simulated public release responses.
@@ -14,7 +15,8 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'jn-version-'));
 const fixture=path.join(dir,'preview.html');
 const source=fs.readFileSync(new URL('../交互预览.html',import.meta.url),'utf8');
 const testBands=[bands[0],{id:'fixture',name:'Test',cover:'02-five.webp',accent:'#ffbb99'}];
-fs.writeFileSync(fixture,source.replace(JSON.stringify(bands),JSON.stringify(testBands)));
+const fixtureCSS=sheetFor('mmj').replaceAll('"mmj"','"fixture"').replace('#99eedd','#ffbb99');
+fs.writeFileSync(fixture,source.replace(JSON.stringify(bands),JSON.stringify(testBands)).replace('"sheets":{',()=>'"sheets":{"fixture":'+JSON.stringify(fixtureCSS)+','));
 const browser=spawn(process.env.CHROME||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
  ['--headless=new','--no-first-run','--disable-background-networking','--disable-gpu','--mute-audio','--remote-debugging-port=0','--user-data-dir='+dir,pathToFileURL(fixture).href],
  {windowsHide:true,stdio:'ignore'});
@@ -110,11 +112,21 @@ try{
  }
  await checkTear(1280,800,1);
  assert.equal(await ev("document.documentElement.dataset.jnBand"),'fixture');
+ assert.equal(await ev("getComputedStyle(document.documentElement).getPropertyValue('--jn-highlight').trim()"),'#ffbb99');
  assert.equal(await ev("localStorage.getItem('jump-night.band.v1')"),'fixture');
  await checkTear(320,300,2);
  assert.equal(await ev("document.documentElement.dataset.jnBand"),bands[0].id);
  // The rear ticket can still be moving on slower renderers.
  for(let i=0;i<40&&!await ev("!!document.querySelector('.jn-pass-art canvas')&&!document.querySelector('.jn-pass').getAnimations({subtree:true}).length");i++)await wait(50);
+ await ev("document.querySelectorAll('.jn-sections button')[1].click();document.querySelector('.jn-pick').click()");
+ assert.equal(await ev("document.querySelectorAll('.jn-pick[aria-pressed=true]').length"),2);
+ await ev("document.querySelector('[data-reset]').click();document.querySelectorAll('.jn-sections button')[2].click()");
+ assert.equal(await ev("document.querySelectorAll('.jn-items img').length"),12);
+ await ev("document.querySelector('.jn-voice').click();document.querySelectorAll('.jn-option')[1].click();document.querySelector('[data-view=events]').click();document.querySelector('.jn-event').click();document.querySelectorAll('.jn-option')[0].click()");
+ assert.equal(await ev("window.__jnPreviewMedia.events.start"),'');
+ assert.equal(await ev("window.__jnPreviewMedia.voices['01-done.png']"),'');
+ await ev("document.querySelector('.jn-sections button').click()");
+ await wait(180);
  await ev("window.oldPrint=document.querySelector('.jn-pass-art canvas');document.querySelector('.jn-summary').click()");
  assert.equal(await ev("document.querySelector('.jn-sections button').click();!!oldPrint&&oldPrint===document.querySelector('.jn-pass-art canvas')"),true);
  await ev("document.querySelector('.jn-summary').click()");
@@ -125,7 +137,7 @@ try{
  assert.equal(await ev('count'),1);
  assert.equal(await ev("document.querySelector('.jn-status').textContent"),'暂无更新');
  assert.ok(await ev("document.querySelector('.jn-build').textContent").then(x=>x.includes(version)));
- for(const [tag,status] of [['v0.2.0','已是最新正式版'],['v0.10.0','有新版本'],[null,'暂时连不上 GitHub'],['invalid','暂时连不上 GitHub']]){
+ for(const [tag,status] of [['v'+version,'已是最新正式版'],['v0.10.0','有新版本'],[null,'暂时连不上 GitHub'],['invalid','暂时连不上 GitHub']]){
    await ev("tag="+JSON.stringify(tag)+";document.querySelector('.jn-check').click()");
    await wait(60);
    assert.equal(await ev("document.querySelector('.jn-status').textContent"),status);
@@ -143,7 +155,7 @@ try{
  await ev("document.querySelector('.jn-summary').click()");
  assert.equal(await ev("document.querySelector('.jn-status').textContent"),'尚未检查');
  assert.equal(await ev('count'),count);
- console.log('Band cycle, persistence, lazy sections, version comparison, retry, offline, manual-only checks, no reminders, narrow layout and Escape passed.');
+ console.log('Band cycle, persistence, lazy sections, version comparison, retry, offline preview, media choices, narrow layout and Escape passed.');
 }finally{
  if(ws?.readyState===1)ws.send(JSON.stringify({id:99999,method:'Browser.close'}));
  ws?.close();

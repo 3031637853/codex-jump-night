@@ -1,3 +1,4 @@
+import {job,sheetFor} from './library.mjs';
 // One observer per verified desktop session. No HTTP server, polling or profile edits.
 import net from 'node:net';
 import {latestRelease} from './release.mjs';
@@ -33,10 +34,12 @@ function start(){
      globalThis.__jnWakeArt?.(null);
      return new Promise(resolve=>{
        globalThis.__jnWakeArt=resolve;
-       if(globalThis.__jnCheckRelease)resolve("/release");
+       if(globalThis.__jnJobs?.length)resolve(globalThis.__jnJobs[0]);
+       else if(globalThis.__jnCheckRelease)resolve("/release");
        else if(globalThis.__jnWantedCover)resolve(globalThis.__jnWantedCover);
        else if(globalThis.__jnWantedArt)resolve(globalThis.__jnWantedArt);
      }).then(name=>{
+       if(name&&globalThis.__jnJobs?.[0]===name)globalThis.__jnJobs.shift();
        if(name==="/release")globalThis.__jnCheckRelease=false;
        if(name&&globalThis.__jnWantedCover===name)globalThis.__jnWantedCover=null;
        if(name&&globalThis.__jnWantedArt===name)globalThis.__jnWantedArt=null;
@@ -59,6 +62,15 @@ function start(){
      const {sessionId:s,epoch}=reads.get(id);reads.delete(id);
      const name=result?.result?.value;
      if(typeof name!=='string'||generation.get(s)!==epoch)return;
+     if(name.startsWith('/job/')){
+       let key,value=null;
+       try{
+         const [id,op,arg]=JSON.parse(name.slice(5));key=id;
+         value=op==='theme'?sheetFor(arg):job(op,arg);
+       }catch{}
+       waitArt(s,epoch,'globalThis.__jnReply?.('+JSON.stringify(key)+','+JSON.stringify(value)+');');
+       return;
+     }
      if(name==='/release'){
        // Re-arm before the network round trip so artwork never waits for GitHub.
        waitArt(s,epoch);

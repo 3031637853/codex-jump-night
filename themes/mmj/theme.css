@@ -1,0 +1,11 @@
+/* Shared layout and timing stay in skin/style.css. */
+html[data-jn-band="mmj"] {
+  --jn-sky: url(@sky.svg);
+  --jn-highlight: #99eedd;
+  --jn-peach: #ffccaa;
+  --jn-pink: #ffaacc;
+  --jn-blue: #99ccff;
+  --jn-surface: #253442;
+  --jn-raised: #293946;
+  --jn-text: #e0e6ed;
+}

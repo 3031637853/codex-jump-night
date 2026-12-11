@@ -47,11 +47,13 @@ with sync_playwright() as pw:
   tip.evaluate("e=>e.textContent='Credits let you keep working after you reach a plan limit.'")
   assert tip.text_content()=='套餐额度用完后，可以用额外点数继续使用。'
   assert p.locator('[data-jn-life]').evaluate("e=>getComputedStyle(e,'::before').content")=='none'
-  for pct in [70,20,0,100,12.5]:
+  for pct in [70,28,20.1,20,12,0,100,12.5]:
    p.evaluate("v=>document.querySelector('#remaining').firstChild.data=v+'% left'",pct)
    assert p.locator('#remaining').text_content()==f'剩余 {pct}%'
    assert p.locator('[data-jn-life]').evaluate("e=>e.style.getPropertyValue('--jn-life')")==str(pct)+'%'
    assert p.locator('[data-jn-life]').get_attribute('data-jn-life')==('low' if pct<=20 else 'normal')
+   fill=p.locator('[data-jn-life]').evaluate("e=>getComputedStyle(e,'::after').backgroundImage")
+   assert ('rgb(247, 108, 97)' if pct<=20 else 'rgb(135, 253, 152)') in fill,fill
   p.evaluate("document.querySelector('#remaining').textContent='Unavailable'")
   assert not p.locator('[data-jn-life]').count()
   # Real first-open payload, followed by a wording change on the same nodes.
