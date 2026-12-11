@@ -8,6 +8,8 @@
 
 **[下载正式版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [项目结构](#项目结构) · [换插画和表情包](#换插画和表情包) · [素材配置说明](art/README.md) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
+v0.3.0 可以在输入框的 MMJ 队徽上点右键，打开「设置」，选新聊天的票面、调整表情出现的场景，也可以试听和更换每张表情的语音。这版自带 3 张周年插画、12 张简中表情和 15 段角色日语原声。[查看设置界面](#设置和版本更新)
+
 平时用 Git 的话，建议[直接克隆仓库](#用-git-安装)。新功能和修复会先推到主分支，这样就能随时在原目录更新，不用等下一次 Release。如果平时不用 Git，直接下载上面的正式版就好。
 
 ## 界面展示
@@ -140,11 +142,11 @@
 
 先选一种方式拿到皮肤文件。平时不用 Git 的话，直接下载正式版就行。已经下载或克隆好的，可以直接看自己系统的启动步骤。
 
-| 系统 | 压缩包文件名后缀 | 启动方式 |
+| 系统 | 下载 v0.3.0 | 解压后的启动方式 |
 | --- | --- | --- |
-| [Windows](#windows) | Windows.zip | 双击 `启动 Jump Night.cmd` |
-| [macOS](#macos) | macOS-Linux.zip | 双击 `mac-start.command` |
-| [Linux](#linux) | macOS-Linux.zip | 在皮肤目录运行 `sh linux-start.sh` |
+| [Windows](#windows) | [Windows ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.0/Jump-Night-v0.3.0-Windows.zip) | 双击 `启动 Jump Night.cmd` |
+| [macOS](#macos) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.0/Jump-Night-v0.3.0-macOS-Linux.zip) | 双击 `mac-start.command` |
+| [Linux](#linux) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.0/Jump-Night-v0.3.0-macOS-Linux.zip) | 在皮肤目录运行 `sh linux-start.sh` |
 
 三个系统都需要先装好 Codex 桌面端。启动皮肤时会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
 
@@ -323,9 +325,13 @@ codex-jump-night/
 
 ## 更新和卸载
 
-换目录升级时，如果改过图片、表情、语音或播放设置，请先保留旧目录。新版有一个单独的迁移工具，每次换目录升级时运行一次。
+从 v0.1.0 或 v0.2.0 都可以直接升级到 v0.3.0。如果在旧版里加过素材或改过播放设置，先保留旧目录，按下面的步骤导入。第一次安装可以直接跳到[启动步骤](#怎么装)。
 
-**下载压缩包的**，把[新版](https://github.com/3031637853/codex-jump-night/releases/latest)解压到旧版旁边。Windows 双击新版里的 `upgrade.cmd`，macOS 双击 `upgrade.command`（源码下载后如果没有执行权限，也可以在终端运行 `sh upgrade.command`），Linux 在新版目录运行 `sh upgrade.command`。按提示填入旧版文件夹路径，导入完成后用新版启动。桌面快捷方式也记得改到新目录。
+**用压缩包安装的**
+
+1. 把新版解压到旧版旁边，让两个文件夹都留着。
+2. 在**新版目录**里，Windows 双击 `upgrade.cmd`，macOS 双击 `upgrade.command`，Linux 在终端运行 `sh upgrade.command`。
+3. 根据提示填入**旧版目录**。导入完成后，从新版目录启动皮肤。如果平时用桌面快捷方式，也把它指向新版启动脚本。
 
 **用 Git 安装的**，先保存本地修改，再运行 `git pull --ff-only`。如果是第一次从旧版升级，更新后立即运行上面的迁移工具，在路径提示处直接回车。工具会从 Git 记录读取更新前的版本。如果已经切过分支，建议直接指定备份目录，或在新版目录运行 `node skin/upgrade.mjs . 0.2.0`，把最后的版本号换成更新前的实际版本。
 
