@@ -1,0 +1,30 @@
+# 接入一套随包乐队主题
+
+正式列表目前只有 [MMJ](mmj/README.md)。桌面端启动时读取各目录的 theme.json，先排 MMJ，再按 order 从小到大排列，同序按目录名排序。目录名也是保存到偏好里的 ID，发布后保持稳定。
+
+## 从现有主题开始
+
+1. 在 themes 下新建目录，名称以小写英文字母开头，后面可以用小写字母、数字和连字符。用 [theme.json](mmj/theme.json) 和 [theme.css](mmj/theme.css) 作模板。组名、票面、队徽、强调色按新组合填写，生日和长任务特例可省略。
+2. 将 CSS 根选择器改为 `html[data-jn-band="目录名"]`，使用双引号。背景只需在这一处设置 `--jn-sky: url(@文件名.svg);`。图片路径相对于 art，样式内的 @ 引用支持 SVG、PNG、WebP。队徽由 logo 自动生成 --jn-unit。
+3. 在 [art/media.json](../art/media.json) 的 themes 下用相同 ID 配置轮播和事件。MMJ 保留顶层字段。所有乐队共用 [素材库](../art/README.md)，同一张图只存一次，表情对应的语音仍由顶层 voices 绑定。若该组合需要专属操作音效，可在对应乐队的 audio 下按 tap、menu、send、notice、back 填写音频名，不带扩展名。
+4. 执行 `node skin/preview.mjs`，打开仓库根目录的交互预览，右键队徽进入设置，撕票测试来回切换。桌面端需要重启启动器才能发现新目录。
+
+## 哪些跟随乐队
+
+| 内容 | 所在位置 |
+| --- | --- |
+| 背景、表面色、渐变和强调色 | theme.css 的 --jn-sky、--jn-surface、--jn-raised、--jn-text 和角色色。需要时可覆盖 --jn-glass、--jn-spectrum |
+| 反光、薄雾与点阵 | --jn-art-glass、--jn-art-shafts、--jn-art-haze、--jn-art-breath |
+| 侧栏、页边与标题 | --jn-art-score-soft、--jn-art-stage-left、--jn-art-project-closed、--jn-art-leaf、--jn-art-spark |
+| 引用和分隔线 | --jn-art-opening、--jn-art-quote、--jn-art-divider |
+| 位置、操作、键盘焦点、点击冷却和动效节奏 | skin/style.css 和 skin/style.mjs 共用。组合特有的组件规则写在该组合的根选择器下 |
+
+如果只选几张图，填写 art 和 pool。未提供名单时会从整个素材目录取图，空数组会关闭对应轮播。事件表按组合独立读取。保留 MMJ 的专属生日、台词和长任务表情时注意不要复制到其他组。
+
+## 切换和验收
+
+桌面端按需加载目标样式，撕票时同步准备，文档中只挂一份公共表和一份当前主题表。上一套解析结果保留一次，便于切回。离线预览把资源嵌入 HTML，文件大小和启动器的实时开销不同。
+
+- 用同一段长对话测试切换，检查滚动位置、未发出的文字、左右栏宽度以及正在显示的表情。打开新聊天，再检查票面、生日和队徽点击。确认切回时原有轮播名单保留。
+- 在 1440 和 1010 像素窗口检查点阵，拖宽侧栏让它越过窗口宽度的 38%，检查右半部分重新出现时的相位。不要给每个组合单独注册滚动或点击处理器。
+- 运行 `node skin/test-version.mjs` 和 `python skin/test-bands.py`。前者检查实际撕票、设置与持久化，后者模拟桌面按需加载、竞争请求、资源失败和素材隔离。Python 测试需要 Playwright 和 Edge。

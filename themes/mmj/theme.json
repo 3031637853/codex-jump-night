@@ -2,5 +2,12 @@
   "name": "MORE MORE JUMP！",
   "cover": "01-four.webp",
   "accent": "#98ead4",
-  "logo": "unit.webp"
+  "logo": "unit.webp",
+  "birthdays": {
+    "414": ["MINORI", "cheer", "#ffd2ac"],
+    "1005": ["HARUKA", "stage", "#b7d8ff"],
+    "319": ["AIRI", "save", "#ffc1da"],
+    "1206": ["SHIZUKU", "smile", "#a2f3df"]
+  },
+  "longTask": {"from": "01-done.png", "to": "08-pass.png"}
 }

@@ -8,7 +8,7 @@
 
 **[下载正式版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [项目结构](#项目结构) · [换插画和表情包](#换插画和表情包) · [素材配置说明](art/README.md) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-v0.3.0 可以在输入框的 MMJ 队徽上点右键，打开「设置」，选新聊天的票面、调整表情出现的场景，也可以试听和更换每张表情的语音。这版自带 3 张周年插画、12 张简中表情和 15 段角色日语原声。[查看设置界面](#设置和版本更新)
+v0.3.0 可以在输入框的 MMJ 队徽上点右键，打开「设置」，选新聊天的票面、调整表情出现的场景，也可以试听和更换每张表情的语音。[查看设置界面](#设置和版本更新)
 
 平时用 Git 的话，建议[直接克隆仓库](#用-git-安装)。新功能和修复会先推到主分支，这样就能随时在原目录更新，不用等下一次 Release。如果平时不用 Git，直接下载上面的正式版就好。
 
@@ -40,7 +40,7 @@ v0.3.0 可以在输入框的 MMJ 队徽上点右键，打开「设置」，选�
 
 ### 表情包
 
-输入框右上角的 MMJ Logo 也能点。我在这里放了 12 张简中表情，每点一次就换一张，过两秒会自己消失。
+输入框右上角的 MMJ Logo 也能点。我给四个人各挑了 5 张简中表情，每点一次就换一张，过两秒会自己消失。
 
 ![连续两次点击队徽，旁边依次弹出不同的表情](docs/logo.gif)
 
@@ -54,27 +54,44 @@ v0.3.0 可以在输入框的 MMJ 队徽上点右键，打开「设置」，选�
 
 ![遥在队徽上方](docs/sticker-split.png)
 
-新建聊天时，实乃理会来打招呼。如果发出去的消息进了队列，雫就会出来说「放轻松哦」。翻纪念票和点队徽用的是同一组表情，来回点也会接着上一次的顺序换。四个人都配了日服原声，右键点队徽就能[调音量或者静音](#声音和动效)。
+新建聊天时，实乃理会来打招呼。如果发出去的消息进了队列，雫就会出来说「一起加油吧」。翻纪念票和点队徽用的是同一组表情，来回点也会接着上一次的顺序换。四个人都配了日服原声，右键点队徽就能[调音量或者静音](#声音和动效)。
 
 <details>
-<summary>看看全部 12 张表情包</summary>
+<summary>查看 20 张表情和对应的日语原声</summary>
 
-![实乃理，加油](art/stickers/09-cheer.png)
-![遥](art/stickers/10-stage.png)
-![爱莉](art/stickers/11-save.png)
-![雫](art/stickers/12-smile.png)
+**实乃理**
 
-![爱莉，交给我吧](art/stickers/05-start.png)
-![雫，放轻松哦](art/stickers/06-wait.png)
-![实乃理，嘿嘿](art/stickers/01-done.png)
-![实乃理，再来一次](art/stickers/07-retry.png)
+![实乃理：嘿嘿](art/stickers/01-done.png)
+![实乃理：再来一次！](art/stickers/07-retry.png)
+![实乃理：一起加油吧！](art/stickers/09-cheer.png)
+![实乃理：锵锵～！](art/stickers/13-surprise.png)
+![实乃理：谢谢！](art/stickers/17-grateful.png)
 
-![遥，谢谢](art/stickers/03-thanks.png)
-![雫，哎呀](art/stickers/04-empty.png)
-![遥，一起加油吧](art/stickers/02-welcome.png)
-![雫，太好了呢](art/stickers/08-pass.png)
+**遥**
 
-想换掉自动弹出的表情，可以看看[表情配置](#表情和语音怎么配)。
+![遥：交给我吧](art/stickers/02-welcome.png)
+![遥：谢谢](art/stickers/03-thanks.png)
+![遥：能做到哦！](art/stickers/10-stage.png)
+![遥：好可爱……！](art/stickers/14-cute.png)
+![遥：太好了……！](art/stickers/18-relief.png)
+
+**爱莉**
+
+![爱莉：交给我吧！](art/stickers/05-start.png)
+![爱莉：不错嘛！](art/stickers/11-save.png)
+![爱莉：请多关照！](art/stickers/15-hello.png)
+![爱莉：给，拿好！](art/stickers/19-offer.png)
+![爱莉：加油啊](art/stickers/20-encourage.png)
+
+**雫**
+
+![雫：哎呀……](art/stickers/04-empty.png)
+![雫：一起加油吧](art/stickers/06-wait.png)
+![雫：太好了呢](art/stickers/08-pass.png)
+![雫：呵呵呵](art/stickers/12-smile.png)
+![雫：对不起](art/stickers/16-sorry.png)
+
+[日语台词和录音出处](art/README.md#音频来源)　想换掉自动弹出的表情，可以看看[表情配置](#表情和语音怎么配)。
 
 </details>
 
@@ -242,7 +259,7 @@ macOS 和 Linux 的启动脚本还没有实机测试。如果终端提示没有�
 
 ![队徽右键菜单](docs/settings.png)
 
-左键点队徽时，表情会配上对应成员的日语原声。新建聊天、切换周年插画也能听到语音。回复超过 90 秒时，结束后会听到雫说「お疲れさま」。如果几件事紧接着发生，自动语音会跳过，避免打断上一句。
+左键点队徽时，表情会配上对应成员的日语原声。新建聊天、切换周年插画也能听到语音。回复超过 90 秒时，默认会弹出雫的「太好了呢」，配上她在剧情里说的「よかったわ」。如果几件事紧接着发生，自动语音会跳过，避免打断上一句。
 
 打开菜单、发送消息和等待确认都有提示音。声音文件和日服原始出处见 [音频来源](art/README.md#音频来源)。
 

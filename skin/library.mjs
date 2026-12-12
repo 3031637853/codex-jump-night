@@ -58,11 +58,17 @@ function files(kind){
  })).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}))}catch{return []}
 }
 export const names=kind=>files(kind).map(x=>x.name);
-export function asset(kind,name){
- const f=files(kind).find(x=>x.name===name);
- if(!f)return null;
+function readAsset(kind,f){
  const data=fs.readFileSync(f.file).toString('base64');
  return kind==='audio'?data:'data:image/'+path.extname(f.file).slice(1).toLowerCase().replace(/^jpg$/,'jpeg')+';base64,'+data;
+}
+export function audioCatalog(lazy){
+ const effects=new Set(['tap','menu','send','notice','back']);
+ return Object.fromEntries(files('audio').map(f=>[f.name,lazy&&!effects.has(f.name)?true:readAsset('audio',f)]));
+}
+export function asset(kind,name){
+ const f=files(kind).find(x=>x.name===name);
+ return f?readAsset(kind,f):null;
 }
 export function job(op,arg){
  try{
@@ -79,18 +85,37 @@ export function job(op,arg){
  return null;
 }
 export function expand(css){
+ const urls=new Map();
  return css.replace(/@([\w/-]+\.(svg|png|webp))/g,(_,name)=>{
+   if(urls.has(name))return urls.get(name);
    const data=fs.readFileSync(path.join(root,'art',name)).toString('base64');
-   return '"data:image/'+(name.endsWith('svg')?'svg+xml':name.split('.').pop())+';base64,'+data+'"';
+   const url='"data:image/'+(name.endsWith('svg')?'svg+xml':name.split('.').pop())+';base64,'+data+'"';
+   urls.set(name,url);return url;
  });
 }
 const dir=path.join(root,'themes');
-export const bands=fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^[a-z][a-z0-9-]*$/.test(d.name)).map(d=>{
- const read=f=>fs.readFileSync(path.join(dir,d.name,f),'utf8');
- return {...JSON.parse(read('theme.json')),id:d.name};
+export const bands=fs.readdirSync(dir,{withFileTypes:true}).filter(d=>d.isDirectory()&&/^[a-z][a-z0-9-]*$/.test(d.name)).flatMap(d=>{
+ try{
+   const data=JSON.parse(fs.readFileSync(path.join(dir,d.name,'theme.json'),'utf8').replace(/^\uFEFF/,''));
+   if(!valid(data)||typeof data.name!=='string'||!data.name.trim()||
+      !/^[\w/-]+\.(svg|png|webp)$/.test(data.logo)||!/^#[\da-f]{6}$/i.test(data.accent)||
+      typeof data.cover!=='string'||!dirs.albums.test(data.cover))throw Error('Invalid theme metadata');
+   return [{...data,id:d.name}];
+ }catch(err){
+   if(d.name==='mmj')throw err;
+   console.warn('Skipping optional theme',d.name,err.message);return [];
+ }
 }).sort((a,b)=>a.id==='mmj'?-1:b.id==='mmj'?1:(a.order??99)-(b.order??99)||a.id.localeCompare(b.id));
 if(bands[0]?.id!=='mmj')throw Error('Missing MMJ theme');
 export function sheetFor(id){
  const b=bands.find(x=>x.id===id);
- return b?expand(fs.readFileSync(path.join(dir,b.id,'theme.css'),'utf8')+'\nhtml[data-jn-band="'+id+'"]{--jn-unit:url(@'+b.logo+')}'):null;
+ if(!b)return null;
+ try{
+   const source=fs.readFileSync(path.join(dir,b.id,'theme.css'),'utf8');
+   if(!source.includes('--jn-sky:')||!source.includes('html[data-jn-band="'+id+'"]'))throw Error('Missing theme root or background');
+   return expand(source+'\nhtml[data-jn-band="'+id+'"]{--jn-unit:url(@'+b.logo+')}');
+ }catch(err){
+   if(id==='mmj')throw err;
+   console.warn('Cannot load optional theme',id,err.message);return null;
+ }
 }

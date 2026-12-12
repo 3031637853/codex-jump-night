@@ -1,6 +1,18 @@
 /* Shared layout and timing stay in skin/style.css. */
 html[data-jn-band="mmj"] {
   --jn-sky: url(@sky.svg);
+  --jn-art-score-soft: url(@score-soft.svg);
+  --jn-art-stage-left: url(@stage-left.svg);
+  --jn-art-glass: url(@glass.svg);
+  --jn-art-shafts: url(@shafts.svg);
+  --jn-art-haze: url(@haze.svg);
+  --jn-art-breath: url(@breath.svg);
+  --jn-art-leaf: url(@leaf.svg);
+  --jn-art-spark: url(@spark.svg);
+  --jn-art-quote: url(@quote.svg);
+  --jn-art-opening: url(@opening.svg);
+  --jn-art-divider: url(@divider.svg);
+  --jn-art-project-closed: url(@project-closed.svg);
   --jn-highlight: #99eedd;
   --jn-peach: #ffccaa;
   --jn-pink: #ffaacc;

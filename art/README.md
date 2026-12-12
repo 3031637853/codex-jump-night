@@ -52,7 +52,7 @@ art/
 | --- | --- | --- |
 | start | 开始任务 | 05-start.png |
 | wait | 消息进入队列 | 06-wait.png |
-| steer | 回复过程中发送的引导消息出现在对话里 | 05-start.png |
+| steer | 回复过程中发送的引导消息出现在对话里 | 02-welcome.png |
 | done | 回复完成 | 01-done.png |
 | retry | 重试 | 07-retry.png |
 | thanks | 点赞 | 03-thanks.png |
@@ -70,7 +70,7 @@ art/
 
 例如，`"好耶.png": "成功"` 会播放 `audio/成功.mp3`。值为 `""` 时静音，删除该键后恢复自动匹配。内置编号表情通常按文件名中的英文标识匹配，自定义图片建议明确绑定。
 
-默认完成表情没有指定语音时，耗时至少 90 秒的任务完成后可能会改用 `08-pass.png` 和 `long.mp3`。要固定声音，可以给完成表情明确绑定一段语音。
+默认完成表情没有指定语音时，耗时至少 90 秒的任务完成后可能会改用 `08-pass.png` 和 `pass.mp3`。要固定声音，可以给完成表情明确绑定一段语音。
 
 `tap`、`menu`、`send`、`notice` 和 `back` 是操作音效。若试听没有声音，可以先检查队徽右键菜单里的音量和静音开关。
 
@@ -100,7 +100,7 @@ art/
   "events": {
     "start": "05-start.png",
     "wait": "06-wait.png",
-    "steer": "05-start.png",
+    "steer": "02-welcome.png",
     "done": "08-pass.png",
     "retry": "07-retry.png",
     "thanks": "03-thanks.png",
@@ -123,31 +123,37 @@ art/
 
 ## 音频来源
 
-音频取自 [Sekai Viewer 日服资源镜像](https://storage.sekai.best/sekai-jp-assets/)。部分台词在停顿处截短，保留日语原声。
+表情来自国服，日语台词按同一张表情的日服原文选取。剧情定位参考 [Moesekai 剧情搜索](https://pjsk.moe/ja-jp/story-search/)，音频取自 [Sekai Viewer 日服资源镜像](https://storage.sekai.best/sekai-jp-assets/)。点语音名可听原始录音，最后一列标明皮肤用到的部分。素材编号后面的英文名对应同名 MP3。
+
+| 文件 | 表情 | 日语台词 | 语音 | 片段（秒） |
+| --- | --- | --- | --- | --- |
+| 01-done.png | 实乃理：嘿嘿 | えへへ | [done](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_17_01/voice_ev_idol_03_01_56_05.mp3) | 完整 |
+| 02-welcome.png | 遥：交给我吧 | 任せてください | [welcome](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_133_07/voice_ev_idol_17_07_12_06.mp3) | 0.74–2.003 |
+| 03-thanks.png | 遥：谢谢 | ありがとう | [thanks](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_73_04/voice_ev_idol_10_04_44_06b.mp3) | 完整 |
+| 04-empty.png | 雫：哎呀…… | あら... | [empty](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_60_05/voice_ev_shuffle_20_05_39_08.mp3) | 完整 |
+| 05-start.png | 爱莉：交给我吧！ | 任せなさい！ | [start](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_idol_02_06/voice_ev_wl_idol_02_06_08_07.mp3) | 0.79–2.24 |
+| 06-wait.png | 雫：一起加油吧 | がんばりましょう | [wait](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_85_04/voice_ev_idol_12_04_87_08.mp3) | 完整 |
+| 07-retry.png | 实乃理：再来一次！ | もう1回！ | [retry](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_67_05/voice_ev_idol_09_05_08_05.mp3) | 0.79–1.955 |
+| 08-pass.png | 雫：太好了呢 | よかったわ | [pass](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_156_08/voice_ev_shuffle_54_08_69_08.mp3) | 1.46–2.848 |
+| 09-cheer.png | 实乃理：一起加油吧！ | がんばろう！ | [cheer](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_idol_01_10/voice_ev_wl_idol_01_10_47_05.mp3) | 完整 |
+| 10-stage.png | 遥：能做到哦！ | できるよ！ | [stage](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_190_07/voice_ev_idol_24_07_176_06.mp3) | 完整 |
+| 11-save.png | 爱莉：不错嘛！ | やるじゃない！ | [save](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_67_07/voice_ev_idol_09_07_47_07.mp3) | 完整 |
+| 12-smile.png | 雫：呵呵呵 | ふふっ | [smile](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_23_08/voice_ev_idol_04_08_36_08.mp3) | 完整 |
+| 13-surprise.png | 实乃理：锵锵～！ | じゃじゃ～ん！ | [surprise](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_132_05/voice_ev_shuffle_45_05_16_05.mp3) | 完整 |
+| 14-cute.png | 遥：好可爱……！ | かわいい...！ | [cute](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_23_08/voice_ev_idol_04_08_35_06.mp3) | 完整 |
+| 15-hello.png | 爱莉：请多关照！ | よろしくね！ | [hello](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_92_06/voice_ev_idol_13_06_27_07.mp3) | 0.47–1.634 |
+| 16-sorry.png | 雫：对不起 | ごめんなさい | [sorry](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_11_05/voice_ev_idol_02_05_18_08.mp3) | 完整 |
+| 17-grateful.png | 实乃理：谢谢！ | ありがとう | [grateful](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_98_07/voice_ev_idol_14_07_101_05.mp3) | 完整 |
+| 18-relief.png | 遥：太好了……！ | よかった…！ | [relief](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_142_02/voice_ev_shuffle_48_02_24_06.mp3) | 完整 |
+| 19-offer.png | 爱莉：给，拿好！ | はいどうぞ！ | [offer](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_45_06/voice_ev_shuffle_15_05_44_07.mp3) | 0–1.32 |
+| 20-encourage.png | 爱莉：加油啊 | 頑張りなさい | [encourage](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_151_06/voice_ev_idol_19_06_52_07.mp3) | 1.18–2.27 |
+
+### 操作音效
 
 | 文件 | 原始音频 | 片段（秒） |
 |---|---|---|
-| done | [system_practice_005_001](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/05minori/system_practice_005_001.mp3) | 0–0.87 |
-| welcome | [system_result_clear_006_008](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/06haruka/system_result_clear_006_008.mp3) | 0–1.84 |
-| thanks | [system_result_clear_006_009](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/06haruka/system_result_clear_006_009.mp3) | 0–0.89 |
-| empty | [system_practice_008_002](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_practice_008_002.mp3) | 0–1.21 |
-| start | [system_practice_007_004](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/07airi/system_practice_007_004.mp3) | 0–2.35 |
-| wait | [system_practice_008_003](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_practice_008_003.mp3) | 0–1.17 |
-| retry | [system_practice_005_005](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/05minori/system_practice_005_005.mp3) | 0–1.53 |
-| pass | [system_practice_008_001](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_practice_008_001.mp3) | 0–2.49 |
-| long | [system_result_clear_008_008](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_result_clear_008_008.mp3) | 0–1.42 |
-| album | [system_practice_006_006](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/06haruka/system_practice_006_006.mp3) | 0.64–2.32 |
-| new | [system_result_clear_008_004](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_result_clear_008_004.mp3) | 0–2.93 |
 | tap | [SE_AREA_TOUCH](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_AREA_TOUCH.mp3) | 0–0.24 |
 | menu | [SE_SUBWINDOW_OPEN](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_SUBWINDOW_OPEN.mp3) | 0–0.30 |
 | send | [SE_DECIDE1_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_DECIDE1_old2.mp3) | 0–0.31 |
 | notice | [SE_UI_CHOICES_DECIDE](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_UI_CHOICES_DECIDE.mp3) | 0–1.48 |
 | back | [SE_CANCEL_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_CANCEL_old2.mp3) | 0–0.28 |
-
-- cheer · [system_practice_005_004](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/05minori/system_practice_005_004.mp3)
-
-- stage · [system_result_clear_006_001](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/06haruka/system_result_clear_006_001.mp3)
-
-- save · [system_practice_007_003](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/07airi/system_practice_007_003.mp3)
-
-- smile · [system_result_clear_008_007](https://storage.sekai.best/sekai-jp-assets/sound/system/voice/08shizuku/system_result_clear_008_007.mp3)

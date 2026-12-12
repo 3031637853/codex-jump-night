@@ -4,7 +4,7 @@
   "events": {
     "start": "05-start.png",
     "wait": "06-wait.png",
-    "steer": "05-start.png",
+    "steer": "02-welcome.png",
     "done": "01-done.png",
     "retry": "07-retry.png",
     "thanks": "03-thanks.png",

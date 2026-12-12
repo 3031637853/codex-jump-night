@@ -1,4 +1,4 @@
-import {bands,preferences,asset,names,expand,sheetFor} from './library.mjs';
+import {bands,preferences,asset,audioCatalog,expand,sheetFor} from './library.mjs';
 export {bands};
 import fs from 'node:fs';
 
@@ -35,10 +35,10 @@ export function css(lazy=false){
  const source=expand(fs.readFileSync(new URL('./style.css',import.meta.url),'utf8'));
  const {band,updates}=lazy?preferences():{};const prefs={schema:1,band,updates};
  const current=bands.find(b=>b.id===prefs.band)||bands[0];
- const sheets=Object.fromEntries((lazy?[current]:bands).map(b=>[b.id,sheetFor(b.id)]));
+ const sheets=Object.fromEntries((lazy?[current]:bands).map(b=>[b.id,sheetFor(b.id)]).filter(([,s])=>s));
+ if(!sheets[current.id]){prefs.band=bands[0].id;sheets[prefs.band]=sheetFor(prefs.band)}
  const library=media(undefined,lazy);
- const audio=Object.fromEntries(names('audio').map(n=>
-   [n,lazy&&!['tap','menu','send','notice','back'].includes(n)?true:asset('audio',n)]));
+ const audio=audioCatalog(lazy);
  const tapAtlas='data:image/webp;base64,'+fs.readFileSync(new URL('../art/tap-frames.webp',import.meta.url),'base64');
  return {source,tapAtlas,version,bands,audio,...library,prefs,sheets,lazy};
 }
@@ -51,7 +51,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  const previousBeam=document.getAnimations().find(a=>a.animationName==='jn-key-light');
  const previousPhase=previousBeam ? previousBeam.currentTime-previousBeam.effect.getTiming().delay : null;
  const sheet=new CSSStyleSheet();sheet.replaceSync(source);
- const themeSheet=new CSSStyleSheet();
+ let themeSheet=new CSSStyleSheet();
  const old=globalThis.__jumpNightLocalSheet;
  document.adoptedStyleSheets=[...document.adoptedStyleSheets.filter(x=>x!==old&&x!==globalThis.__jnThemeSheet),sheet,themeSheet];
  globalThis.__jumpNightLocalSheet=sheet;
@@ -73,7 +73,8 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  if(!lazy)try{const v=JSON.parse(get(profileKey));if(v?.schema===1)profile=v}catch{}
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 
- let currentBand=bands.find(b=>b.id===(profile.band||get('jump-night.band.v1')))||bands[0];
+ const selected=profile.band||(!lazy&&get('jump-night.band.v1'));
+ let currentBand=bands.find(b=>b.id===selected&&sheets[b.id])||bands[0];
  let overrides,bindings,stampGeneration=0;
  const pool=(items,...choices)=>{
    const map=new Map(items.map(x=>[x.name,x]));
@@ -176,7 +177,17 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
   const x=-(r.left+host.clientLeft)+'px',y=-(r.top+host.clientTop)+'px';
   if(layer.style.getPropertyValue('--jn-x')!==x)layer.style.setProperty('--jn-x',x);
   if(layer.style.getPropertyValue('--jn-y')!==y)layer.style.setProperty('--jn-y',y);
+  // The right half starts at 38vw. Drop that texture only if the pane clips
+  // it completely. A negative delay restores the current phase when it returns.
+  const side=host.hasAttribute('data-sidebar-navigation-root');
+  const clipped=side&&r.right<=innerWidth*.38;
+  if(layer.hasAttribute('data-jn-clip-right')!==clipped){
+    if(!clipped)layer.style.setProperty('--jn-return-phase',(lightOrigin-(pausedAt??nowLight()))+'ms');
+    layer.toggleAttribute('data-jn-clip-right',clipped);
+  }
  }
+ function alignLights(){for(const host of lights.keys())align(host)}
+ window.addEventListener('resize',alignLights,{passive:true});
  const sizes=new ResizeObserver(entries=>{for(const {target} of entries)align(target)});
  function mountLight(){
   const targets=new Set(document.querySelectorAll('main[data-app-shell-main-surface]:not([data-app-shell-frame] *),[data-sidebar-navigation-root],[data-app-shell-frame]'));
@@ -193,7 +204,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    host.setAttribute("data-jn-lit","");lights.set(host,layer);host.append(layer);align(host);sizes.observe(host);
   }
  }
- globalThis.__jumpNightLight=()=>{sizes.disconnect();for(const [host,layer] of lights){host.removeAttribute("data-jn-lit");layer.remove()}lights.clear()};
+ globalThis.__jumpNightLight=()=>{window.removeEventListener('resize',alignLights);sizes.disconnect();for(const [host,layer] of lights){host.removeAttribute("data-jn-lit");layer.remove()}lights.clear()};
  // The host owns the composer and greeting. Add one sibling only on Home.
  const homeSelector='main[data-app-shell-main-surface] :is([data-codex-composer-root][data-composer-placement="home"],[data-home-feed-composer]:not(:has([data-composer-placement="thread"])))';
  // Shuffle one full set at a time, avoiding a repeat across rounds.
@@ -222,8 +233,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  // Local calendar, checked whenever a new conversation mounts.
  function birthday(){
    const d=new Date();
-   return ({414:['MINORI','cheer','#ffd2ac'],1005:['HARUKA','stage','#b7d8ff'],
-     319:['AIRI','save','#ffc1da'],1206:['SHIZUKU','smile','#a2f3df']})[(d.getMonth()+1)*100+d.getDate()];
+   return currentBand.birthdays?.[(d.getMonth()+1)*100+d.getDate()];
  }
  const labelsArt={'01-four.webp':'四周年 · 上倉エク','02-five.webp':'五周年 · 八三','03-six.webp':'六周年 · Tiv'};
  const card=document.createElement('button');
@@ -624,7 +634,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    else if(icon.dataset.jnIcon!==kind)icon.dataset.jnIcon=kind;
  }
  function noteNav(t){
-   if(nav||!t.closest(scope))return;
+   if(nav||!t.closest(scope)||t.closest('[data-app-action-sidebar-thread-row],[data-sidebar-chatgpt-conversation-key]'))return;
    const project=t.closest('[data-app-action-sidebar-project-row]')||t.closest(projectRoot);
    if(!project){nav=true;return}
    // Thread rows do not own skin icons. Only the project header can change one.
@@ -635,6 +645,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
   const next=new Map();
 
   for(const pane of document.querySelectorAll(scope)){
+   if(pane.parentElement?.closest(scope))continue;
    for(const item of pane.querySelectorAll('[data-sidebar-destination],button,a,[role="button"],[data-sidebar-project-drop-zone]')){
     if(item.closest('main,header[data-app-shell-page-header],[data-sidebar-chatgpt-conversation-key]'))continue;
     if(item.matches(folderIcon)){updateFolder(item,next);continue}
@@ -821,7 +832,18 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    ["utility", "[data-composer-rail]", "> [data-composer-utility-rail][data-composer-rail-item=present]"],
    ["home-row", "[data-codex-composer-root]", "> [data-composer-rail] > [data-composer-utility-rail][data-composer-rail-item=present]"]
  ];
- const candidates=relations.map(([,sel])=>sel).join(',')+',[data-jn-has]';
+ const byHost=new Map();
+ for(const [key,sel,rel] of relations){
+   if(!byHost.has(sel))byHost.set(sel,[]);
+   byHost.get(sel).push([key,':has('+rel+')']);
+ }
+ const candidates=[...byHost.keys(),'[data-jn-has]'].join(',');
+ // Copy buttons and rounded media dominate long transcripts. One negative
+ // match against the remaining hosts avoids dozens of JS ↔ DOM calls per row.
+ const copyHost='[data-markdown-copy=exclude]',imageHost='[class*="rounded-"]';
+ const otherHosts=new Map(byHost);
+ otherHosts.delete(copyHost);otherHosts.delete(imageHost);
+ const otherSelector=[...otherHosts.keys()].join(',');
  const pendingHosts=new Set(),visitedAncestors=new Set();
  const railSel='[data-thread-user-message-navigation-rail-list]';
  const tickSel='button[data-thread-user-message-navigation-item-id]';
@@ -864,84 +886,25 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    if(bottom&&current)revealLast(list);
  }
  function matchHost(e){
-   if(e.matches(railSel)){observedRails.add(e);railVisibility.observe(e);syncStar(e)}
+   if(e.matches(railSel)){
+     if(!observedRails.has(e)){observedRails.add(e);railVisibility.observe(e)}
+     syncStar(e);
+   }
    const flags=[];
-   for(const [key,sel,rel] of relations)
-     if(e.matches(sel)&&e.matches(':has('+rel+')'))flags.push(key);
+   function test(conditions){
+     for(const [key,condition] of conditions)if(e.matches(condition))flags.push(key);
+   }
+   if(e.matches(copyHost))test(byHost.get(copyHost));
+   if(e.matches(imageHost))test(byHost.get(imageHost));
+   if(e.matches(otherSelector))for(const [sel,conditions] of otherHosts)if(e.matches(sel))test(conditions);
    const value=flags.join(' ');
    if(value!==(e.dataset.jnHas||'')){
      if(value)e.dataset.jnHas=value;else e.removeAttribute('data-jn-has');
    }
  }
  for(const e of document.querySelectorAll(candidates))matchHost(e);
- const local=new MutationObserver(records=>{
-   for(const r of records){
-     if(r.target.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-power-slider]'))continue;
-     if(r.type==='childList'){
-       let elements=false;
-       for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
-         if(n.nodeType!==1||n.hasAttribute('data-jn-burst'))continue;
-         elements=true;
-         if(!n.isConnected)continue;
-         if(n.matches(candidates))pendingHosts.add(n);
-         for(const e of n.querySelectorAll(candidates))pendingHosts.add(e);
-       }
-       if(!elements)continue;
-       // The composer immediately precedes its decoration.
-       if(r.target.hasAttribute('data-jn-input-host'))
-         for(const e of r.target.children)if(e.matches(candidates))pendingHosts.add(e);
-     }
-     for(let e=r.target;e&&!visitedAncestors.has(e);e=e.parentElement){
-       visitedAncestors.add(e);
-       if(e.matches(candidates))pendingHosts.add(e);
-     }
-   }
-   for(const rail of observedRails)if(!rail.isConnected){
-     railVisibility.unobserve(rail);observedRails.delete(rail);
-     clearTimeout(alignTimers.get(rail));alignTimers.delete(rail);
-   }
-   for(const e of pendingHosts)if(e.isConnected)matchHost(e);
-   pendingHosts.clear();visitedAncestors.clear();
- });
- globalThis.__jnRelations?.disconnect();globalThis.__jnRelations=local;
- local.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:[
-   'class','role','aria-current','data-scrub-target','aria-invalid','data-jn-field-ring','data-jn-field','type','contenteditable','placeholder','data-composer-rail-item','data-jn-progress','data-model-picker-view',
-   'data-composer-dropdown-foreground','data-model-picker-power-slider'
- ]});
- const observer=new MutationObserver(records=>{
-   for(const r of records){
-     const t=r.target;
-     if(t.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-power-slider]'))continue;
-     if(r.type==='attributes'){
-       const k=r.attributeName;
-       // React can link a portal after either side has mounted, or reuse it.
-       if(t===usageRoot||t.matches(usageTrigger)||
-          (['id','role','aria-labelledby','data-state'].includes(k)&&t.matches('[role=menu],[data-radix-menu-content]')))syncUsage();
-       if(k==='id'||k==='aria-labelledby'||k==='role')continue;
-       menu ||= t.matches(menus);
-       if(k==='data-state'){
-         if(t.matches(popupSelector)){
-           if(t.dataset.state==='closed')forgetPopup(t);else nativePopup(t);
-         }
-         continue;
-       }
-       meter ||= k==='stroke-dashoffset';
-       album ||= k==='data-composer-placement'||k==='data-home-feed-composer';
-       noteNav(t);
-       continue;
-     }
-     let checkedNav=false;
-     for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
-       if(n.nodeType!==1||n.hasAttribute('data-jn-burst'))continue;
-       if(!checkedNav){noteNav(t);checkedNav=true}
-       nav ||= n.matches(projectRoot)&&!n.matches(folderIcon);
-       note(n);
-       for(const child of n.querySelectorAll(structural))note(child);
-     }
-   }
-   if(!paintFrame&&(nav||dirtyFolders.size||pages||menu||split||marks||album||meter))paintFrame=requestAnimationFrame(flush);
- });
- observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']});
+ globalThis.__jnRelations?.disconnect();
+ const observer=new MutationObserver(handleMutations);
  globalThis.__jumpNightNav=observer;
  globalThis.__jumpNightClicks?.abort();
  const clicks=globalThis.__jumpNightClicks=new AbortController();
@@ -1061,8 +1024,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
 
  // Draw one focus ring around the field, including its search icon. Resolve
  // the shell only on focus, since toolbar and settings fields nest differently.
- let field=null,ring=null;
+ let field=null,ring=null,renameRow=null;
  function clearField(){
+   renameRow?.removeAttribute('data-jn-renaming');
+   renameRow=null;
    field?.removeAttribute('data-jn-field');
    ring?.removeAttribute('data-jn-field-ring');
    field=ring=null;
@@ -1073,6 +1038,18 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
       el.closest('.monaco-editor,.cm-editor,.xterm,[data-codex-terminal],[data-codex-composer-root],[aria-invalid=true]')||
       el.matches(':user-invalid'))return;
    const address=el.matches('[data-browser-sidebar-address-input]')&&el.closest('[class*="--viewer-control-height:3rem"]');
+   // The inline sidebar title has no horizontal inset. Its rounded ancestor
+   // is the selectable row, not a field shell. Keep suggestions inside the input.
+   const row=el.closest('[data-app-action-sidebar-thread-row],[data-app-action-sidebar-project-row],[data-sidebar-chatgpt-conversation-key]');
+   if(el.matches('input:not([type]),input[type=text]')&&
+      (row||(el.matches('.no-drag.w-full.bg-transparent[dir=auto][aria-label]')&&el.closest('[data-sidebar-navigation-root]')))){
+     renameRow=el.closest('.sidebar-item,[data-interactive-row-button]')||row;
+     renameRow?.setAttribute('data-jn-renaming','');
+     field=ring=el;
+     el.setAttribute('data-jn-field-ring','rename');
+     el.setAttribute('data-jn-field','single');
+     return;
+   }
    ring=address||null;
    for(let n=el.parentElement,i=0;!ring&&n&&i<4;i++,n=n.parentElement){
      if(n.matches('body,main,[role=dialog],[role=listbox]')||n.clientHeight>el.offsetHeight+28)break;
@@ -1177,7 +1154,8 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      },2500);
    }
    async function play(name,c='fx',manual=false){
-     if(Object.hasOwn(audio,catalog.audio?.[name]))name=catalog.audio[name];
+     const mapped=(c==='fx'?overrides.audio?.[name]:null)??catalog.audio?.[name];
+     if(Object.hasOwn(audio,mapped))name=mapped;
      if(!audio[name]||prefs.muted||signal.aborted||document.hidden)return;
      if(!prefs[c]){
        // Unlock on the send gesture even when only automatic voices are enabled.
@@ -1202,7 +1180,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
          const raw=audio[name]===true?await request('audio',name):audio[name];
          if(!raw||signal.aborted||id!==ticket[c])return;
          if(buffers.size>=10)buffers.delete(buffers.keys().next().value);
-         buffers.set(name,ctx.decodeAudioData(Uint8Array.from(atob(raw),x=>x.charCodeAt(0)).buffer));
+         const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):Uint8Array.from(atob(raw),x=>x.charCodeAt(0));
+         buffers.set(name,ctx.decodeAudioData(bytes.buffer));
+       }else{
+         const recent=buffers.get(name);buffers.delete(name);buffers.set(name,recent);
        }
        const data=await buffers.get(name);
        if(signal.aborted||id!==ticket[c]||document.hidden||performance.now()-now>1200)return;
@@ -1272,40 +1253,62 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    // Keep only the last two finished bitmaps, never a dialog or its handlers.
    const ticketPrints=new Map();
    const bandKey='jump-night.band.v1';
-   let band=0;
+   let band=bands.indexOf(currentBand);
    let selection=0;
+   // Only the active sheet participates in style matching. Keep one previous
+   // parsed sheet and coalesce overlapping requests during a tear or tab sync.
+   let previous=null;
+   const loading=new Map();
+   function compileTheme(id,source){
+     if(!source||signal.aborted)return null;
+     const next=new CSSStyleSheet();
+     next.replaceSync(source);
+     const root=Array.from(next.cssRules).find(r=>r.selectorText==='html[data-jn-band="'+id+'"]'&&r.style.getPropertyValue('--jn-sky'));
+     return root?next:null;
+   }
    function prepareTheme(index){
      const id=bands[index].id;
-     if(index===band&&themeSheet.cssRules.length)return null;
-     return sheets[id]??(lazy?request('theme',id):null);
+     if(index===band&&themeSheet.cssRules.length)return themeSheet;
+     if(previous?.id===id)return previous.sheet;
+     if(sheets[id])return compileTheme(id,sheets[id]);
+     if(!lazy)return null;
+     if(!loading.has(id))loading.set(id,request('theme',id)
+       .then(source=>compileTheme(id,source)).finally(()=>loading.delete(id)));
+     return loading.get(id);
    }
-   async function selectBand(index,save,prepared){
-     const item=bands[index],seq=++selection;
-     if(item!==currentBand||html.dataset.jnBand!==item.id||!themeSheet.cssRules.length){
-       const next=prepared??prepareTheme(index);
-       const css=typeof next==='string'?next:await next;
-       if(signal.aborted||seq!==selection||css==null)return;
-       themeSheet.replaceSync(css);
+   async function selectBand(index,save,prepared=prepareTheme(index),seq=++selection,valid=()=>true){
+     const item=bands[index],next=prepared instanceof Promise?await prepared:prepared;
+     if(signal.aborted||seq!==selection||!valid()||!next)return false;
+     if(next!==themeSheet){
+       if(themeSheet.cssRules.length)previous={id:currentBand.id,sheet:themeSheet};
+       document.adoptedStyleSheets=document.adoptedStyleSheets.map(s=>s===themeSheet?next:s);
+       globalThis.__jnThemeSheet=themeSheet=next;
        html.dataset.jnBand=item.id;
        html.style.setProperty('--jn-band-accent',item.accent);
        band=index;
-       if(currentBand!==item){currentBand=item;refreshMedia()}
+       if(currentBand!==item){
+         stop('voice');clearStamp();greetUntil=0;
+         currentBand=item;refreshMedia();
+       }
      }
      if(save&&(profile.band!==item.id||get(bandKey)!==item.id)){profile.band=item.id;put(bandKey,item.id);persist()}
+     return true;
    }
-   selectBand(bands.indexOf(currentBand),false);
+   selectBand(band,false);
    window.addEventListener('storage',e=>{
      if(e.key==='jump-night.media.changed'){scan();return}
      if(e.key!==profileKey||!e.newValue)return;
      try{
        const v=JSON.parse(e.newValue);if(v.schema!==1)return;
-       profile=v;
        const index=Math.max(0,bands.findIndex(b=>b.id===v.band));
-       if(index===band)refreshMedia();
-       selectBand(index,false).then(()=>{
+       const seq=++selection,changed=index!==band;
+       selectBand(index,false,prepareTheme(index),seq).then(ok=>{
+         if(!ok||seq!==selection)return;
+         profile=v;
+         refreshVersion();
+         if(!changed)return;
          dialog?.querySelector('.jn-pass')?.dispatchEvent(new Event('jn-band'));
          dialog?.querySelector('.jn-library')?.dispatchEvent(new Event('jn-sync'));
-         refreshVersion();
        });
      }catch{}
    },{signal});
@@ -1470,7 +1473,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        async function tear(){
          if(locked||!active)return;
          locked=true;
-         const nextIndex=(band+1)%bands.length,prepared=prepareTheme(nextIndex);
+         const seq=++selection,nextIndex=(band+1)%bands.length,prepared=prepareTheme(nextIndex);
          try{
            if(!reduced()){
              const split=animate(stub,[{transform:getComputedStyle(stub).transform,opacity:1},
@@ -1490,7 +1493,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
              split.cancel();edge.cancel();out.cancel();rise.cancel();lift.cancel();
            }
            if(!active)return;
-           reset();await selectBand(nextIndex,true,prepared);if(!active)return;render();
+           reset();await selectBand(nextIndex,true,prepared,seq,()=>active);if(!active)return;render();
            if(!reduced()){
              const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],190);
              await incoming.finished;incoming.cancel();
@@ -1532,9 +1535,32 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        const mode=isStamp?'stickers':'albums',key=isStamp?'pool':'art',all=isStamp?allStickers:allAlbums;
        const box=add(page,'div');box.className='jn-library';
        const events={start:'开始任务',wait:'加入队列',steer:'引导对话',done:'完成任务',retry:'重试',thanks:'点赞',empty:'搜索没有结果',cheer:'新建聊天',stage:'遥的生日',save:'添加书签或爱莉生日',smile:'雫的生日'};
-       const sounds={done:'实乃理 · 完成',welcome:'遥 · 欢迎',thanks:'遥 · 感谢',empty:'雫 · 搜索',start:'爱莉 · 开始',wait:'雫 · 等待',retry:'实乃理 · 重试',pass:'雫 · 太好了',long:'雫 · 完成',album:'遥 · 插画',new:'雫 · 问候',cheer:'实乃理 · 应援',stage:'遥 · 应援',save:'爱莉 · 应援',smile:'雫 · 应援'};
-       const captions=['完成','欢迎','谢谢','没有结果','交给我吧','稍等一下','再来一次','太好了','一起加油','表现得真不错','不错嘛','呵呵'];
-       const label=x=>labelsArt[x.name]||captions[Number(x.name.match(/^(\d+)-\w+\.png$/)?.[1])-1]||x.name.replace(/^user\//,'').replace(/\.[^.]+$/,'');
+       const sounds={
+         done:'实乃理 · 嘿嘿',
+         welcome:'遥 · 交给我吧',
+         thanks:'遥 · 谢谢',
+         empty:'雫 · 哎呀……',
+         start:'爱莉 · 交给我吧！',
+         wait:'雫 · 一起加油吧',
+         retry:'实乃理 · 再来一次！',
+         pass:'雫 · 太好了呢',
+         cheer:'实乃理 · 一起加油吧！',
+         stage:'遥 · 能做到哦！',
+         save:'爱莉 · 不错嘛！',
+         smile:'雫 · 呵呵呵',
+         surprise:'实乃理 · 锵锵～！',
+         cute:'遥 · 好可爱……！',
+         hello:'爱莉 · 请多关照！',
+         sorry:'雫 · 对不起',
+         grateful:'实乃理 · 谢谢！',
+         relief:'遥 · 太好了……！',
+         offer:'爱莉 · 给，拿好！',
+         encourage:'爱莉 · 加油啊'
+       };
+       const label=x=>{
+         const key=x.name.match(/^\d+-(\w+)\.png$/)?.[1];
+         return labelsArt[x.name]||sounds[key]?.split(' · ')[1]||x.name.replace(/^user\//,'').replace(/\.[^.]+$/,'');
+       };
        let observer,revision=0,tab='list';
        function button(parent,text,action){
          const b=add(parent,'button',text);b.type='button';b.onclick=action;return b;
@@ -2091,10 +2117,11 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  async function show(kind,item=allStickers.find(x=>x.name===settings.events?.[kind]),manual=false,silent=false){
    const seq=++stampGeneration;
    if(!manual&&!item)return;
-   const match=item?.name.match(/^\d+-(\w+)\.png$/);
-   let clip=manual?match?.[1]:kind==='done'&&performance.now()-began>=90000?'long':match?.[1]||kind;
-   if(clip==='long'&&item?.name==='01-done.png'&&!Object.hasOwn(bindings,item.name))item=allStickers.find(x=>x.name==='08-pass.png')||item;
-   if(item&&Object.hasOwn(bindings,item.name))clip=bindings[item.name];
+   const long=currentBand.longTask;
+   if(kind==='done'&&long&&performance.now()-began>=90000&&item?.name===long.from&&!Object.hasOwn(bindings,item.name)){
+     item=allStickers.find(x=>x.name===long.to)||item;
+   }
+   const clip=bindings[item?.name]??item?.name.match(/^\d+-(\w+)\.png$/)?.[1]??(manual?'':kind);
    if(clip&&!silent)sound.voice(clip,manual);
    const viewer=document.querySelector('.codex-dialog:has([data-image-preview-composer])');
    const logo=[...(viewer||document).querySelectorAll('[data-jn-logo]')].find(e=>e.getBoundingClientRect().width);
@@ -2261,36 +2288,113 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  let frame=0,dirtyPrompt=false,dirtyLogo=false,dirtySearch=false,dirtyState=false;
  const searchScope='[cmdk-input],[cmdk-list],[cmdk-empty],input[type=search],[data-sidebar-navigation-root]';
  const stateScope='[data-composer-rail-item],[data-local-conversation-final-assistant],[class*="ComposerLayoutRoot-"]';
- const events=new MutationObserver(records=>{
-   for(const r of records){
-     const t=r.target;
-     if(t.nodeType!==1)continue;
-     if(t.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-view],[data-selected-reasoning-effort]'))continue;
-     if(r.attributeName==='data-bookmarked'){
-       if(t.hasAttribute('data-bookmarked')&&t.closest('[data-thread-user-message-navigation-item-id]'))show('save');
-       continue;
-     }
-     if(!dirtySearch&&t.closest(searchScope))dirtySearch=true;
-     if(armed&&!dirtyState&&(r.attributeName==='data-local-conversation-final-assistant'||t.closest(stateScope)))dirtyState=true;
-     if(r.type!=='childList')continue;
-     if(steerPane){
-       if(performance.now()>steerUntil||!steerPane.isConnected)steerPane=null;
-       else if(steerPane.contains(t)&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(userAnchor)||n.querySelector(userAnchor)))){
-         steerPane=null;
-         if(!started){started=true;began=performance.now();armed=began+3600000}
-         show('steer');
+ const relationKeys=new Set([
+   'class','role','aria-current','data-scrub-target','aria-invalid','data-jn-field-ring','data-jn-field','type','contenteditable','placeholder','data-composer-rail-item','data-jn-progress','data-model-picker-view',
+   'data-composer-dropdown-foreground','data-model-picker-power-slider'
+ ]);
+ const navKeys=new Set(['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']);
+ const eventKeys=new Set(['data-bookmarked','aria-label','data-local-conversation-final-assistant','data-composer-rail-item']);
+ // One native walk for a mounted or detached branch. The attribute index
+ // only rejects impossible matches; the original selectors decide the rest.
+ const HOST=1,SHELL=2,EVENT=4;
+ const interests=new Map(),classes=[];
+ function indexAttrs(selector,flag){
+   for(const [,name] of selector.matchAll(/\[([\w-]+)/g))if(name!=='class')
+     interests.set(name,(interests.get(name)||0)|flag);
+   const fragments=Array.from(selector.matchAll(/\.([\w-]+)|\[class\*="([\w-]+)"\]/g),m=>m[1]||m[2]);
+   if(fragments.length)classes.push([new RegExp([...new Set(fragments)].join('|')),flag]);
+ }
+ const logoBits='[data-jn-mark],[data-jn-logo]';
+ indexAttrs(candidates,HOST);indexAttrs(structural,SHELL);
+ indexAttrs([logoBits,promptSelector,searchScope,stateScope].join(','),EVENT);
+ const complexScope='form,[data-image-preview-toolbar],[data-model-picker-view],.codex-dialog';
+ function inspect(root,withEvents){
+   const live=root.isConnected;
+   // Only these scopes have unlabelled descendants as relational hosts.
+   const complex=live&&(root.closest(complexScope)||root.querySelector(complexScope));
+   const tree=document.createTreeWalker(root,NodeFilter.SHOW_ELEMENT);
+   for(let e=root;e;e=tree.nextNode()){
+     let bits=0;
+     if(e.hasAttributes()){
+       for(const attr of e.getAttributeNames())bits|=interests.get(attr)||0;
+       if(e.hasAttribute('class')){
+         const c=e.getAttribute('class');
+         for(const [pattern,flag] of classes)if(pattern.test(c))bits|=flag;
        }
      }
-     for(const n of [...r.addedNodes,...r.removedNodes]){
-       if(n.nodeType!==1)continue;
-       if(n.hasAttribute('data-jn-burst'))continue;
-       const contains=q=>n.matches(q)||!!n.querySelector(q);
-       if(!dirtyPrompt&&contains(promptSelector))dirtyPrompt=true;
-       if(!dirtyLogo&&contains('[data-jn-mark],[data-jn-logo]'))dirtyLogo=true;
-       if(!dirtySearch&&contains(searchScope))dirtySearch=true;
-       if(armed&&!dirtyState&&contains(stateScope))dirtyState=true;
+     if(live&&(complex||(bits&HOST)||e.localName==='svg')&&e.matches(candidates))pendingHosts.add(e);
+     if((bits&SHELL)&&e.matches(structural))note(e);
+     if(withEvents&&(bits&EVENT)){
+       if(!dirtyPrompt&&e.matches(promptSelector))dirtyPrompt=true;
+       if(!dirtyLogo&&e.matches(logoBits))dirtyLogo=true;
+       if(!dirtySearch&&e.matches(searchScope))dirtySearch=true;
+       if(armed&&!dirtyState&&e.matches(stateScope))dirtyState=true;
      }
    }
+ }
+ function handleMutations(records){
+   for(const r of records){
+     const t=r.target,k=r.attributeName;
+     if(t.nodeType!==1||t.closest('[data-jn-burst],[data-jn-audio],[data-model-picker-power-slider]'))continue;
+     const withEvents=(!k||eventKeys.has(k))&&!t.closest('[data-model-picker-view],[data-selected-reasoning-effort]');
+     if(withEvents){
+       if(k==='data-bookmarked'){
+         if(t.hasAttribute(k)&&t.closest('[data-thread-user-message-navigation-item-id]'))show('save');
+         continue;
+       }
+       if(!dirtySearch&&t.closest(searchScope))dirtySearch=true;
+       if(armed&&!dirtyState&&(k==='data-local-conversation-final-assistant'||t.closest(stateScope)))dirtyState=true;
+       if(!k&&steerPane){
+         if(performance.now()>steerUntil||!steerPane.isConnected)steerPane=null;
+         else if(steerPane.contains(t)&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(userAnchor)||n.querySelector(userAnchor)))){
+           steerPane=null;
+           if(!started){started=true;began=performance.now();armed=began+3600000}
+           show('steer');
+         }
+       }
+     }
+     if(!k){
+       let elements=false;
+       for(const list of [r.addedNodes,r.removedNodes])for(const n of list){
+         if(n.nodeType!==1||n.hasAttribute('data-jn-burst'))continue;
+         if(!elements){noteNav(t);elements=true}
+         nav ||= n.matches(projectRoot)&&!n.matches(folderIcon);
+         inspect(n,withEvents);
+       }
+       if(!elements)continue;
+       if(t.hasAttribute('data-jn-input-host'))
+         for(const e of t.children)if(e.matches(candidates))pendingHosts.add(e);
+     }
+     if(!k||relationKeys.has(k)){
+       for(let e=t;e&&!visitedAncestors.has(e);e=e.parentElement){
+         visitedAncestors.add(e);
+         if(e.matches(candidates))pendingHosts.add(e);
+       }
+     }
+     if(k&&navKeys.has(k)){
+       // React can link a portal after either side has mounted, or reuse it.
+       if(t===usageRoot||t.matches(usageTrigger)||
+          (['id','role','aria-labelledby','data-state'].includes(k)&&t.matches('[role=menu],[data-radix-menu-content]')))syncUsage();
+       if(k==='id'||k==='aria-labelledby'||k==='role')continue;
+       menu ||= t.matches(menus);
+       if(k==='data-state'){
+         if(t.matches(popupSelector)){
+           if(t.dataset.state==='closed')forgetPopup(t);else nativePopup(t);
+         }
+         continue;
+       }
+       meter ||= k==='stroke-dashoffset';
+       album ||= k==='data-composer-placement'||k==='data-home-feed-composer';
+       noteNav(t);
+     }
+   }
+   for(const rail of observedRails)if(!rail.isConnected){
+     railVisibility.unobserve(rail);observedRails.delete(rail);
+     clearTimeout(alignTimers.get(rail));alignTimers.delete(rail);
+   }
+   for(const e of pendingHosts)if(e.isConnected)matchHost(e);
+   pendingHosts.clear();visitedAncestors.clear();
+   if(!paintFrame&&(nav||dirtyFolders.size||pages||menu||split||marks||album||meter))paintFrame=requestAnimationFrame(flush);
    if(frame||!(dirtyPrompt||dirtyLogo||dirtySearch||dirtyState))return;
    frame=requestAnimationFrame(()=>{
      frame=0;
@@ -2301,9 +2405,9 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      if(dirtyState&&performance.now()<armed)state();
      dirtyLogo=dirtySearch=dirtyState=false;
    });
- });
- events.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-bookmarked','aria-label','data-local-conversation-final-assistant','data-composer-rail-item']});
- signal.addEventListener('abort',()=>{events.disconnect();cancelAnimationFrame(frame)},{once:true});
+ }
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:[...new Set([...relationKeys,...navKeys,...eventKeys])]});
+ signal.addEventListener('abort',()=>{observer.disconnect();cancelAnimationFrame(frame);cancelAnimationFrame(paintFrame)},{once:true});
 
  // Move one pre-rendered sheet behind a fixed clip. Compositor playback
  // can continue while Codex mounts the next conversation on the main thread.

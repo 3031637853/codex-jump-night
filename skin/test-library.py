@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert p.locator('.jn-option').count()>10
         assert p.locator('[data-jn-design]').evaluate('d=>d.scrollWidth<=d.clientWidth')
         p.keyboard.press('Escape')
-        assert p.locator('.jn-voice').count()==12
+        assert p.locator('.jn-voice').count()==len(stickers)
         assert not errors,errors
         print('Lazy library, first visible thumbnails, update switch and save request passed.')
     finally:

@@ -35,7 +35,7 @@ try:
    other.wait_for_timeout(250);assert not other.evaluate(check)
    other.goto((p/'buttons.html').as_uri());other.wait_for_function(check,timeout=6000)
    other.reload();other.wait_for_function(check,timeout=6000)
-   assert other.evaluate('document.adoptedStyleSheets.length')==1
+   assert other.evaluate("document.adoptedStyleSheets.length===2 && [__jumpNightLocalSheet,__jnThemeSheet].every(s=>document.adoptedStyleSheets.includes(s))")
    assert ready.evaluate('globalThis.__jumpNightLocalSheet.alreadyLoaded')
    other.evaluate("""()=>{document.documentElement.dataset.theme='dark';document.body.innerHTML='<div class="bg-surface-elevated-secondary shadow-lg"><div data-mention-list-scroll-area></div></div><main><div data-expand-search data-sticky="true"><div class="content-test mx-auto"></div></div></main><div data-library-card><div class="space-preview-stage"></div></div><div class="rounded-3xl bg-surface-elevated"><button data-request-input-dismiss></button></div>'}""")
    other.wait_for_selector('[data-jn-has~=dismiss]',state='attached',timeout=4000)

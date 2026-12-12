@@ -12,10 +12,11 @@ with sync_playwright() as w:
   p.evaluate("""()=>{let b=document.createElement('button');b.ariaLabel='新聊天';document.body.append(b);b.click()}""")
   p.locator('[data-jn-sticker=cheer]').wait_for()
   cast=[]
-  for i in range(13):
+  expected=[x.stem.split('-',1)[1] for x in sorted((root/'art/stickers').glob('[0-9][0-9]-*.png'))]
+  for i in range(len(expected)+1):
    p.locator('[data-jn-logo]' if i%2 else '[data-jn-album]').first.click()
    cast.append(p.locator('[data-jn-sticker]').get_attribute('data-jn-sticker'))
-  assert cast==['done','welcome','thanks','empty','start','wait','retry','pass','cheer','stage','save','smile','done'],cast
+  assert cast==expected+expected[:1],cast
   p.evaluate("""()=>{let l=document.createElement('div');l.dataset.threadUserMessageNavigationRailList='true';
   l.style='position:fixed;left:45px;top:90px;z-index:500';
   l.innerHTML='<button data-thread-user-message-navigation-item-id="1" aria-current="true"><span class="Marker-test"></span></button>';

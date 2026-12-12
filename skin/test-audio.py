@@ -14,7 +14,9 @@ with sync_playwright() as pw:
         AudioBufferSourceNode.prototype.start=function(...args){plays.push(this.buffer.duration);return start.apply(this,args)}""")
         p.goto((root/'交互预览.html').as_uri())
         data=[base64.b64encode(f.read_bytes()).decode() for f in (root/'art/audio').glob('*.mp3')]
-        assert len(data)==20
+        clips={f.stem for f in (root/'art/audio').glob('*.mp3')}-{'tap','send','back','notice','menu'}
+        stamps=[f.stem.split('-',1)[1] for f in (root/'art/stickers').glob('*.png')]
+        assert len(stamps)==20 and set(stamps)==clips
         assert p.evaluate("""async files=>{
           const ctx=new OfflineAudioContext(1,1,44100);
           for(const s of files){
@@ -55,6 +57,6 @@ with sync_playwright() as pw:
         p.evaluate("""()=>{const el=document.createElement('button');el.ariaLabel='新聊天';document.body.append(el);el.click()}""")
         p.wait_for_function('plays.length===2')
         assert not errors,errors
-        print('20 clips decoded, logo, preview, mute, persistence, approval and new chat passed')
+        print(f'{len(data)} clips decoded, logo, preview, mute, persistence, approval and new chat passed')
     finally:
         b.close()

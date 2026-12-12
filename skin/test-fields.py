@@ -29,6 +29,23 @@ with sync_playwright() as w:
   for selector in ('[type=checkbox]','[aria-invalid]'):
    p.locator('#sample '+selector).focus()
    assert not ring.count()
+  p.evaluate("""()=>{
+    const row=document.createElement('div');
+    row.setAttribute('data-app-action-sidebar-thread-row','');
+    row.style='width:170px;border-radius:10px;padding:3px 8px';
+    row.innerHTML='<div><input style="width:100%" value="管理端"></div>';
+    document.querySelector('#sample').append(row)
+  }""")
+  title=p.locator('#sample [data-app-action-sidebar-thread-row] input')
+  title.focus()
+  assert title.get_attribute('data-jn-field-ring')=='rename'
+  assert p.locator('[data-jn-renaming]').count()==1
+  assert title.evaluate("e=>getComputedStyle(e).paddingInlineStart==='9px' && e.offsetWidth<=e.parentNode.clientWidth")
+  title.fill('管理端项目进度及界面修改记录'*4)
+  assert title.evaluate('e=>e.scrollWidth>e.clientWidth&&e.parentNode.scrollWidth===e.parentNode.clientWidth')
+  a.focus()
+  assert title.get_attribute('data-jn-field-ring') is None
+  assert p.locator('[data-jn-renaming]').count()==0
   p.emulate_media(forced_colors='active')
   a.focus()
   assert ring.evaluate("e=>getComputedStyle(e).outlineColor")!='rgb(151, 228, 207)'

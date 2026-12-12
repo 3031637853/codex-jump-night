@@ -121,7 +121,7 @@ try{
  await ev("document.querySelectorAll('.jn-sections button')[1].click();document.querySelector('.jn-pick').click()");
  assert.equal(await ev("document.querySelectorAll('.jn-pick[aria-pressed=true]').length"),2);
  await ev("document.querySelector('[data-reset]').click();document.querySelectorAll('.jn-sections button')[2].click()");
- assert.equal(await ev("document.querySelectorAll('.jn-items img').length"),12);
+ assert.equal(await ev("document.querySelectorAll('.jn-items img').length"),20);
  await ev("document.querySelector('.jn-voice').click();document.querySelectorAll('.jn-option')[1].click();document.querySelector('[data-view=events]').click();document.querySelector('.jn-event').click();document.querySelectorAll('.jn-option')[0].click()");
  assert.equal(await ev("window.__jnPreviewMedia.events.start"),'');
  assert.equal(await ev("window.__jnPreviewMedia.voices['01-done.png']"),'');
