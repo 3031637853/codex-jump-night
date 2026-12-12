@@ -108,5 +108,5 @@ try{
  const version=process.argv[3]||identify(dir),key=version.match(/^(\d+\.\d+)\.\d+(?:[-+].*)?$/)?.[1];
  if(!Object.hasOwn(adapters,key))throw Error('暂不支持从 '+version+' 迁移，未修改旧目录。');
  console.log('检测到 Jump Night '+version);
- adapters[key](dir,baseline[key],version);
+ adapters[key](dir,baseline[version]??baseline[key],version);
 }catch(e){console.error(e.message);process.exitCode=1}

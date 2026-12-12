@@ -1,4 +1,4 @@
-import {bands,preferences,asset,audioCatalog,expand,sheetFor} from './library.mjs';
+import {bands,preferences,asset,audioCatalog,readSelected,expand,sheetFor} from './library.mjs';
 export {bands};
 import fs from 'node:fs';
 
@@ -29,7 +29,49 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.3.1';
+export const version='0.3.2';
+
+// Keep the active band's encoded files in this window. Decoding stays on demand.
+// Match configure() when a list is empty, missing, or points only at deleted files.
+export function bandMedia(band,library=media(undefined,true)){
+ const {albums,stickers,settings}=library;
+ const config=band.id==='mmj'?settings:settings.themes?.[band.id]||{};
+ function selection(items,ids){
+   const all=new Set(items.map(x=>x.name));
+   if(!Array.isArray(ids))return all;
+   const chosen=new Set(ids.filter(id=>all.has(id)));
+   return chosen.size||!ids.length?chosen:all;
+ }
+ const art=selection(albums,config.art),pool=selection(stickers,config.pool);
+ art.add(band.cover);
+ const sounds=new Set(['tap','menu','send','notice','back']);
+ for(const [event,file] of Object.entries(config.events||{})){
+   if(!file)continue;
+   pool.add(file);
+   if(settings.voices?.[file]==null&&!/^\d+-(\w+)\.png$/.test(file))sounds.add(event);
+ }
+ if(band.longTask&&pool.has(band.longTask.from))pool.add(band.longTask.to);
+ for(const file of pool){
+   const clip=settings.voices?.[file]??file?.match?.(/^\d+-(\w+)\.png$/)?.[1];
+   if(clip)sounds.add(clip);
+ }
+ for(const name of [...sounds]){
+   const mapped=config.audio?.[name]??settings.audio?.[name];
+   if(mapped)sounds.add(mapped);
+ }
+ const assets={albums:art,stickers:pool,audio:sounds};
+ for(const [kind,items] of [['albums',albums],['stickers',stickers]]){
+   const urls=readSelected(kind,assets[kind]);
+   for(const item of items)if(urls.has(item.name)){
+     item.url=urls.get(item.name);delete item.preview;
+   }
+ }
+ return {...library,audio:audioCatalog(true,sounds)};
+}
+export function themeBundle(id){
+ const band=bands.find(b=>b.id===id),source=band&&sheetFor(id);
+ return source?{source,media:bandMedia(band)}:null;
+}
 // Order determines the next ticket. Scope each band's artwork to html[data-jn-band].
 export function css(lazy=false){
  const source=expand(fs.readFileSync(new URL('./style.css',import.meta.url),'utf8'));
@@ -37,10 +79,9 @@ export function css(lazy=false){
  const current=bands.find(b=>b.id===prefs.band)||bands[0];
  const sheets=Object.fromEntries((lazy?[current]:bands).map(b=>[b.id,sheetFor(b.id)]).filter(([,s])=>s));
  if(!sheets[current.id]){prefs.band=bands[0].id;sheets[prefs.band]=sheetFor(prefs.band)}
- const library=media(undefined,lazy);
- const audio=audioCatalog(lazy);
+ const library=lazy?bandMedia(bands.find(b=>sheets[b.id])):{...media(),audio:audioCatalog(false)};
  const tapAtlas='data:image/webp;base64,'+fs.readFileSync(new URL('../art/tap-frames.webp',import.meta.url),'base64');
- return {source,tapAtlas,version,bands,audio,...library,prefs,sheets,lazy};
+ return {source,tapAtlas,version,bands,...library,prefs,sheets,lazy};
 }
 // Local styling, navigation icons and transient click feedback.
 export function apply({source,tapAtlas,version,bands,settings,albums,stickers,audio={},prefs:profile={schema:1},sheets={},lazy=false}){
@@ -1259,18 +1300,25 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    // parsed sheet and coalesce overlapping requests during a tear or tab sync.
    let previous=null;
    const loading=new Map();
-   function compileTheme(id,source){
+   const packs=new WeakMap();
+   function compileTheme(id,bundle){
+     const source=typeof bundle==='string'?bundle:bundle?.source;
      if(!source||signal.aborted)return null;
      const next=new CSSStyleSheet();
      next.replaceSync(source);
      const root=Array.from(next.cssRules).find(r=>r.selectorText==='html[data-jn-band="'+id+'"]'&&r.style.getPropertyValue('--jn-sky'));
+     if(root&&bundle?.media)packs.set(next,bundle.media);
      return root?next:null;
    }
    function prepareTheme(index){
      const id=bands[index].id;
      if(index===band&&themeSheet.cssRules.length)return themeSheet;
      if(previous?.id===id)return previous.sheet;
-     if(sheets[id])return compileTheme(id,sheets[id]);
+     if(sheets[id]){
+       const sheet=compileTheme(id,sheets[id]);
+       if(lazy&&sheet)delete sheets[id];
+       return sheet;
+     }
      if(!lazy)return null;
      if(!loading.has(id))loading.set(id,request('theme',id)
        .then(source=>compileTheme(id,source)).finally(()=>loading.delete(id)));
@@ -1280,7 +1328,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      const item=bands[index],next=prepared instanceof Promise?await prepared:prepared;
      if(signal.aborted||seq!==selection||!valid()||!next)return false;
      if(next!==themeSheet){
-       if(themeSheet.cssRules.length)previous={id:currentBand.id,sheet:themeSheet};
+       if(themeSheet.cssRules.length){
+         previous={id:currentBand.id,sheet:themeSheet};
+         if(lazy)packs.set(themeSheet,{albums:allAlbums.slice(),stickers:allStickers.slice(),audio:{...audio}});
+       }
        document.adoptedStyleSheets=document.adoptedStyleSheets.map(s=>s===themeSheet?next:s);
        globalThis.__jnThemeSheet=themeSheet=next;
        html.dataset.jnBand=item.id;
@@ -1288,6 +1339,15 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        band=index;
        if(currentBand!==item){
          stop('voice');clearStamp();greetUntil=0;
+         const pack=packs.get(next);
+         if(pack){
+           packs.delete(next);
+           allAlbums.splice(0,allAlbums.length,...pack.albums);
+           allStickers.splice(0,allStickers.length,...pack.stickers);
+           for(const key of Object.keys(audio))delete audio[key];
+           for(const [key,value] of Object.entries(pack.audio))Object.defineProperty(audio,key,{value,enumerable:true,configurable:true,writable:true});
+           scanId++;
+         }
          currentBand=item;refreshMedia();
        }
      }

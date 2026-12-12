@@ -8,7 +8,7 @@
 
 **[下载正式版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [项目结构](#项目结构) · [换插画和表情包](#换插画和表情包) · [素材配置说明](art/README.md) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-v0.3.1 修复了思考强度条渐变不均匀和 ∞ 按钮悬停时偏移的问题。持续模式用蓝绿渐变，Ultra 保留蓝紫色。
+v0.3.2 修复了表情包突然不弹、设置里只剩空白缩略图，以及纪念票一直模糊的问题。启动时会先读好当前乐队的插画、表情和语音，后台连接中断后，已经打开的窗口也能继续用这些素材。
 
 在输入框的 MMJ 队徽上点右键，打开「设置」，选新聊天的票面、调整表情出现的场景，也可以试听和更换每张表情的语音。[查看设置界面](#设置和版本更新)
 
@@ -161,11 +161,11 @@ v0.3.1 修复了思考强度条渐变不均匀和 ∞ 按钮悬停时偏移的�
 
 先选一种方式拿到皮肤文件。平时不用 Git 的话，直接下载正式版就行。已经下载或克隆好的，可以直接看自己系统的启动步骤。
 
-| 系统 | 下载 v0.3.1 | 解压后的启动方式 |
+| 系统 | 下载 v0.3.2 | 解压后的启动方式 |
 | --- | --- | --- |
-| [Windows](#windows) | [Windows ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.1/Jump-Night-v0.3.1-Windows.zip) | 双击 `启动 Jump Night.cmd` |
-| [macOS](#macos) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.1/Jump-Night-v0.3.1-macOS-Linux.zip) | 双击 `mac-start.command` |
-| [Linux](#linux) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.1/Jump-Night-v0.3.1-macOS-Linux.zip) | 在皮肤目录运行 `sh linux-start.sh` |
+| [Windows](#windows) | [Windows ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.2/Jump-Night-v0.3.2-Windows.zip) | 双击 `启动 Jump Night.cmd` |
+| [macOS](#macos) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.2/Jump-Night-v0.3.2-macOS-Linux.zip) | 双击 `mac-start.command` |
+| [Linux](#linux) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.3.2/Jump-Night-v0.3.2-macOS-Linux.zip) | 在皮肤目录运行 `sh linux-start.sh` |
 
 三个系统都需要先装好 Codex 桌面端。启动皮肤时会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
 
@@ -344,7 +344,7 @@ codex-jump-night/
 
 ## 更新和卸载
 
-从 v0.1.0、v0.2.0 或 v0.3.0 都可以直接升级到 v0.3.1。如果在旧版里加过素材或改过播放设置，先保留旧目录，按下面的步骤导入。第一次安装可以直接跳到[启动步骤](#怎么装)。
+从 v0.1.0、v0.2.0、v0.3.0 或 v0.3.1 都可以直接升级到 v0.3.2。如果在旧版里加过素材或改过播放设置，先保留旧目录，按下面的步骤导入。第一次安装可以直接跳到[启动步骤](#怎么装)。
 
 **用压缩包安装的**
 

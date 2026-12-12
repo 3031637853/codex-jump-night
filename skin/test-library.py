@@ -11,8 +11,8 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     console.log(JSON.stringify([apply.toString(),data,full.stickers,full.albums]))"""
     fn, data, stickers, albums = json.loads(subprocess.check_output(
         ['node','--input-type=module','-e',code],cwd=root,env=env))
-    assert all('url' not in x for x in data['stickers']+data['albums'])
-    assert data['audio']['done'] is True and data['bands'][0]['id']=='mmj'
+    assert all(x.get('url', '').startswith('data:image/') for x in data['stickers']+data['albums'])
+    assert isinstance(data['audio']['done'], str) and data['bands'][0]['id']=='mmj'
     b=pw.chromium.launch(channel='msedge',args=['--disable-gpu','--mute-audio'])
     try:
         p=b.new_page()

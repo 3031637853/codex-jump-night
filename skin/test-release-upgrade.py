@@ -27,7 +27,8 @@ def verify(version, archive, tmp):
                 assert dest.is_relative_to(old)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(bundle.read(name))
-    baseline = json.loads((ROOT / 'skin/legacy.json').read_bytes())['.'.join(version.split('.')[:2])]
+    baselines = json.loads((ROOT / 'skin/legacy.json').read_bytes())
+    baseline = baselines.get(version) or baselines['.'.join(version.split('.')[:2])]
     cfg_path = old / 'art/media.json'
     cfg = json.loads(cfg_path.read_bytes().decode('utf-8-sig'))
     assert cfg == baseline['media'], f'{version}: default config mismatch'

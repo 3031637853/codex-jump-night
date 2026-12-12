@@ -62,9 +62,19 @@ function readAsset(kind,f){
  const data=fs.readFileSync(f.file).toString('base64');
  return kind==='audio'?data:'data:image/'+path.extname(f.file).slice(1).toLowerCase().replace(/^jpg$/,'jpeg')+';base64,'+data;
 }
-export function audioCatalog(lazy){
- const effects=new Set(['tap','menu','send','notice','back']);
- return Object.fromEntries(files('audio').map(f=>[f.name,lazy&&!effects.has(f.name)?true:readAsset('audio',f)]));
+// Iterate only files from our own directory. A missing/unreadable file should not
+// prevent the rest of the theme from opening.
+export function readSelected(kind,selected){
+ const data=new Map();
+ for(const f of files(kind)){
+   if(selected&&!selected.has(f.name))continue;
+   try{data.set(f.name,readAsset(kind,f))}catch{console.warn('Skipped unavailable file',kind,f.name)}
+ }
+ return data;
+}
+export function audioCatalog(lazy,selected=new Set(['tap','menu','send','notice','back'])){
+ const audio=readSelected('audio',lazy?selected:null);
+ return Object.fromEntries(files('audio').map(f=>[f.name,audio.get(f.name)??true]));
 }
 export function asset(kind,name){
  const f=files(kind).find(x=>x.name===name);

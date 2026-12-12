@@ -1,8 +1,8 @@
-import {job,sheetFor} from './library.mjs';
+import {job} from './library.mjs';
 // One observer per verified desktop session. No HTTP server, polling or profile edits.
 import net from 'node:net';
 import {latestRelease} from './release.mjs';
-import {apply,css,albumURL} from './style.mjs';
+import {apply,css,albumURL,themeBundle} from './style.mjs';
 const port=Number(process.argv[2]);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
 const base='127.0.0.1:'+port;
@@ -14,6 +14,21 @@ if(process.env.JN_BROWSER_PATH || process.platform!=="win32")start();else {
 const lock=net.createServer(c=>c.destroy());
 lock.on('error',e=>process.exit(e.code==='EADDRINUSE'?0:1));
 lock.listen('\\\\.\\pipe\\JumpNight-'+u.pathname.split('/').pop(),start);
+}
+// A dropped DevTools socket doesn't necessarily mean the desktop exited.
+// Only reconnect to the same browser ID and keep the existing single-instance lock.
+let attempts=0;
+async function reconnect(){
+ if(attempts>=3)process.exit(0);
+ await new Promise(resolve=>setTimeout(resolve,[250,650,1500][attempts++]));
+ try{
+   const response=await fetch('http://'+base+'/json/version',{redirect:'error',signal:AbortSignal.timeout(1200)});
+   if(!response.ok||(await response.json()).webSocketDebuggerUrl!==u.href)process.exit(0);
+ }catch(e){
+   if(e.cause?.code==='ECONNREFUSED')process.exit(0);
+   return reconnect();
+ }
+ start();
 }
 function start(){
  const ws=new WebSocket(u), pages=new Map(),pending=new Map();
@@ -53,9 +68,17 @@ function start(){
    waitArt(sessionId,epoch);
    probes.set(send('Runtime.evaluate',{expression:eligible,returnByValue:true},sessionId),sessionId);
  }
- let connected=false;ws.onopen=()=>{connected=true;send('Target.setDiscoverTargets',{discover:true,filter:[{type:'page'}]})}
- ws.onclose=()=>process.exit(0);
- ws.onerror=()=>process.exit(connected?0:1);
+ let connected=false,ended=false,stable;
+ ws.onopen=()=>{
+   connected=true;stable=setTimeout(()=>{attempts=0},15000);
+   send('Target.setDiscoverTargets',{discover:true,filter:[{type:'page'}]});
+ };
+ ws.onclose=ws.onerror=()=>{
+   if(ended)return;
+   ended=true;clearTimeout(stable);
+   if(!connected&&!attempts)process.exit(1);
+   reconnect();
+ };
  ws.onmessage=({data})=>{
    const {id,method,params:p,result,sessionId}=JSON.parse(data);
    if(reads.has(id)){
@@ -66,7 +89,7 @@ function start(){
        let key,value=null;
        try{
          const [id,op,arg]=JSON.parse(name.slice(5));key=id;
-         value=op==='theme'?sheetFor(arg):job(op,arg);
+         value=op==='theme'?themeBundle(arg):job(op,arg);
        }catch{}
        waitArt(s,epoch,'globalThis.__jnReply?.('+JSON.stringify(key)+','+JSON.stringify(value)+');');
        return;
