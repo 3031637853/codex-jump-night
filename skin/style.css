@@ -85,6 +85,9 @@
  html:is(.dark,[data-theme="dark"]) :is([data-composer-model-picker] button,button[data-composer-model-picker],button[data-composer-navigation-target][data-selected-reasoning-effort]):is(:hover,[aria-expanded="true"]) {
    box-shadow:inset 0 0 0 1px #99eeddad!important
  }
+ html:is(.dark,[data-theme="dark"]) :is([data-model-picker-view],[data-composer-model-picker],button[data-selected-reasoning-effort]) {
+   --color-text-persistent:var(--jn-highlight,#99eedd);
+ }
  [data-composer-model-picker] [class*="ModelPickerTriggerEffortLabel-"] {color:var(--jn-highlight,#99eedd)}
  html:is(.dark,[data-theme="dark"]) [data-model-picker-view] {
    background:linear-gradient(145deg,#293642,#222733 57%,#292735)!important;
@@ -108,17 +111,63 @@
  :is([data-app-navigation-rail],[data-sidebar-navigation-root]) svg > g[class*="segment-"][class*="plan-"]:first-of-type:not(:only-of-type){color:var(--jn-blue,#99ccff)}
  :is([data-app-navigation-rail],[data-sidebar-navigation-root]) svg > g[class*="segment-"][class*="plan-"]:last-of-type{color:var(--jn-highlight,#99eedd)}
  html:is(.dark,[data-theme="dark"]) [data-model-picker-power-slider] {
-   --jn-effort-spectrum:linear-gradient(100deg,var(--jn-peach,#ffccaa),var(--jn-pink,#ffaacc) 34%,var(--jn-blue,#99ccff) 68%,var(--jn-highlight,#99eedd));
+   --jn-effort-spectrum:linear-gradient(90deg in oklab,var(--jn-peach,#ffccaa),var(--jn-pink,#ffaacc),var(--jn-blue,#99ccff),var(--jn-highlight,#99eedd));
    --color-ring:#96dacf;
    & [class*="Range-"] {background:var(--jn-effort-spectrum)!important}
-   /* Paint once on the native moving range. Its opaque leading colour fills
-      the clip even during a reversal; the moving edge needs no layout anchor. */
-   & [class*="Track-"] > [class*="Range-"] {
-     background:var(--jn-effort-spectrum) right center / min(43%,100px) 100% no-repeat var(--jn-peach,#ffccaa)!important;
+   /* The range slides under a clip. Scale just the colour strip between
+      the native 13px end insets, using tick state rather than pointer events.
+      Only ordinary ticks carry both data-selected and data-locked. */
+   & [data-orbit=false] {
+     /* Selected ticks form a prefix. The last matching rule gives its length. */
+     --jn-intervals:1;
+     --jn-step:0;
+     &:has([data-selected][data-locked]:nth-child(3)) {--jn-intervals:2}
+     &:has([data-selected][data-locked]:nth-child(4)) {--jn-intervals:3}
+     &:has([data-selected][data-locked]:nth-child(5)) {--jn-intervals:4}
+     &:has([data-selected][data-locked]:nth-child(6)) {--jn-intervals:5}
+     &:has([data-selected][data-locked]:nth-child(7)) {--jn-intervals:6}
+     &:has([data-selected][data-locked]:nth-child(8)) {--jn-intervals:7}
+     &:has([data-selected=true][data-locked]:nth-child(2)) {--jn-step:1}
+     &:has([data-selected=true][data-locked]:nth-child(3)) {--jn-step:2}
+     &:has([data-selected=true][data-locked]:nth-child(4)) {--jn-step:3}
+     &:has([data-selected=true][data-locked]:nth-child(5)) {--jn-step:4}
+     &:has([data-selected=true][data-locked]:nth-child(6)) {--jn-step:5}
+     &:has([data-selected=true][data-locked]:nth-child(7)) {--jn-step:6}
+     &:has([data-selected=true][data-locked]:nth-child(8)) {--jn-step:7}
+     &:has([data-selected][data-locked]:nth-child(2)):not(:has([data-selected][data-locked]:nth-child(9))) [class*="Track-"] > [class*="Range-"] {
+       background:linear-gradient(90deg,var(--jn-peach,#ffccaa) calc(100% - 13px),var(--jn-highlight,#99eedd) 0)!important;
+       &::before {
+         content:"";position:absolute;inset:0 13px;pointer-events:none;
+         background:var(--jn-effort-spectrum);
+         transform-origin:right center;
+         transform:scaleX(calc(var(--jn-step) / var(--jn-intervals)));
+       }
+     }
+     @media (prefers-reduced-motion:no-preference) {
+       &[data-reduced-motion=false] [class*="Track-"] > [class*="Range-"]::before {transition:transform 60ms ease-out}
+     }
    }
-   & [data-dragging=true] [class*="Thumb-"] {box-shadow:0 0 0 2px #a5dcd4,0 2px 4px #10182540}
+   /* Persistent mode swaps the moving range for a clipped fill and draws
+      its own lens behind the infinity icon while the two controls join. */
+   & [data-orbit=true] [class*="Orbit-"] > [class*="Fill-"] {
+     background:var(--jn-orbit-fill,var(--jn-effort-spectrum));
+     /* Keep the native light movement without letting its dark phase mute the tint. */
+     --power-slider-fill-opacity:calc(1 - .54 * var(--power-slider-fill-tint,1));
+     & [class*="TintedMask-"]::before {
+       background:var(--jn-orbit-fill,var(--jn-effort-spectrum))
+     }
+   }
+   & [data-variant="orbit"][data-single-tick] {
+     --slider-tick-foreground:var(--jn-orbit-ink,#20635e);
+     & [class*="SingleTick-"][data-joining=false] {
+       background:#293d46;color:var(--jn-highlight,#99eedd);
+       box-shadow:inset 0 0 0 1px #99eedd75;
+       &:hover {background:#344f55}
+     }
+   }
+   & [data-dragging=true] [class*="Thumb-"]:not([class*="SingleTick-"]) {box-shadow:0 0 0 2px #a5dcd4,0 2px 4px #10182540}
  }
- html:is(.dark,[data-theme="dark"]) [data-model-picker-power-slider] [class*="Thumb-"] {
+ html:is(.dark,[data-theme="dark"]) [data-model-picker-power-slider] [class*="Thumb-"]:not([class*="SingleTick-"]) {
    background:#fff!important;box-shadow:0 1px 4px #10182555,inset 0 0 0 1px #17223014
  }
  html:is(.dark,[data-theme="dark"]) [data-model-picker-view-toggle]:hover {color:var(--jn-highlight,#99eedd)}
@@ -294,7 +343,7 @@
    & [data-model-picker-view] :is([role="menuitem"],[role="menuitemradio"],[role="option"])[data-jn-has~="slider"] {
      background:transparent!important;box-shadow:none!important;
    }
-   & [data-model-picker-power-slider] [class*="Tick-"]:hover {scale:1!important;transform:translate(-50%,-50%)!important;filter:none!important}
+   & [data-model-picker-power-slider] [class*="Tick-"][data-locked]:hover {scale:1!important;transform:translate(-50%,-50%)!important;filter:none!important}
    & :is([data-jn-usage],#meterTip),
    &[data-jn-meter-open] [data-radix-popper-content-wrapper] > :is([role="dialog"],[role="menu"]) {
      background:var(--jn-glass) padding-box,var(--jn-spectrum) border-box!important;

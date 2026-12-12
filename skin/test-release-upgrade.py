@@ -46,7 +46,11 @@ def verify(version, archive, tmp):
     (old / 'art/audio/custom.mp3').write_bytes(b'user voice')
     (new / 'art/stickers/custom.png').write_bytes(b'shipped sticker')
     (new / 'art/audio/custom.mp3').write_bytes(b'shipped voice')
-    cfg.update(art=['01-four.webp'], pool=['custom.png'], voices={'custom.png':'custom'})
+    (old / 'art/albums/extra.webp').write_bytes(b'added album')
+    (old / 'art/stickers/01-done.png').write_bytes(b'replaced sticker')
+    (old / 'art/audio/done.mp3').write_bytes(b'personal clip')
+    cfg.update(art=['extra.webp', '01-four.webp'], pool=['custom.png', '01-done.png'],
+               voices={'custom.png': 'custom', '01-done.png': 'done'})
     cfg['events']['done'] = 'custom.png'
     cfg_path.write_text(json.dumps(cfg), encoding='utf8')
     env = dict(os.environ, APPDATA=str(profile), HOME=str(profile), XDG_CONFIG_HOME=str(profile))
@@ -55,17 +59,25 @@ def verify(version, archive, tmp):
     assert version in upgrade()
     out = new / 'art/media.json'
     result = json.loads(out.read_bytes())
-    stamp, = result['pool']
-    album, = result['art']
+    stamp, replaced = result['pool']
+    added, album = result['art']
+    assert (new / 'art/albums' / added).read_bytes() == b'added album'
+    assert (new / 'art/stickers' / replaced).read_bytes() == b'replaced sticker'
+    assert (new / 'art/audio' / (result['voices'][replaced] + '.mp3')).read_bytes() == b'personal clip'
+    for rel in ('stickers/01-done.png', 'audio/done.mp3'):
+        assert (new / 'art' / rel).read_bytes() == (ROOT / 'art' / rel).read_bytes()
     assert result['events']['done'] == stamp
     for path, want in [(f'albums/{album}', b'user album'), (f'stickers/{stamp}', b'user sticker'),
                        ('stickers/custom.png', b'shipped sticker'), ('audio/custom.mp3', b'shipped voice'),
                        ('audio/'+result['voices'][stamp]+'.mp3', b'user voice')]:
         assert (new / 'art' / path).read_bytes() == want, path
     assert (new / 'art/albums/01-four.webp').read_bytes() == (ROOT / 'art/albums/01-four.webp').read_bytes()
-    before = out.read_bytes()
+    def snapshot():
+        return {p.relative_to(new): sha1(p.read_bytes()).hexdigest()
+                for p in (new / 'art').rglob('*') if p.is_file()}
+    before = snapshot()
     upgrade()
-    assert out.read_bytes() == before
+    assert snapshot() == before
     print(f'{version}: {Path(archive).name} passed')
 
 

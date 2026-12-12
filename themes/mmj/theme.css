@@ -13,6 +13,8 @@ html[data-jn-band="mmj"] {
   --jn-art-opening: url(@opening.svg);
   --jn-art-divider: url(@divider.svg);
   --jn-art-project-closed: url(@project-closed.svg);
+  --jn-orbit-fill:linear-gradient(106deg,#2872dd 0%,#1da9cf 37%,#57e6cd 68%,#0bae9f 100%);
+  --jn-orbit-ink:#086860;
   --jn-highlight: #99eedd;
   --jn-peach: #ffccaa;
   --jn-pink: #ffaacc;

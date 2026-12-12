@@ -29,7 +29,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.3.0';
+export const version='0.3.1';
 // Order determines the next ticket. Scope each band's artwork to html[data-jn-band].
 export function css(lazy=false){
  const source=expand(fs.readFileSync(new URL('./style.css',import.meta.url),'utf8'));

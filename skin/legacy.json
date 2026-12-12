@@ -80,5 +80,61 @@
         "smile": "12-smile.png"
       }
     }
+  },
+  "0.3": {
+    "files": {
+      "albums/01-four.webp": "feffd4b79cb4dbab1af2800d89414faeb5bcff70",
+      "albums/02-five.webp": "df2ba1fbf6ce3c980b84fab87a5259e8f3d13a49",
+      "albums/03-six.webp": "21cb86d2153a377c250bfb3a96a599cd62c89c4c",
+      "audio/album.mp3": "d7c19aef50c141333f4ca24a06642003124755af",
+      "audio/back.mp3": "2b4e5be3108e634f052ab8f7793843486030b0ac",
+      "audio/cheer.mp3": "83d59f3875b6d7175a5cb1f0d445a81b20c0629f",
+      "audio/done.mp3": "60a3131b2199748f4fddd1bcca3092e4a90017e5",
+      "audio/empty.mp3": "bb1d03c2f845cfa7dba74a82977c669f9d6ff43d",
+      "audio/long.mp3": "f3374f6120fdb8970dec61d0835f9f6cdfc205ff",
+      "audio/menu.mp3": "ef514ce91825f3b5c994b80a6b5c984da14e4d44",
+      "audio/new.mp3": "6879280ece93d41bb830d3681b3e070bbb21fd32",
+      "audio/notice.mp3": "ea57692d302fc3bbf398f1788877d6986d243642",
+      "audio/pass.mp3": "069d405fe33647ed62a937ea2b277967db08fb9b",
+      "audio/retry.mp3": "e779a5cdb4ea1f8416a7838e318ba767b0fcb2c9",
+      "audio/save.mp3": "a56eddffd47d0c3f4be4f8d299c919821e6ee20e",
+      "audio/send.mp3": "d3f9457414461c4309bd468eba02527c4d4938ed",
+      "audio/smile.mp3": "e637bc1098916ad9293393a30e9094213fdfffe8",
+      "audio/stage.mp3": "144f7d8a4b13f802dd87ab6c1163ffb2f9c10668",
+      "audio/start.mp3": "69b96c492b44e768e2b0d7a171fea7a2caaa8a01",
+      "audio/tap.mp3": "1bd80aa91a5e568b93bf191c1c8f03f8671c9d97",
+      "audio/thanks.mp3": "539a83ed4f6f6237ac1855ca92893a76ef17e9a6",
+      "audio/wait.mp3": "7677fb18e6810ab2c95b8e7842bef8b4c6cbe0c7",
+      "audio/welcome.mp3": "ac1b21d45ddf7ddf498f92ad42d7387736e2a076",
+      "stickers/01-done.png": "954920f728e4ff2e8b66df719cfd436234a9d430",
+      "stickers/02-welcome.png": "fe20e673e3dc7367a051d78ed613ba7fe568beb5",
+      "stickers/03-thanks.png": "f32797e10bc15e7db3e58e4dbcb97c45ed81a66c",
+      "stickers/04-empty.png": "45760ece9e427e76aeda4d472d3e175fc12fcaff",
+      "stickers/05-start.png": "4a350adb301ad6bf92f340a3c014bbe588554b78",
+      "stickers/06-wait.png": "d2e6f4f2483377c377bfe938181b2279f386014c",
+      "stickers/07-retry.png": "1185fb2d7d112f9751656d55fb7f83df46c05d8a",
+      "stickers/08-pass.png": "d4df0ebe9fa746a6c79bf1e2ac9762d8595ac544",
+      "stickers/09-cheer.png": "358b9004629e8e2f4e51729cd300b08e0131172c",
+      "stickers/10-stage.png": "6a815e869cc54e8dcc7754a0eda8e3687648ed40",
+      "stickers/11-save.png": "a26b207f641faeea0d1f73d39aa1642133663718",
+      "stickers/12-smile.png": "ebfd298926326895529544e185dce7f8c33a349f"
+    },
+    "media": {
+      "albums": "cycle",
+      "stickers": "cycle",
+      "events": {
+        "start": "05-start.png",
+        "wait": "06-wait.png",
+        "steer": "05-start.png",
+        "done": "01-done.png",
+        "retry": "07-retry.png",
+        "thanks": "03-thanks.png",
+        "empty": "04-empty.png",
+        "cheer": "09-cheer.png",
+        "stage": "10-stage.png",
+        "save": "11-save.png",
+        "smile": "12-smile.png"
+      }
+    }
   }
 }
