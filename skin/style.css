@@ -221,7 +221,7 @@
    --jn-base:transparent;
    --jn-shadow:none;
    --jn-radius:0px;
-   &:is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])) {--jn-radius:var(--jn-button-radius,50%);--jn-action:var(--jn-send-button-art,url(@solid-send-button.svg));--jn-base:var(--jn-send-base,#55517a);--jn-shadow:0 1px 4px #12142033;}
+   &:is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])) {--jn-radius:var(--jn-send-radius,var(--jn-button-radius,50%));--jn-action:var(--jn-send-button-art,url(@solid-send-button.svg));--jn-base:var(--jn-send-base,#55517a);--jn-shadow:0 1px 4px #12142033;}
    &:is([aria-label="停止" i],[aria-label="停止生成" i],[aria-label="停止响应" i],[aria-label="Stop" i],[aria-label="Stop generation" i],[aria-label="Stop generating" i]) {--jn-action:var(--jn-stop-art,url(@solid-stop.svg));--jn-radius:var(--jn-button-radius,19%);}
    &:is([aria-label="暂停" i],[aria-label="Pause" i]) {--jn-action:var(--jn-pause-art,url(@solid-pause.svg));}
    &:is([aria-label="继续" i],[aria-label="恢复" i],[aria-label="Resume" i]) {--jn-action:var(--jn-resume-art,url(@solid-resume.svg));}
@@ -234,15 +234,15 @@
    border-radius:var(--jn-radius)!important;box-shadow:var(--jn-shadow)!important;
    &:is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])):not([data-composer-voice-start="true"]) {background-size:100% 100%!important}
    & svg,[data-loading-indicator] {opacity:0!important}
-   &[aria-busy="true"] {filter:brightness(.88);box-shadow:0 0 0 2px #99eedd66!important}
+   &[aria-busy="true"] {filter:brightness(.88);box-shadow:0 0 0 2px var(--jn-action-busy,#99eedd66)!important}
 
    &:enabled:not([aria-disabled="true"]):is(:hover,:focus-visible) {
-     filter:brightness(1.09) drop-shadow(0 0 3px #9ae8de59)
+     filter:brightness(1.09) drop-shadow(0 0 3px var(--jn-action-hover,#9ae8de59))
    }
    /* Follow the painted silhouette, including the small clover outside the ring. */
    &:enabled:not([aria-disabled="true"]):focus-visible {
      outline:none!important;
-     filter:brightness(1.12) drop-shadow(0 0 1px #a5ffeb) drop-shadow(0 0 3px #81efda) drop-shadow(0 0 5px #81efda99)!important;
+     filter:brightness(1.12) var(--jn-action-focus,drop-shadow(0 0 1px #a5ffeb) drop-shadow(0 0 3px #81efda) drop-shadow(0 0 5px #81efda99))!important;
    }
    @media (prefers-reduced-motion:no-preference) {
      &:enabled:not([aria-disabled="true"]) {
@@ -1337,15 +1337,20 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
  }
 }
 
-/* Use the space beside the logo once. When a timer follows the queue,
-   the queue stays above it and the timer keeps its native appearance. */
+/* Native standalone timers use the above-composer portal on newer builds.
+   Move its slot, never a timer inside shared task controls. An intervening
+   queue or question needs its own row and must keep the logo's headroom. */
 @media screen and (min-height:461px) and (forced-colors:none) {
  html:is(.dark,[data-theme="dark"]) main[data-app-shell-main-surface]
  [data-codex-composer-root][data-composer-placement=thread][data-jn-side-rail][data-jn-has~="marked"]:not([data-jn-has~="question"])
- > [role=timer]:has(+ [data-codex-composer-reference-drop-target]) {
-   position:relative;z-index:1;justify-content:flex-start;
-   width:max-content;max-width:calc(100% - var(--jn-shoulder) - 32px);
-   margin:0 0 calc(-1 * var(--jn-headroom)) 16px;
+ > :is([role=timer]:has(+ [data-codex-composer-reference-drop-target]),
+       [data-above-composer-portal]:has(> [data-composer-timer-only]:only-child)) {
+   position:relative;z-index:1;justify-content:flex-start;align-self:flex-start;
+   box-sizing:border-box;width:max-content;max-width:calc(100% - var(--jn-shoulder) - 32px);
+   margin:0 0 0 16px;padding-inline:0;
+   &:has(~ [data-codex-composer-reference-drop-target]):not(:has(~ :not(:empty,[hidden]) ~ [data-codex-composer-reference-drop-target])) {
+     margin-bottom:calc(-1 * var(--jn-headroom));
+   }
  }
 }
 
@@ -1654,23 +1659,23 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
    form.rounded-3xl[data-jn-has~="escape"],
    :is([data-turn-key],[data-history-message-id],[data-message-author-role]) form[data-jn-has~="editable"]
  )[data-jn-has~="submit"]:not([data-jn-has~="other"]) {
-   --edit-rim:inset 0 0 0 1.5px #a8ddcf80,inset 0 2px 0 #dcfff348,inset 0 -2px 0 #548b8366;
-   background:linear-gradient(120deg,#34474f,#23383f 43%,#21443f),#243b40!important;
-   border-radius:22px!important;color:#edf8f6!important;
+   --edit-rim:var(--jn-edit-rim,inset 0 0 0 1.5px #a8ddcf80,inset 0 2px 0 #dcfff348,inset 0 -2px 0 #548b8366);
+   background:var(--jn-edit-fill,linear-gradient(120deg,#34474f,#23383f 43%,#21443f),#243b40)!important;
+   border-radius:22px!important;color:var(--jn-edit-text,#edf8f6)!important;
    box-shadow:var(--edit-rim),0 5px 16px #07172226!important;
    transition:box-shadow .22s ease;
-   &:focus-within {box-shadow:var(--edit-rim),0 0 0 1px #94e4ca59,0 3px 15px #73dfbc14!important}
-   & [data-codex-escape-boundary].overflow-y-auto {padding:17px 20px 6px!important;scrollbar-color:#84b9ad77 transparent}
-   & :is([contenteditable=true],textarea) {background:transparent!important;color:#f2f8f7!important;caret-color:#9defd7;line-height:1.6}
-   & :is([contenteditable=true],textarea)::selection {background:#45786e;color:white}
+   &:focus-within {box-shadow:var(--edit-rim),var(--jn-edit-glow,0 0 0 1px #94e4ca59,0 3px 15px #73dfbc14)!important}
+   & [data-codex-escape-boundary].overflow-y-auto {padding:17px 20px 6px!important;scrollbar-color:var(--jn-edit-scroll,#84b9ad77) transparent}
+   & :is([contenteditable=true],textarea) {background:transparent!important;color:var(--jn-edit-text,#f2f8f7)!important;caret-color:var(--jn-edit-action,#9defd7);line-height:1.6}
+   & :is([contenteditable=true],textarea)::selection {background:var(--jn-edit-selection,#45786e);color:white}
    & div[data-jn-has~="submit-row"] {
      display:flex;justify-content:flex-end;flex-wrap:wrap;align-items:center;
      padding:4px 16px 15px!important;gap:9px!important;
-     & > button {min-height:32px;padding-inline:16px!important;border:0!important;border-radius:16px!important;background:#293d46!important;color:#e1f2f0!important;box-shadow:inset 0 0 0 1px #acd9d347!important}
-     & > button[type=submit] {background:#9ce5cf!important;color:#15342f!important;font-weight:600}
-     & > button[type=submit]:not([aria-busy=true]):not([data-jn-has~="symbol"])::before {content:"";position:static;display:inline-block;flex:none;width:16px;height:16px;margin-right:6px;background:#184d41;mask:var(--jn-art-leaf,none) center/contain no-repeat;pointer-events:none}
+     & > button {min-height:32px;padding-inline:16px!important;border:0!important;border-radius:16px!important;background:var(--jn-edit-neutral,#293d46)!important;color:var(--jn-edit-text,#e1f2f0)!important;box-shadow:inset 0 0 0 1px var(--jn-edit-edge,#acd9d347)!important}
+     & > button[type=submit] {background:var(--jn-edit-action,#9ce5cf)!important;color:var(--jn-edit-ink,#15342f)!important;font-weight:600}
+     & > button[type=submit]:not([aria-busy=true]):not([data-jn-has~="symbol"])::before {content:"";position:static;display:inline-block;flex:none;width:16px;height:16px;margin-right:6px;background:var(--jn-edit-ink,#184d41);mask:var(--jn-art-leaf,none) center/contain no-repeat;pointer-events:none}
      & > button:enabled:hover {filter:brightness(1.1)}
-     & > button:focus-visible {outline:2px solid #c1f6e7;outline-offset:2px}
+     & > button:focus-visible {outline:2px solid var(--jn-edit-action,#c1f6e7);outline-offset:2px}
      & > button:disabled {opacity:.5}
    }
    @media(max-width:560px) {
@@ -1918,7 +1923,17 @@ html dialog[data-jn-design][open] {
  color:#eff8fa;background:linear-gradient(125deg,#2b3043,#1c2a38 55%,#20383c);
  border:1px solid #a9e6d954;border-radius:22px;box-shadow:inset 0 1px #eaffff18,0 16px 54px #040b1666;
  font:14px/1.5 system-ui;color-scheme:dark;pointer-events:auto;-webkit-app-region:no-drag;
- &::backdrop {background:#070e1c85}
+ &::backdrop {background:#070e1c;opacity:.52}
+ /* Let the next ticket rise before the new colors appear. Only the dialog
+    and its existing backdrop fade. No screenshot of the conversation. */
+ &[data-jn-exchange]::backdrop {transition:opacity .21s ease-out}
+ &[data-jn-exchange=out]::backdrop {opacity:.82;transition:opacity .21s ease-in .22s}
+ &[data-jn-exchange=out] .jn-caption {opacity:0;transition:opacity .15s ease-in .09s}
+ &[data-jn-exchange=in]::before {
+   content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;
+   background:var(--jn-previous-panel);animation:jn-band-fade .2s ease-in-out both
+ }
+ &[data-jn-exchange=in] .jn-caption {animation:jn-band-fade .18s ease-in reverse both}
  & header,& footer,& .jn-release-row {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
  & header strong {font-size:17px;padding-left:29px;background:var(--jn-art-leaf,none) left center/22px no-repeat}
  & button,& a {cursor:pointer;transition:background-color .14s;touch-action:manipulation}
@@ -1966,9 +1981,26 @@ html dialog[data-jn-design][open] {
  @media(prefers-reduced-motion:no-preference){
    & .jn-pass[data-glint]::after {animation:jn-pass-light .85s ease-out}
  }
- & .jn-caption {display:flex;justify-content:space-between;align-items:center;padding:15px 4px 4px;gap:8px}
- & .jn-caption b {font:italic 800 16px system-ui;color:var(--jn-band-accent);padding-left:26px;background:var(--jn-art-leaf,none) left center/19px no-repeat}
- & .jn-caption span {color:#bbccd5;font-variant-numeric:tabular-nums}
+ & .jn-caption {display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px 2px}
+ & .jn-current {display:flex;align-items:center;gap:12px;min-width:0}
+ & .jn-current b {font:italic 800 clamp(14px,3.45cqw,16px)/1.5 system-ui;color:var(--jn-band-accent);padding-left:26px;background:var(--jn-art-leaf,none) left center/19px no-repeat}
+ & .jn-current span {font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#b8c5d4}
+ & .jn-tear-hint:not([hidden]) {
+   display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 7.5cqw 6px 6px;
+   font:600 13px/20px system-ui;color:var(--jn-band-accent);background:transparent;border-radius:8px
+ }
+ & .jn-tear-hint svg {width:32px;height:27px;margin:-16px 0 0;stroke-linejoin:round;stroke-width:1.65}
+ & .jn-tear-hint:is(:hover,:focus-visible) {color:#fff}
+ & .jn-tear-hint:focus-visible {outline:2px solid var(--jn-band-accent);outline-offset:1px}
+ @container (max-width:390px) {
+   & .jn-current {gap:6px}
+   & .jn-tear-hint:not([hidden]) {padding-right:5cqw;gap:4px}
+ }
+ @container (max-width:378px) {
+   & .jn-caption {flex-direction:column;align-items:stretch;gap:2px;padding-top:6px}
+   & .jn-tear-hint {order:-1;align-self:flex-end}
+   & .jn-current {justify-content:space-between}
+ }
  & .jn-summary {width:100%;text-align:right;border-top:1px solid #bfded62b;margin-top:12px;padding:14px 2px 0;background:none;color:#b8cdd7;font-size:13px;white-space:pre-wrap}
  & .jn-summary[hidden]{display:none}
  & .jn-summary:hover {color:var(--jn-band-accent)}
@@ -1994,6 +2026,7 @@ html dialog[data-jn-design][open] {
 }
 @keyframes jn-design-in {from{opacity:0;transform:translateY(5px)}}
 @keyframes jn-pass-light {to{background-position:-15% 0}}
+@keyframes jn-band-fade {from{opacity:1}to{opacity:0}}
 
 html[data-jn-update] :is(button[data-jn-logo] > .jn-emblem,.jn-design)::before {
  content:'✦';position:absolute;right:0;top:0;color:#ffdc83;font:18px/1 system-ui;

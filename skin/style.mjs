@@ -1517,10 +1517,16 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        add(stub,'i');add(stub,'span');add(stub,'em');
        const deep=back.cloneNode(true);deep.classList.add('jn-deep');
        pass.append(back,deep);
-       const caption=add(page,'div');caption.className='jn-caption';caption.setAttribute('aria-live','polite');
-       const name=add(caption,'b'),count=add(caption,'span');
-       const reduced=()=>matchMedia('(prefers-reduced-motion:reduce)').matches||!effects.motion;
+       const caption=add(page,'div');caption.className='jn-caption';
+       const current=add(caption,'div');current.className='jn-current';current.setAttribute('aria-live','polite');
+       const name=add(current,'b'),count=add(current,'span');
+       const hint=add(caption,'button');hint.className='jn-tear-hint';hint.type='button';hint.hidden=bands.length<2;
+       icon(hint,'M2 21C13 21 20 16 20 3M13.5 9 20 2l6 7');
+       hint.firstChild.setAttribute('viewBox','0 0 28 24');
+       hint.prepend('撕下切换主题');
+       const reduced=()=>html.dataset.reducedMotion==='true'||matchMedia('(prefers-reduced-motion:reduce)').matches||!effects.motion;
        let active=true,locked=false,start=null,drag=0,ignoreClick=false;
+       const endExchange=()=>{delete d.dataset.jnExchange;d.style.removeProperty('--jn-previous-panel')};
        // Rasterize once at the display's pixel density. Transforms during a tear
        // only move the finished print; they never resample the original each frame.
        const prints=new Map();
@@ -1620,8 +1626,9 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
          const item=bands[band],next=bands[(band+1)%bands.length];
          name.textContent=item.name;count.textContent=(band+1)+' / '+bands.length;
          stub.querySelector('span').textContent=String(band+1).padStart(2,'0');
-         stub.title=bands.length===1?'目前只有这一组，撕下后会换回同一张票':'下一组 · '+next.name;
-         stub.setAttribute('aria-label','撕下票根，'+stub.title);
+         stub.title=bands.length===1?'目前只有这一组，撕下后会换回同一张票':'点击或向下拖动，切换到'+next.name;
+         stub.setAttribute('aria-label',bands.length===1?stub.title:'撕下票根，切换到'+next.name);
+         hint.title='切换到'+next.name;
          const logo=stub.querySelector('i');
          const src=getComputedStyle(logo).getPropertyValue('--jn-unit')||getComputedStyle(pass).getPropertyValue('--jn-default-unit');
          dress(stub,band,src);
@@ -1648,63 +1655,81 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
          return 'polygon(0 0,'+points.join(',')+',0 100%)';
        }
        async function tear(){
-         if(locked||!active)return;
-         locked=true;
-         const seq=++selection,nextIndex=(band+1)%bands.length,prepared=prepareNext();
+         if(locked||!active||start!==null)return;
+         const seq=++selection,nextIndex=(band+1)%bands.length;
+         const valid=()=>active&&d.open&&!signal.aborted&&selection===seq;
+         const moves=[];
+         const finish=()=>{for(const a of moves.splice(0))a.cancel();reset()};
+         locked=true;pass.removeAttribute('data-glint');pass.setAttribute('aria-busy','true');
          try{
+           // Wait for the actual destination before playing the cue or tearing the front.
+           const sheet=await prepareNext();
+           if(!valid())return;
+           if(!sheet){reserve=null;return}
+           const change=nextIndex!==band;
+           if(change)play('switch_'+bands[nextIndex].id,'fx',true);
            if(!reduced()){
+             if(change&&!document.hidden){
+               d.style.setProperty('--jn-previous-panel',getComputedStyle(d).backgroundImage);
+               d.dataset.jnExchange='out';
+             }
              const split=animate(stub,[{transform:getComputedStyle(stub).transform,opacity:1},
                {offset:.55,transform:'translate(4px,12px) rotate(7deg) scale(.94)',opacity:.8},
-               {transform:'translate(24px,42px) rotate(15deg) scale(.9)',opacity:0}],330);
-             const edge=animate(body,Array.from({length:17},(_,i)=>({clipPath:seam(drag+(1-drag)*i/16)})),210);
+               {transform:'translate(24px,42px) rotate(15deg) scale(.9)',opacity:0}],250);
+             moves.push(split,animate(body,Array.from({length:17},(_,i)=>({clipPath:seam(drag+(1-drag)*i/16)})),185));
              await split.finished;
-             const ready=await prepared;
-             if(!active||selection!==seq||!ready){
-               split.cancel();edge.cancel();reserve=null;return;
-             }
+             if(!valid())return;
              const out=animate(body,[{opacity:1,transform:getComputedStyle(body).transform},{transform:'translateX(-15%) rotate(-3deg)',opacity:0}],145);
-             const lift=animate(deep,[{transform:'var(--jn-third)',filter:'brightness(.62)'},{transform:'var(--jn-second)',filter:'brightness(.8)'}],360);
+             const lift=animate(deep,[{transform:'var(--jn-third)',filter:'brightness(.62)'},{transform:'var(--jn-second)',filter:'brightness(.8)'}],250);
              const rise=animate(back,[
                {transform:'var(--jn-second)',filter:'brightness(.8)'},
-               {offset:.52,transform:'translate(-.35%,-1.1%) rotate(-1.5deg) scale(1.006)',filter:'brightness(1)'},
+               {offset:.56,transform:'translate(-.35%,-1.1%) rotate(-1.5deg) scale(1.006)',filter:'brightness(1)'},
                {transform:'none',filter:'brightness(1)'}
-             ],360);
+             ],250);
+             moves.push(out,lift,rise);
              await rise.finished;
-             if(!active)return;
-             split.cancel();edge.cancel();out.cancel();rise.cancel();lift.cancel();
+             if(!valid())return;
            }
-           if(!active)return;
-           const sheet=await prepared;
-           if(!active||!sheet||selection!==seq){reserve=null;return}
-           reset();await selectBand(nextIndex,true,sheet,seq,()=>active);if(!active)return;render();
+           finish();
+           if(!await selectBand(nextIndex,true,sheet,seq,valid)||!valid())return;
+           render();
            if(!reduced()){
-             const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],190);
-             await incoming.finished;incoming.cancel();
+             if(d.dataset.jnExchange)d.dataset.jnExchange='in';
+             const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],210);
+             moves.push(incoming);
+             await incoming.finished;
            }
          }catch(e){if(e.name!=='AbortError')throw e}
-         finally{reset();drag=0;locked=false}
+         finally{
+           finish();drag=0;locked=false;pass.removeAttribute('aria-busy');
+           if(active)endExchange();
+         }
        }
-       stub.onpointerenter=()=>pass.toggleAttribute('data-glint',true);
-       stub.onpointerleave=()=>pass.removeAttribute('data-glint');
+       hint.onclick=tear;
+       stub.onpointerenter=hint.onpointerenter=()=>{if(!locked&&!reduced())pass.setAttribute('data-glint','')};
+       stub.onpointerleave=hint.onpointerleave=()=>pass.removeAttribute('data-glint');
        stub.onpointerdown=e=>{
          pass.removeAttribute('data-glint');
          if(locked||!e.isPrimary||e.button!==0)return;
-         ignoreClick=false;start=e.clientY;drag=0;stub.setPointerCapture(e.pointerId);
+         ignoreClick=false;start={x:e.clientX,y:e.clientY};drag=0;stub.setPointerCapture(e.pointerId);
        };
        stub.onpointermove=e=>{
          if(start===null||!stub.hasPointerCapture(e.pointerId))return;
-         drag=Math.max(0,Math.min(1,(e.clientY-start)/72));
+         // A pull returned to its starting point must not turn into a click.
+         const dy=e.clientY-start.y;
+         if(Math.abs(dy)>4||Math.abs(e.clientX-start.x)>4)ignoreClick=true;
+         drag=Math.max(0,Math.min(1,dy/72));
          if(!reduced()){body.style.clipPath=seam(drag);body.style.transform='translateX('+(-drag*3)+'%)';stub.style.transform='translate('+(-drag*4)+'%,'+drag*4+'px) rotate('+(drag*4)+'deg) scale('+(1-drag*.06)+')'}
        };
        stub.onpointerup=()=>{
          if(start===null)return;
          start=null;
-         if(drag>.06){ignoreClick=true;if(drag>.42)tear();else reset()}
+         if(ignoreClick){if(drag>.42)tear();else{reset();drag=0}}
        };
-       stub.onlostpointercapture=()=>{if(start!==null){start=null;reset()}};
+       stub.onlostpointercapture=()=>{if(start!==null){start=null;drag=0;reset()}};
        stub.onclick=e=>{if(!ignoreClick||!e.detail)tear();ignoreClick=false};
        return ()=>{
-         active=false;reserve=null;sizes.disconnect();
+         active=false;reserve=null;endExchange();sizes.disconnect();
          for(const {canvas,url,fit} of prints.values()){
            if(!canvas.parentNode)continue;
            canvas.remove();ticketPrints.set(fit,{url,canvas});
@@ -1808,7 +1833,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
            if(detail.item){
              const item=detail.item,id=item.name,v=obj(catalog.voices)[id]??'default';
              const ownClip=n=>Number(Object.hasOwn(currentBand.voiceLabels||{},n));
-             const clips=Object.keys(audio).filter(n=>!['tap','menu','send','notice','back'].includes(n)).sort((a,b)=>ownClip(b)-ownClip(a));
+             const clips=Object.keys(audio).filter(n=>!['tap','menu','send','notice','back'].includes(n)&&!bands.some(b=>n==='switch_'+b.id)).sort((a,b)=>ownClip(b)-ownClip(a));
              const choices=[['default','跟随默认'],['','无语音'],...clips.map(n=>[n,voiceName(n)])];
              for(const [n,title] of choices){
                const row=add(list,'div');row.className='jn-track';

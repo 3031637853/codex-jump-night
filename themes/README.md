@@ -8,7 +8,7 @@ Jump Night 自带 [MMJ](mmj/README.md) 和 [25点，Nightcord见。](n25/theme.j
 
 1. 在 themes 下新建目录，名称以小写英文字母开头，后面可以用小写字母、数字和连字符。用 [theme.json](mmj/theme.json) 和 [theme.css](mmj/theme.css) 作模板。组名、票面、队徽、强调色按新组合填写，生日和长任务特例可省略。
 2. 将 CSS 根选择器改为 `html[data-jn-band="目录名"]`，使用双引号。背景只需在这一处设置 `--jn-sky: url(@文件名.svg);`。图片路径相对于 art，样式内的 @ 引用支持 SVG、PNG、WebP。队徽由 logo 自动生成 --jn-unit。
-3. 在 [art/media.json](../art/media.json) 的 themes 下用相同 ID 配置轮播和事件。MMJ 保留顶层字段。所有乐队共用 [素材库](../art/README.md)，同一张图只存一次，表情对应的语音仍由顶层 voices 绑定。若该组合需要专属操作音效，可在对应乐队的 audio 下按 tap、menu、send、notice、back 填写音频名，不带扩展名。
+3. 在 [art/media.json](../art/media.json) 的 themes 下用相同 ID 配置轮播和事件。MMJ 保留顶层字段。所有乐队共用 [素材库](../art/README.md)，同一张图只存一次，表情对应的语音仍由顶层 voices 绑定。若该组合需要专属操作音效，可在对应乐队的 audio 下按 tap、menu、send、notice、back 填写音频名，不带扩展名。 撕票时会按目标乐队 ID 播放 `art/audio/switch_<ID>.mp3`，例如 `switch_n25.mp3`。没有这段音频也能切换。
 4. 执行 `node skin/preview.mjs`，打开仓库根目录的交互预览，右键队徽进入设置，撕票测试来回切换。桌面端需要重启启动器才能发现新目录。
 
 ## 哪些跟随乐队

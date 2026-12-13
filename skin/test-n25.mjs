@@ -25,9 +25,11 @@ try {
    await p.goto(new URL('fixture.html',import.meta.url).href+hash);
    await p.exposeFunction('jnTest',(op,arg)=>op==='theme'?themeBundle(arg):job(op,arg));
    await p.evaluate(()=>{
+     window.switchSounds=[];
      window.__jnWakeArt=msg=>{
        if(!msg?.startsWith('/job/'))return;
        const [id,k,arg]=JSON.parse(__jnJobs.shift().slice(5));
+       if(k==='audio'&&arg.startsWith('switch_'))switchSounds.push(arg);
        jnTest(k,arg).then(result=>__jnReply(id,result));
      };
      const f=document.querySelector('footer');
@@ -46,12 +48,15 @@ try {
    await p.waitForFunction(()=>getComputedStyle(document.querySelector('.jn-under:not(.jn-deep) .jn-tear i')).backgroundImage.startsWith('url('));
    assert.equal(await queued.getAttribute('data-ticket-band'),id);
    const logo=await queued.locator('i').evaluate(e=>getComputedStyle(e).backgroundImage);
+   const requested=await p.evaluate(()=>switchSounds.slice());
+   const cue='switch_'+id;
    await p.click('button.jn-tear');
    await p.waitForSelector('html[data-jn-band="'+id+'"]',{state:'attached'});
    await p.waitForFunction(()=>!document.querySelector('.jn-pass').getAnimations({subtree:true}).length);
    assert.equal(await p.locator('button.jn-tear').getAttribute('data-ticket-band'),id);
    assert.equal(await p.locator('button.jn-tear i').evaluate(e=>getComputedStyle(e).getPropertyValue('--jn-pass-logo').trim()===window.getComputedStyle(e).getPropertyValue('--jn-unit').trim()),true);
    assert.ok(logo.length>1000);
+   assert.deepEqual(await p.evaluate(()=>switchSounds),requested.includes(cue)?requested:[...requested,cue]);
    await p.keyboard.press('Escape');
    assert.equal(preferences().band,id);
  }
@@ -283,8 +288,8 @@ try {
    const send=e.querySelector('[data-markdown-copy]');
    send.setAttribute('aria-label','引导');send.textContent='引导';
  });
- // Current Codex puts a native timer immediately before the composer. It can
- // follow a queue. Both rows must remain usable when the panel shrinks.
+ // The older desktop layout places the timer after a queue. Keep coverage
+ // here alongside the portal layout in test-theme-surfaces.mjs.
  async function testTimer(page,withQueue){
    await page.evaluate(()=>{
      const editor=document.querySelector('footer [class*="ComposerLayoutRoot-"]');

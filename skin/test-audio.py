@@ -14,7 +14,10 @@ with sync_playwright() as pw:
         AudioBufferSourceNode.prototype.start=function(...args){plays.push(this.buffer.duration);return start.apply(this,args)}""")
         p.goto((root/'交互预览.html').as_uri())
         data=[base64.b64encode(f.read_bytes()).decode() for f in (root/'art/audio').glob('*.mp3')]
-        clips={f.stem for f in (root/'art/audio').glob('*.mp3')}-{'tap','send','back','notice','menu'}
+        effects={'tap','send','back','notice','menu','switch_mmj','switch_n25'}
+        files={f.stem for f in (root/'art/audio').glob('*.mp3')}
+        assert effects<=files
+        clips=files-effects
         stamps=[f.stem.split('-',1)[1] for f in (root/'art/stickers').glob('*.png')]
         assert len(stamps)==40 and len(set(stamps))==40 and set(stamps)==clips
         assert p.evaluate("""async files=>{
@@ -56,6 +59,35 @@ with sync_playwright() as pw:
         p.reload()
         p.evaluate("""()=>{const el=document.createElement('button');el.ariaLabel='新聊天';document.body.append(el);el.click()}""")
         p.wait_for_function('plays.length===2')
+        # A small pull should spring back silently. Firing the hint twice
+        # during the same tear should play just one cue and save one change.
+        logo.click(button='right')
+        p.locator('.jn-design').click()
+        stub=p.locator('button.jn-tear')
+        hint=p.get_by_role('button',name='撕下切换主题',exact=True)
+        box=stub.bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        p.evaluate('plays.length=0')
+        for path in ([15], [49, 0]):
+            p.mouse.move(x,y)
+            p.mouse.down()
+            for dy in path:
+                p.mouse.move(x,y+dy,steps=3)
+            p.mouse.up()
+            assert p.evaluate("!plays.length&&!document.querySelector('.jn-pass[aria-busy]')")
+        hint.evaluate('(el)=>{el.click();el.click()}')
+        p.wait_for_selector('[data-jn-exchange=out]',state='attached')
+        p.wait_for_selector('html[data-jn-band=n25] .jn-pass:not([aria-busy])')
+        assert p.evaluate('plays.length===1 && plays[0]>.6 && plays[0]<1')
+        p.keyboard.press('Escape')
+        logo.click(button='right')
+        panel.get_by_role('button',name='全部静音').click()
+        p.locator('.jn-design').click()
+        p.emulate_media(reduced_motion='reduce')
+        p.evaluate('plays.length=0')
+        stub.press('Enter')
+        p.wait_for_selector('html[data-jn-band=mmj] .jn-pass:not([aria-busy])')
+        assert p.evaluate("!plays.length&&!document.querySelector('[data-jn-exchange]')")
         assert not errors,errors
         print(f'{len(data)} clips decoded, logo, preview, mute, persistence, approval and new chat passed')
     finally:

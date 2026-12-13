@@ -72,7 +72,7 @@ MMJ 沿用早期版本的顶层字段。25 时的个人选择写在 themes.n25 �
 
 任务耗时达到 90 秒时，如果仍使用默认完成表情且没有手动指定语音，MMJ 会换成雫的「太好了呢」（08-pass.png），25 时会换成真冬的「游戏通关了呢」（30-mafuyu_clear.png）。给默认完成表情指定语音或静音，长任务就会保留原表情和你的选择。
 
-`tap`、`menu`、`send`、`notice` 和 `back` 是操作音效。若试听没有声音，可以先检查队徽右键菜单里的音量和静音开关。
+`tap`、`menu`、`send`、`notice`、`back` 和 `switch_<主题 ID>` 是操作音效。撕下票根时按即将切换到的主题选音，例如换到 25 时会播放 `switch_n25.mp3`。这些声音的音量和静音都在队徽右键菜单里调。
 
 ## 示例
 
@@ -186,3 +186,7 @@ MMJ 沿用早期版本的顶层字段。25 时的个人选择写在 themes.n25 �
 | send | [SE_DECIDE1_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_DECIDE1_old2.mp3) | 0–0.31 |
 | notice | [SE_UI_CHOICES_DECIDE](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_UI_CHOICES_DECIDE.mp3) | 0–1.48 |
 | back | [SE_CANCEL_old2](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_CANCEL_old2.mp3) | 0–0.28 |
+| switch_mmj | [se00807](https://storage.sekai.best/sekai-jp-assets/sound/scenario/se/se_pack00001/se00807.mp3) ＋ [SE_PLA_MOREMORE](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_PLA_MOREMORE.mp3) | 纸声从 0.017 起，叠加入场音的前 0.66 秒 |
+| switch_n25 | [se00807](https://storage.sekai.best/sekai-jp-assets/sound/scenario/se/se_pack00001/se00807.mp3) ＋ [SE_PLA_NIGHTCODE](https://storage.sekai.best/sekai-jp-assets/sound/menu/menu_common/SE_PLA_NIGHTCODE.mp3) | 纸声从 0.017 起，叠加入场音的前 0.66 秒 |
+
+两条切换音都为这套皮肤混制，入场音从撕票后约 0.23 秒开始，随新票出现逐渐淡出。
