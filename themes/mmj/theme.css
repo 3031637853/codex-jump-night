@@ -3,6 +3,7 @@ html[data-jn-band="mmj"] {
   --jn-sky: url(@sky.svg);
   --jn-art-score-soft: url(@score-soft.svg);
   --jn-art-stage-left: url(@stage-left.svg);
+  --jn-art-stage-right: url(@stage-right.svg);
   --jn-art-glass: url(@glass.svg);
   --jn-art-shafts: url(@shafts.svg);
   --jn-art-haze: url(@haze.svg);
@@ -22,4 +23,37 @@ html[data-jn-band="mmj"] {
   --jn-surface: #253442;
   --jn-raised: #293946;
   --jn-text: #e0e6ed;
+}
+
+@media screen and (forced-colors:none) {
+ html[data-jn-band="mmj"] main[data-jn-composer-page] > [data-jn-stage]::before {
+   content:"";position:absolute;overflow:clip;inset:50px auto 0 0;width:var(--jn-gutter-l);
+   background:var(--jn-art-stage-left) left 43px bottom 14% / clamp(0px,calc(100% - 54px),320px) auto no-repeat;
+   opacity:.74;mask-image:linear-gradient(transparent,#000 42px,#000 77%,transparent 98%);
+ }
+ /* The soft falloff is strongest directly below the two overhead beams.
+    The unlit part stays clear and all ink is still rendered by the app. */
+ html[data-jn-band="mmj"]:is(.dark,[data-theme="dark"]) main[data-jn-thread-page] > [data-jn-stage] > [data-jn-ambience] {
+   position:absolute;inset:0;pointer-events:none;
+   background:linear-gradient(180deg,#0e162400,#0e162430 16px,#0e1624a0 40px,#0e1624cd 56px,
+     #101427bb max(62px,16%),#10172898 36%,#10152489 52%,#101629a0 79%,#101529b7);
+   --mmj-room:min(var(--jn-gutter-l),var(--jn-gutter-r));
+   opacity:clamp(.72,calc(1.08 - var(--mmj-room) / 1050px),1);
+   mask-image:linear-gradient(90deg,transparent calc(var(--jn-gutter-l) - 320px),#000 var(--jn-gutter-l),
+     #000 calc(100% - var(--jn-gutter-r)),transparent calc(100% - var(--jn-gutter-r) + 350px));
+ }
+ /* Fit the clover to the real margin. It used to be stretched into the sky
+    and covered by a dark rectangle when the inspector slid over it. */
+ html[data-jn-band="mmj"]:is(.dark,[data-theme="dark"]) main[data-jn-composer-page] > [data-jn-stage]::after {
+   content:"";position:absolute;inset:0 0 0 auto;
+   width:min(100%,var(--jn-gutter-r),460px,60vh);pointer-events:none;
+   background:var(--jn-art-stage-right) right bottom/100% auto no-repeat;
+   opacity:clamp(0,calc((var(--jn-gutter-r) - 56px) / 280px),.84);
+ }
+ /* Other pages don't have a measured composer. Keep the familiar right
+    corner there at a lower intensity. The sidebar already has its score. */
+ html[data-jn-band="mmj"]:is(.dark,[data-theme="dark"]) [data-app-shell-frame][data-jn-lit]
+ main[data-app-shell-main-surface]:not([data-jn-composer-page]) {
+   background:var(--jn-art-stage-right) right bottom/min(20vw,420px,50vh) auto no-repeat!important;
+ }
 }

@@ -25,13 +25,17 @@ for platform,extra in [('Windows',['启动 Jump Night.cmd','预览皮肤.cmd','s
             data=(root/name).read_bytes()
             shell=name.endswith(('.command','.sh'))
             if shell:data=data.replace(b'\r\n',b'\n')
+            elif name.endswith('.cmd'):data=data.replace(b'\r\n',b'\n').replace(b'\n',b'\r\n')
             info=zipfile.ZipInfo.from_file(root/name,'Jump-Night/'+name)
             info.create_system=3
             info.external_attr=(0o100755 if shell else 0o100644)<<16
             z.writestr(info,data,compress_type=zipfile.ZIP_DEFLATED,compresslevel=4)
     with zipfile.ZipFile(dest) as z:
         assert z.testzip() is None
-        for name in extra:
+        for name in shared+extra:
+            if name.endswith('.cmd'):
+                cmd=z.read('Jump-Night/'+name)
+                assert b'\r\n' in cmd and b'\n' not in cmd.replace(b'\r\n',b'')
             if name.endswith(('.command','.sh')):
                 i=z.getinfo('Jump-Night/'+name)
                 assert i.external_attr>>16 & 0o111 and z.read(i).startswith(b'#!/bin/sh\n')

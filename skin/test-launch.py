@@ -32,10 +32,20 @@ async def desktop():
                 result=dict(sessionId='s')
             elif method=='Runtime.evaluate':
                 expr=m['params']['expression']
-                if len(expr)<1000:
-                    result=dict(result=dict(value=True))
+                assert 'app:' in expr and len(expr)<1000
+                if expr.endswith('&&({})'):
+                    result=dict(result=dict(type='object',objectId='fixture'))
                 else:
-                    assert 'data-jn-context' in expr and 'app:' in expr
+                    result=dict(result=dict(value=True))
+            elif method=='Runtime.callFunctionOn':
+                params=m['params']
+                expr=params['functionDeclaration']
+                assert params['objectId']=='fixture' and 'app:' in expr
+                assert 'data:image/webp;base64,' not in expr
+                if 'data-jn-context' in expr:
+                    payload=params['arguments'][0]['value']
+                    assert payload['tapAtlas'].startswith('data:image/webp;base64,')
+                    assert payload['source'] and payload['sheets']
                     seen.append('attach' if page else 'watch')
                     result=dict(result=dict(value=dict(ready=True,rules=20,icons=3)))
                     reload=len(seen)==2

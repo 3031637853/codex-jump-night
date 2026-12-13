@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 720" fill="none">
+ <defs>
+  <linearGradient id="rim" x1=".18" y1=".87" x2=".91" y2=".08"><stop stop-color="#92ddfe" stop-opacity=".22"/><stop offset=".35" stop-color="#a0ffe0"/><stop offset=".57" stop-color="#9ae5fc" stop-opacity=".36"/><stop offset=".91" stop-color="#d3ffec"/></linearGradient>
+  <linearGradient id="foil" x2=".94" y2=".35"><stop stop-color="#e0f6ff" stop-opacity=".07"/><stop offset=".49" stop-color="#a1f6dc" stop-opacity=".91"/><stop offset="1" stop-color="#95cfff" stop-opacity=".14"/></linearGradient>
+  <linearGradient id="light" x2=".58" y2="1"><stop stop-color="#c1e7ff" stop-opacity=".02"/><stop offset=".7" stop-color="#c3f6e9" stop-opacity=".95"/><stop offset="1" stop-color="#aeffee" stop-opacity=".34"/></linearGradient>
+  <linearGradient id="veil"><stop stop-color="white" stop-opacity="0"/><stop offset=".24" stop-color="white" stop-opacity=".64"/><stop offset=".73" stop-color="white"/></linearGradient>
+  <mask id="margin"><rect width="440" height="720" fill="url(#veil)"/></mask>
+  <radialGradient id="field"><stop stop-color="#71ecca" stop-opacity=".25"/><stop offset="1" stop-color="#50d6bb" stop-opacity="0"/></radialGradient>
+  <radialGradient id="bokeh"><stop stop-color="white" stop-opacity=".5"/><stop offset=".56" stop-color="white" stop-opacity=".65"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+  <pattern id="dots" patternUnits="userSpaceOnUse" width="10" height="10" patternTransform="rotate(22)"><circle cx="5" cy="5" r="1.45" fill="#b9f6e7"/></pattern>
+  <path id="petal" d="M-6-6Q-86-9-84-45C-83-63-71-70-59-68C-56-88-31-93-18-78Q-6-64-6-6Z"/>
+  <g id="unit"><use href="#petal"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/></g>
+  <path id="star" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10Z"/>
+  <g id="lightstick">
+   <g fill="currentColor"><rect x="-4" y="-3" width="8" height="19" rx="4" opacity=".22"/><rect x="-1.55" width="3.1" height="13" rx="1.55"/></g>
+   <path d="M0 1v6" stroke="#fcfeff" opacity=".56" stroke-linecap="round"/>
+  </g>
+  <g id="four">
+   <use href="#lightstick" color="#ffca9d" transform="rotate(-15)"/>
+   <use href="#lightstick" color="#91cfff" transform="translate(12 -3) rotate(9) scale(.85)"/>
+   <use href="#lightstick" color="#ff99ca" transform="translate(20 -1) rotate(-5) scale(1.07)"/>
+   <use href="#lightstick" color="#87ffda" transform="translate(32 1) rotate(18) scale(.86)"/>
+  </g>
+  <g id="row"><use href="#four"/><use href="#four" transform="translate(48 -2) scale(.83 1.15)"/><use href="#four" transform="translate(86) scale(1.08 .91)"/></g>
+ </defs>
+ <g mask="url(#margin)">
+  <ellipse cx="409" cy="593" rx="350" ry="330" fill="url(#field)"/>
+  <path d="M440 632L219 720H440Z" fill="url(#dots)" opacity=".11"/>
+  <g fill="url(#bokeh)">
+   <circle cx="423" cy="219" r="21" opacity=".07"/><circle cx="362" cy="268" r="9" opacity=".12"/>
+   <circle cx="340" cy="273" r="3.5" opacity=".24"/><circle cx="196" cy="649" r="16" opacity=".075"/>
+   <circle cx="219" cy="625" r="6" opacity=".11"/><circle cx="376" cy="709" r="31" opacity=".077"/>
+  </g>
+  <g stroke="url(#rim)">
+   <path d="M-14 725Q298 642 455 274" opacity=".54" stroke-width="1.4"/>
+   <path d="M42 728Q318 628 458 307" opacity=".18" stroke-width="6"/>
+  </g>
+  <g transform="translate(383 496) rotate(-17) scale(1.39)">
+   <use href="#unit" opacity=".36" stroke="url(#light)" stroke-width="1.45" fill="url(#foil)" fill-opacity=".18"/>
+   <use href="#unit" stroke="#afffe9" stroke-width=".58" opacity=".13" transform="scale(.95)"/>
+  </g>
+  <g opacity=".78">
+   <use href="#star" fill="#ffceac" transform="translate(211 551) scale(.8)"/>
+   <use href="#star" fill="#a9ffe4" transform="translate(334 358) scale(1.16)"/>
+   <use href="#star" fill="#ffacce" transform="translate(307 380) scale(.5)"/>
+   <use href="#star" fill="#99ccff" transform="translate(282 167) scale(.78)"/>
+   <use href="#star" fill="#ffe5c4" transform="translate(401 249) scale(.47)"/>
+   <path d="m362 107 10-4-5 11z" fill="#a4d9ff"/><path d="m401 321 9-16 5 12z" fill="#ffaacc"/>
+  </g>
+  <!-- A single sweep of penlights. Its vanishing point follows the large arc. -->
+  <g opacity=".22" transform="translate(0 55)">
+   <use href="#row" transform="translate(92 710) rotate(-17) scale(.52)"/>
+   <use href="#row" transform="translate(158 690) rotate(-21) scale(.66)"/>
+   <use href="#row" transform="translate(238 657) rotate(-28) scale(.8)"/>
+   <use href="#row" transform="translate(329 608) rotate(-37) scale(.99)"/>
+   <use href="#four" transform="translate(430 530) rotate(-43)"/>
+  </g>
+  <g opacity=".54" transform="translate(-22 60)">
+   <use href="#row" transform="translate(152 726) rotate(-20) scale(.74)"/>
+   <use href="#row" transform="translate(244 693) rotate(-24) scale(.98)"/>
+   <use href="#row" transform="translate(363 637) rotate(-33) scale(1.23)"/>
+    <use href="#four" transform="translate(490 556) rotate(-40) scale(1.33)"/>
+  </g>
+ </g>
+</svg>

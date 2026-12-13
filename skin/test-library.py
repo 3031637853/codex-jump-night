@@ -11,7 +11,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
     console.log(JSON.stringify([apply.toString(),data,full.stickers,full.albums]))"""
     fn, data, stickers, albums = json.loads(subprocess.check_output(
         ['node','--input-type=module','-e',code],cwd=root,env=env))
-    assert all(x.get('url', '').startswith('data:image/') for x in data['stickers']+data['albums'])
+    other={n for band in data['bands'][1:] for n in band.get('albumFiles',[])}
+    other.update(n for band in data['bands'][1:] for n in band.get('defaultPool',[]))
+    assert all(x.get('url', '').startswith('data:image/') for x in data['stickers']+data['albums'] if x['name'] not in other)
+    assert all('url' not in x for x in data['stickers']+data['albums'] if x['name'] in other)
+    assert sum('url' in x for x in data['stickers'])==20
     assert isinstance(data['audio']['done'], str) and data['bands'][0]['id']=='mmj'
     b=pw.chromium.launch(channel='msedge',args=['--disable-gpu','--mute-audio'])
     try:
@@ -32,7 +36,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         p.evaluate('x=>('+fn+')(x)',data)
         p.locator('[data-jn-logo]').first.dispatch_event('contextmenu')
         p.locator('.jn-design').click()
-        assert p.evaluate('jobs.length')==0
+        assert p.evaluate("jobs.every(([op])=>op==='albums'||op==='theme')")
         for i,name in enumerate(['band','ticket-library','sticker-library','version']):
             p.locator('.jn-sections button').nth(i).click()
             if i in [1,2]:
@@ -44,11 +48,11 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         assert p.evaluate("jobs.at(-1)[1].updates") is False
         p.evaluate("x=>window.catalog=x",dict(albums=[a['name'] for a in albums]+['新增.webp'],stickers=[a['name'] for a in stickers],audio=list(data['audio']),settings=data['settings']))
         p.locator('.jn-sections button').nth(1).click()
-        p.locator('.jn-pick').nth(3).wait_for()
-        p.locator('.jn-pick').nth(3).click()
+        p.locator('.jn-pick').nth(len(albums)).wait_for()
+        p.locator('.jn-pick').nth(len(albums)).click()
         p.wait_for_function("jobs.some(([op,arg])=>op==='change'&&arg.key==='art'&&arg.value.length===3)")
         p.evaluate("catalog.albums.pop();window.dispatchEvent(new Event('focus'))")
-        p.wait_for_function("document.querySelectorAll('.jn-pick').length===3")
+        p.wait_for_function("n=>document.querySelectorAll('.jn-pick').length===n",arg=len(albums))
         p.set_viewport_size(dict(width=320,height=560))
         p.locator('.jn-sections button').nth(2).click()
         p.locator('.jn-voice').first.click()

@@ -16,7 +16,7 @@ with sync_playwright() as pw:
         data=[base64.b64encode(f.read_bytes()).decode() for f in (root/'art/audio').glob('*.mp3')]
         clips={f.stem for f in (root/'art/audio').glob('*.mp3')}-{'tap','send','back','notice','menu'}
         stamps=[f.stem.split('-',1)[1] for f in (root/'art/stickers').glob('*.png')]
-        assert len(stamps)==20 and set(stamps)==clips
+        assert len(stamps)==40 and len(set(stamps))==40 and set(stamps)==clips
         assert p.evaluate("""async files=>{
           const ctx=new OfflineAudioContext(1,1,44100);
           for(const s of files){

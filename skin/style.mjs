@@ -29,26 +29,32 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.3.2';
+export const version='0.4.0';
 
 // Keep the active band's encoded files in this window. Decoding stays on demand.
 // Match configure() when a list is empty, missing, or points only at deleted files.
+function defaultFiles(band,items,key){
+ if(Array.isArray(band[key]))return band[key];
+ const owned=new Set(bands.flatMap(b=>b[key]||[]));
+ return items.filter(item=>!owned.has(item.name)).map(item=>item.name);
+}
 export function bandMedia(band,library=media(undefined,true)){
  const {albums,stickers,settings}=library;
  const config=band.id==='mmj'?settings:settings.themes?.[band.id]||{};
- function selection(items,ids){
+ function selection(items,ids,fallback){
    const all=new Set(items.map(x=>x.name));
-   if(!Array.isArray(ids))return all;
+   if(!Array.isArray(ids))return fallback?new Set(fallback.filter(name=>all.has(name))):all;
    const chosen=new Set(ids.filter(id=>all.has(id)));
-   return chosen.size||!ids.length?chosen:all;
+   return chosen.size||!ids.length?chosen:selection(items,null,fallback);
  }
- const art=selection(albums,config.art),pool=selection(stickers,config.pool);
+ const art=selection(albums,config.art,defaultFiles(band,albums,'albumFiles'));
+ const pool=selection(stickers,config.pool,defaultFiles(band,stickers,'defaultPool'));
  art.add(band.cover);
  const sounds=new Set(['tap','menu','send','notice','back']);
- for(const [event,file] of Object.entries(config.events||{})){
+ for(const [event,file] of Object.entries({...band.defaultEvents,...config.events})){
    if(!file)continue;
    pool.add(file);
-   if(settings.voices?.[file]==null&&!/^\d+-(\w+)\.png$/.test(file))sounds.add(event);
+   if(band.id==='mmj'&&settings.voices?.[file]==null&&!/^\d+-(\w+)\.png$/.test(file))sounds.add(event);
  }
  if(band.longTask&&pool.has(band.longTask.from))pool.add(band.longTask.to);
  for(const file of pool){
@@ -82,6 +88,14 @@ export function css(lazy=false){
  const library=lazy?bandMedia(bands.find(b=>sheets[b.id])):{...media(),audio:audioCatalog(false)};
  const tapAtlas='data:image/webp;base64,'+fs.readFileSync(new URL('../art/tap-frames.webp',import.meta.url),'base64');
  return {source,tapAtlas,version,bands,...library,prefs,sheets,lazy};
+}
+// Keep artwork and audio out of the script source. V8 can retain the entire
+// source of a function as long as one of its event listeners is alive.
+// The receiver is valid only in the probed document. Check the URL again
+// at execution time, including on a same-document navigation.
+export function styleCall(objectId,data,guard='true'){
+ return {objectId,functionDeclaration:'function(data){return ('+guard+')&&('+apply.toString()+')(data)}',
+   arguments:[{value:data}],returnByValue:true};
 }
 // Local styling, navigation icons and transient click feedback.
 export function apply({source,tapAtlas,version,bands,settings,albums,stickers,audio={},prefs:profile={schema:1},sheets={},lazy=false}){
@@ -117,21 +131,28 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  const selected=profile.band||(!lazy&&get('jump-night.band.v1'));
  let currentBand=bands.find(b=>b.id===selected&&sheets[b.id])||bands[0];
  let overrides,bindings,stampGeneration=0;
- const pool=(items,...choices)=>{
+ const pool=(items,choice,key)=>{
    const map=new Map(items.map(x=>[x.name,x]));
-   for(const ids of choices)if(Array.isArray(ids)){
-     const list=[...new Set(ids)].map(id=>map.get(id)).filter(Boolean);
-     if(list.length||!ids.length)return list;
+   const resolve=ids=>[...new Set(ids)].map(id=>map.get(id)).filter(Boolean);
+   if(Array.isArray(choice)){
+     const chosen=resolve(choice);
+     if(chosen.length||!choice.length)return chosen;
    }
-   return items.slice();
+   // Deleted files must not silently activate another band's collection.
+   if(Array.isArray(currentBand[key]))return resolve(currentBand[key]);
+   const owned=new Set(bands.flatMap(b=>b[key]||[]));
+   return items.filter(item=>!owned.has(item.name));
  };
  function configure(){
    overrides=currentBand.id==='mmj'?catalog:obj(catalog.themes?.[currentBand.id]);
-   albums=pool(allAlbums,overrides.art);
-   stickers=pool(allStickers,overrides.pool);
+   albums=pool(allAlbums,overrides.art,'albumFiles');
+   stickers=pool(allStickers,overrides.pool,'defaultPool');
    const mode=k=>overrides[k]==='random'?'random':'cycle';
-   settings={albums:mode('albums'),stickers:mode('stickers'),events:obj(overrides.events)};
+   settings={albums:mode('albums'),stickers:mode('stickers'),events:{...currentBand.defaultEvents,...obj(overrides.events)}};
    bindings=obj(catalog.voices);
+ }
+ function clipFor(file,event=''){
+   return bindings[file]??file?.match(/^\d+-(\w+)\.png$/)?.[1]??(currentBand.id==='mmj'?event:'');
  }
  let changes=0,scanId=0;
  async function change(key,value,id){
@@ -171,7 +192,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  }
  function refreshMedia(){
    stampGeneration++;
-   configure();
+   configure();logos();
    chosen=albums.find(x=>x.name===chosen?.name);
    nextArt=deck(albums,settings.albums,chosen?.name);
    nextSticker=deck(stickers,settings.stickers);
@@ -184,7 +205,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  document.querySelectorAll("[data-jn-album]").forEach(el=>el.remove());
  const scope='[data-app-navigation-rail],[data-sidebar-navigation-root],aside.app-shell-left-panel,[data-app-shell-floating-left-panel]';
  const ids={home:'home',space:'pages',library:'pages',sites:'sites',customize:'plugins',gpts:'cube',maps:'map',images:'images',projects:'folder',activity:'clock',automations:'calendar','pull-requests':'branch',plugins:'plugins',skills:'plugins',agents:'agent','new-chat':'compose',search:'search',more:'more'};
- const labels={'探索':'explore',explore:'explore',
+ const labels={'项目侧边栏选项':'filter','添加新项目':'project-add','新建项目':'project-add','add project':'project-add','project sidebar options':'filter','探索':'explore',explore:'explore',
   home:'home',chats:'home','主页':'home','首页':'home','聊天':'home',
   pages:'pages',spaces:'pages','页面':'pages','空间':'pages','资料库':'pages',
   tasks:'calendar',calendar:'calendar','任务':'calendar','日历':'calendar','计划':'calendar','自动化':'calendar',automations:'calendar',
@@ -276,7 +297,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    const d=new Date();
    return currentBand.birthdays?.[(d.getMonth()+1)*100+d.getDate()];
  }
- const labelsArt={'01-four.webp':'四周年 · 上倉エク','02-five.webp':'五周年 · 八三','03-six.webp':'六周年 · Tiv'};
+ const labelsArt={'n25-quartet.png':'六周年 · 大島つくも','n25-anniversary.webp':'六周年 · 秋赤音','01-four.webp':'四周年 · 上倉エク','02-five.webp':'五周年 · 八三','03-six.webp':'六周年 · Tiv'};
  const card=document.createElement('button');
  card.type='button';card.dataset.jnAlbum='';
  const frames=[document.createElement('span'),document.createElement('span')];
@@ -435,31 +456,39 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    setPrint(item,url);
    frames[active].classList.add('jn-current');
    const anniversary={'01-four.webp':'04','02-five.webp':'05','03-six.webp':'06'}[item.name];
-   paper.querySelector('b').textContent=anniversary||String(albums.indexOf(item)+1).padStart(2,'0');
+   paper.querySelector('b').textContent=currentBand.ticket?.number||anniversary||String(albums.indexOf(item)+1).padStart(2,'0');
    const birthdayToday=birthday();
    const stub=paper.querySelector('.jn-stub');
    tintTicket(item,url,stub,birthdayToday);
-   paper.querySelector('small').textContent=birthdayToday?birthdayToday[0]+' ♡':anniversary?'ANNIV.':'NO.';
+   paper.querySelector('small').textContent=birthdayToday?birthdayToday[0]+' ♡':currentBand.ticket?.label||(anniversary?'ANNIV.':'NO.');
    card.title=(birthdayToday?birthdayToday[0]+' 生日 · ':'')+(labelsArt[item.name]||item.name)+(albums.length>1?'　·　点击切换下一张':'');
    card.setAttribute('aria-label',card.title);
  }
  globalThis.__jnWantedArt=null;
  if(albums.length>1)card.onclick=()=>showArt(nextArt());
  else {card.disabled=true;card.style.cursor='default'}
- let albumHost,greetUntil=0;
+ const welcomeAttr='data-jn-welcome';
+ let albumHost,welcomePage,greetUntil=0;
  function markAlbumHost(next){
    if(next===albumHost)return;
    albumHost?.removeAttribute('data-jn-album-host');
    albumHost=next;next?.setAttribute('data-jn-album-host','');
  }
  document.querySelectorAll('[data-jn-album-host]').forEach(e=>e.removeAttribute('data-jn-album-host'));
+ document.querySelectorAll('['+welcomeAttr+']').forEach(e=>e.removeAttribute(welcomeAttr));
  function syncAlbum(){
    const host=document.querySelector(homeSelector);
+   // Only a confirmed welcome screen may use the space beside the ticket.
+   // A conversation can temporarily lose its footer while Codex swaps tabs.
+   const panel=host?.closest('main[data-app-shell-main-surface]');
+   if(panel!==welcomePage){
+     welcomePage?.removeAttribute(welcomeAttr);
+     welcomePage=panel;panel?.setAttribute(welcomeAttr,'');
+   }
    if(!albums.length||!host){bindTilt(null);globalThis.__jnWantedArt=null;markAlbumHost(null);if(card.parentNode)card.remove();return}
    if(!card.isConnected)showArt(chosen);
    // The project picker lives inside the native greeting. Leave it mounted.
    // During the project transition both titles may exist briefly.
-   const panel=host.closest('main[data-app-shell-main-surface]');
    const titles=panel.querySelectorAll('.heading-xl[data-feature="game-source"]');
    const anchor=titles[titles.length-1]||host.closest('[data-home-feed-composer]')||host;
    if(card.nextSibling!==anchor)anchor.before(card);
@@ -491,6 +520,66 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      m.style.setProperty('--rim','url("data:image/svg+xml,'+encodeURIComponent(svg)+'")');
    }
  });
+ // Keep the background in the actual gutters. The summary inspector can shift
+ // the transcript without changing the width of the main surface or the editor.
+ globalThis.__jnGutterCleanup?.();
+ const gutters=new Map();
+ function fitGutters(){
+   for(const [page,{mark,layer}] of gutters){
+     const p=page.getBoundingClientRect(),m=mark.getBoundingClientRect();
+     if(!p.width||!p.height||!m.width)continue;
+     const margin=Math.max(20,(736-m.width)/2+20);
+     const left=Math.max(0,Math.floor(m.left-p.left-margin));
+     const right=Math.max(0,Math.floor(p.right-m.right-margin));
+     for(const [prop,value] of [['--jn-gutter-l',left],['--jn-gutter-r',right]]){
+       if(layer.style.getPropertyValue(prop)!==value+'px')layer.style.setProperty(prop,value+'px');
+     }
+   }
+ }
+ let gutterFrame=0;
+ function scheduleGutters(){
+   if(!gutterFrame)gutterFrame=requestAnimationFrame(()=>{gutterFrame=0;fitGutters()});
+ }
+ const gutterResize=new ResizeObserver(fitGutters);
+ function syncGutters(){
+   for(const [page,g] of gutters)if(!page.isConnected||!g.mark.isConnected||!g.layer.isConnected){
+     g.shift?.disconnect();
+     for(const e of g.watch)gutterResize.unobserve(e);
+     g.layer.remove();gutters.delete(page);
+   }
+   for(const mark of tracked){
+     const page=mark.closest('main[data-app-shell-main-surface]');
+     if(!page||gutters.has(page)||mark.closest('[data-image-preview-composer]'))continue;
+     const layer=document.createElement('div');
+     layer.dataset.jnStage='';layer.inert=true;layer.setAttribute('aria-hidden','true');
+     // One inert surface for optional depth and two small, CSS-only accents.
+     // It shares the stage lifetime and the existing measured gutters.
+     const ambience=document.createElement('div');
+     ambience.dataset.jnAmbience='';layer.append(ambience);
+     const watch=[page,mark,mark.closest('[data-app-action-timeline-scroll]'),mark.closest('[data-vscode-context]')].filter(Boolean);
+     const layout=mark.closest('[class*="thread-scroll-layout"]');
+     let shift;
+     if(layout){
+       let offset=layout.style.getPropertyValue('--thread-content-x');
+       shift=new MutationObserver(()=>{
+         const x=layout.style.getPropertyValue('--thread-content-x');
+         if(x!==offset){offset=x;scheduleGutters()}
+       });
+       shift.observe(layout,{attributes:true,attributeFilter:['style']});
+     }
+     gutters.set(page,{mark,layer,watch,shift});page.append(layer);
+     for(const e of watch)gutterResize.observe(e);
+   }
+ }
+ function afterShift(e){
+   if(['transform','translate','padding-right','margin-right'].includes(e.propertyName)&&e.target.matches('[data-vscode-context],[class*="shiftWithTranscript-"],[data-app-shell-main-pane]'))fitGutters();
+ }
+ document.addEventListener('transitionend',afterShift,true);
+ globalThis.__jnGutterCleanup=()=>{
+   gutterResize.disconnect();document.removeEventListener('transitionend',afterShift,true);
+   cancelAnimationFrame(gutterFrame);
+   for(const g of gutters.values()){g.shift?.disconnect();g.layer.remove()}gutters.clear();
+ };
  const tracked=new Set();
  function syncMarks(){
    for(const m of tracked)if(!m.isConnected){rim.unobserve(m);tracked.delete(m)}
@@ -509,6 +598,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      mark.dataset.jnMark='';mark.setAttribute('aria-hidden','true');mark.inert=true;
      el.after(mark);tracked.add(mark);rim.observe(mark);
    }
+   syncGutters();
  }
  syncMarks();
  // Color only the native remaining arc. Fit the spectrum even to a short balance.
@@ -1235,6 +1325,11 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        src.onended=()=>{src.disconnect();gain.disconnect();if(active[c]===src)delete active[c];if(!signal.aborted)rest()};
        src.start();rest();
      }catch{buffers.delete(name)}
+     finally{
+       // Loading, decoding or navigation may cancel a voice before onended
+       // is installed. A resumed context still needs its normal idle timeout.
+       if(!signal.aborted&&ctx?.state==='running'&&!active.voice&&!active.fx)rest();
+     }
    }
    const voice=(name,manual=false)=>play(name,'voice',manual);
    const releases='https://github.com/3031637853/codex-jump-night/releases';
@@ -1339,6 +1434,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        band=index;
        if(currentBand!==item){
          stop('voice');clearStamp();greetUntil=0;
+         lastVoice=-Infinity;
          const pack=packs.get(next);
          if(pack){
            packs.delete(next);
@@ -1485,20 +1581,40 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        function surface(host,url){
          host.style.background=url?'center/cover no-repeat url("'+url+'") #314558':'';
        }
+       // The advancing ticket still lives under the current theme. Its logo,
+       // accent, art and number must already belong to the destination.
+       let reserve=null;
+       function dress(node,index,logo){
+         const item=bands[index];
+         node.dataset.ticketBand=item.id;
+         node.style.setProperty('--jn-band-accent',item.accent);
+         node.querySelector('span').textContent=String(index+1).padStart(2,'0');
+         node.querySelector('i').style.setProperty('--jn-pass-logo',logo||'none');
+       }
        function prepareNext(){
-         const next=bands[(band+1)%bands.length],art=allAlbums.find(x=>x.name===next.cover);
-         back.style.setProperty('--jn-band-accent',next.accent);
-         backStub.querySelector('span').textContent=String((band+1)%bands.length+1).padStart(2,'0');
-         const url=art?.url||loaded.get(next.cover);
-         surface(backArt,url||art?.preview);
-         const third=bands[(band+2)%bands.length],rear=allAlbums.find(x=>x.name===third.cover);
-         deep.style.setProperty('--jn-band-accent',third.accent);
-         deep.querySelector('span').textContent=String((band+2)%bands.length+1).padStart(2,'0');
-         surface(deep.firstElementChild,rear?.url||loaded.get(third.cover)||rear?.preview);
-         if(art&&!url&&next.cover!==bands[band].cover&&prints.has(body)&&!globalThis.__jnWantedCover){
-           globalThis.__jnWantedCover='/cover/'+next.cover;
-           globalThis.__jnWakeArt?.(globalThis.__jnWantedCover);
-         }
+         const index=(band+1)%bands.length,next=bands[index];
+         if(reserve?.index===index)return reserve.ready;
+         const task=reserve={index};
+         dress(backStub,index);
+         const rear=(band+2)%bands.length;
+         dress(deep.querySelector('.jn-tear'),rear,rear===band?getComputedStyle(pass).getPropertyValue('--jn-unit'):'none');
+         surface(deep.firstElementChild,allAlbums.find(x=>x.name===bands[rear].cover)?.url||loaded.get(bands[rear].cover));
+         surface(backArt,allAlbums.find(x=>x.name===next.cover)?.url||loaded.get(next.cover));
+         task.ready=Promise.resolve(prepareTheme(index)).then(async sheet=>{
+           if(!active||reserve!==task||!sheet)return null;
+           const rules=Array.from(sheet.cssRules);
+           const logo=rules.map(r=>r.style?.getPropertyValue('--jn-unit')).find(Boolean);
+           const pack=packs.get(sheet);
+           const art=(pack?.albums||allAlbums).find(x=>x.name===next.cover);
+           const url=art?.url||loaded.get(next.cover);
+           if(url){surface(backArt,url);loaded.set(next.cover,url)}
+           dress(backStub,index,logo);
+           const raw=logo?.trim().replace(/^url\(["']?|["']?\)$/g,'');
+           task.images=[url,raw].filter(Boolean).map(src=>{const img=new Image();img.src=src;return img});
+           await Promise.allSettled(task.images.map(img=>img.decode()));
+           return sheet;
+         });
+         return task.ready;
        }
        function render(){
          const item=bands[band],next=bands[(band+1)%bands.length];
@@ -1508,6 +1624,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
          stub.setAttribute('aria-label','撕下票根，'+stub.title);
          const logo=stub.querySelector('i');
          const src=getComputedStyle(logo).getPropertyValue('--jn-unit')||getComputedStyle(pass).getPropertyValue('--jn-default-unit');
+         dress(stub,band,src);
          print(logo,src.trim().replace(/^url\(["']?|["']?\)$/g,''),'contain');
          const art=allAlbums.find(x=>x.name===item.cover);
          const url=art?.url||loaded.get(item.cover);
@@ -1533,7 +1650,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        async function tear(){
          if(locked||!active)return;
          locked=true;
-         const seq=++selection,nextIndex=(band+1)%bands.length,prepared=prepareTheme(nextIndex);
+         const seq=++selection,nextIndex=(band+1)%bands.length,prepared=prepareNext();
          try{
            if(!reduced()){
              const split=animate(stub,[{transform:getComputedStyle(stub).transform,opacity:1},
@@ -1541,6 +1658,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
                {transform:'translate(24px,42px) rotate(15deg) scale(.9)',opacity:0}],330);
              const edge=animate(body,Array.from({length:17},(_,i)=>({clipPath:seam(drag+(1-drag)*i/16)})),210);
              await split.finished;
+             const ready=await prepared;
+             if(!active||selection!==seq||!ready){
+               split.cancel();edge.cancel();reserve=null;return;
+             }
              const out=animate(body,[{opacity:1,transform:getComputedStyle(body).transform},{transform:'translateX(-15%) rotate(-3deg)',opacity:0}],145);
              const lift=animate(deep,[{transform:'var(--jn-third)',filter:'brightness(.62)'},{transform:'var(--jn-second)',filter:'brightness(.8)'}],360);
              const rise=animate(back,[
@@ -1553,7 +1674,9 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
              split.cancel();edge.cancel();out.cancel();rise.cancel();lift.cancel();
            }
            if(!active)return;
-           reset();await selectBand(nextIndex,true,prepared,seq,()=>active);if(!active)return;render();
+           const sheet=await prepared;
+           if(!active||!sheet||selection!==seq){reserve=null;return}
+           reset();await selectBand(nextIndex,true,sheet,seq,()=>active);if(!active)return;render();
            if(!reduced()){
              const incoming=animate(deep,[{transform:'var(--jn-second)'},{transform:'var(--jn-third)'}],190);
              await incoming.finished;incoming.cancel();
@@ -1581,7 +1704,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        stub.onlostpointercapture=()=>{if(start!==null){start=null;reset()}};
        stub.onclick=e=>{if(!ignoreClick||!e.detail)tear();ignoreClick=false};
        return ()=>{
-         active=false;sizes.disconnect();
+         active=false;reserve=null;sizes.disconnect();
          for(const {canvas,url,fit} of prints.values()){
            if(!canvas.parentNode)continue;
            canvas.remove();ticketPrints.set(fit,{url,canvas});
@@ -1592,31 +1715,11 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        };
      }
      function libraryPage(page,isStamp){
-       const mode=isStamp?'stickers':'albums',key=isStamp?'pool':'art',all=isStamp?allStickers:allAlbums;
+       const mode=isStamp?'stickers':'albums',key=isStamp?'pool':'art';
        const box=add(page,'div');box.className='jn-library';
-       const events={start:'开始任务',wait:'加入队列',steer:'引导对话',done:'完成任务',retry:'重试',thanks:'点赞',empty:'搜索没有结果',cheer:'新建聊天',stage:'遥的生日',save:'添加书签或爱莉生日',smile:'雫的生日'};
-       const sounds={
-         done:'实乃理 · 嘿嘿',
-         welcome:'遥 · 交给我吧',
-         thanks:'遥 · 谢谢',
-         empty:'雫 · 哎呀……',
-         start:'爱莉 · 交给我吧！',
-         wait:'雫 · 一起加油吧',
-         retry:'实乃理 · 再来一次！',
-         pass:'雫 · 太好了呢',
-         cheer:'实乃理 · 一起加油吧！',
-         stage:'遥 · 能做到哦！',
-         save:'爱莉 · 不错嘛！',
-         smile:'雫 · 呵呵呵',
-         surprise:'实乃理 · 锵锵～！',
-         cute:'遥 · 好可爱……！',
-         hello:'爱莉 · 请多关照！',
-         sorry:'雫 · 对不起',
-         grateful:'实乃理 · 谢谢！',
-         relief:'遥 · 太好了……！',
-         offer:'爱莉 · 给，拿好！',
-         encourage:'爱莉 · 加油啊'
-       };
+       const events={start:'开始任务',wait:'加入队列',steer:'引导对话',done:'完成任务',retry:'重试',thanks:'点赞',empty:'搜索没有结果',cheer:'新建聊天',save:'添加书签'};
+       if(currentBand.id==='mmj')Object.assign(events,{stage:'遥的生日',save:'添加书签或爱莉生日',smile:'雫的生日'});
+       const sounds=Object.assign({},...bands.map(b=>b.voiceLabels));
        const label=x=>{
          const key=x.name.match(/^\d+-(\w+)\.png$/)?.[1];
          return labelsArt[x.name]||sounds[key]?.split(' · ')[1]||x.name.replace(/^user\//,'').replace(/\.[^.]+$/,'');
@@ -1657,6 +1760,15 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        const autoVoice=item=>item.name.match(/^\d+-(\w+)\.png$/)?.[1]??'';
        const voiceName=n=>sounds[n]||n?.replace(/^user\//,'')||'无语音';
        function render(){
+         // Keep this band's choices first, while still listing the full shared directory.
+         const own=new Set(currentBand.defaultPool);
+         const groups=new Map();
+         if(isStamp)for(const item of allStickers){
+           const key=autoVoice(item);
+           const origin=own.has(item.name)?currentBand:bands.find(b=>Object.hasOwn(b.voiceLabels||{},key));
+           if(origin&&origin!==currentBand)groups.set(item,origin);
+         }
+         const all=isStamp?allStickers.slice().sort((a,b)=>bands.indexOf(groups.get(a))-bands.indexOf(groups.get(b))):allAlbums;
          const rev=++revision,focus=box.contains(document.activeElement)?document.activeElement.getAttribute('aria-label'):null;
          observer?.disconnect();box.replaceChildren();
          const top=add(box,'div');top.className='jn-tools';
@@ -1695,7 +1807,9 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
            add(top,'strong',detail.item?label(detail.item)+' · 语音':events[detail.event]+' · 表情');
            if(detail.item){
              const item=detail.item,id=item.name,v=obj(catalog.voices)[id]??'default';
-             const choices=[['default','跟随默认'],['','无语音'],...Object.keys(audio).filter(n=>!['tap','menu','send','notice','back'].includes(n)).map(n=>[n,voiceName(n)])];
+             const ownClip=n=>Number(Object.hasOwn(currentBand.voiceLabels||{},n));
+             const clips=Object.keys(audio).filter(n=>!['tap','menu','send','notice','back'].includes(n)).sort((a,b)=>ownClip(b)-ownClip(a));
+             const choices=[['default','跟随默认'],['','无语音'],...clips.map(n=>[n,voiceName(n)])];
              for(const [n,title] of choices){
                const row=add(list,'div');row.className='jn-track';
                const b=option(n,title,v===n,()=>{bind('voices',id,n);back()});row.append(b);
@@ -1704,9 +1818,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
              }
              add(box,'small','这张表情在各乐队中使用同一段语音。');
            }else{
-             const id=detail.event,v=obj(overrides.events)[id]??'';
+             const id=detail.event,v=settings.events[id]??'',base=currentBand.defaultEvents?.[id];
              const pick=n=>{bind('events',id,n);back()};
              option('','关闭',v==='',()=>pick(''));
+             if(base&&Object.hasOwn(obj(overrides.events),id))option('default','恢复默认',false,()=>pick('default'));
              for(const item of all)option(item.name,label(item),v===item.name,()=>pick(item.name),item);
            }
            go.focus({preventScroll:true});list.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
@@ -1720,7 +1835,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
          }else add(top,'strong','新对话插画');
          if(lazy)tool(top,'folder','素材文件夹',()=>request('folder'));
          if(tab==='list'){
-           const reset=tool(top,'reset','使用文件夹中的全部素材',()=>update({[key]:undefined}));
+           const reset=tool(top,'reset','恢复本组默认选择',()=>update({[key]:undefined}));
            reset.dataset.reset='';
          }
          if(tab==='events'){
@@ -1753,7 +1868,13 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
            restore(focus);return;
          }
          list.classList.add(isStamp?'jn-stamps':'jn-prints');
+         let lastBand;
          for(const item of all){
+           const origin=groups.get(item);
+           if(origin&&origin!==lastBand){
+             lastBand=origin;
+             add(list,'strong',origin.name).className='jn-stamp-band';
+           }
            const on=index.has(item.name),title=label(item),tile=add(list,'div');tile.className='jn-tile';
            const pick=button(tile,'',()=>{const y=list.scrollTop;update({[key]:on?ids.filter(n=>n!==item.name):[...ids,item.name]});listFor().scrollTop=y});
            pick.className='jn-pick';pressed(pick,on);pick.setAttribute('aria-label',title);pick.title=item.name;
@@ -1866,7 +1987,12 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        }
        paint();
        slider.oninput=()=>{stop(c);prefs[c]=+slider.value;paint();save()};
-       listen.onclick=slider.onchange=()=>play(c==='fx'?'send':'thanks',c,true);
+       listen.onclick=slider.onchange=()=>{
+         if(c==='fx')return play('send',c,true);
+         const preferred=clipFor(settings.events.thanks,'thanks');
+         const sample=audio[preferred]?preferred:stickers.map(x=>clipFor(x.name)).find(n=>n&&audio[n]);
+         if(sample)voice(sample,true);
+       };
      }
      const open=add(box,'button');open.type='button';open.className='jn-design';open.setAttribute('aria-haspopup','dialog');
      icon(open,'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z');
@@ -1917,7 +2043,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
      if(b.querySelector('[data-jn-icon="compose"]')||/^(新建?聊天|新建?对话|new chat)(?:\s|$)/i.test(label)){
        play('menu');
        const event=birthday()?.[1]||'cheer',file=settings.events[event];
-       const clip=bindings[file]??file?.match(/^\d+-(\w+)\.png$/)?.[1]??event;
+       const clip=clipFor(file,event);
        if(file&&clip)voice(clip);
        greetUntil=performance.now()+3000;
        requestAnimationFrame(greet);return;
@@ -2160,13 +2286,22 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
 
  const syncLight=()=>setLightPaused(!effects.motion||document.hidden);
  syncLight();
- document.addEventListener('visibilitychange',syncLight,{signal});
+ document.addEventListener('visibilitychange',()=>{
+   syncLight();
+   if(!document.hidden&&currentBand.id==='n25')scheduleGutters();
+ },{signal});
 
  delete html.dataset.jnPalette;
  let timer,stamp,placement,shiftWatch,armed=0,started=false,seenFinal=null,wasQueued=false;
  const visible=e=>!!e?.getClientRects().length&&e.offsetWidth>0;
  const find=s=>Array.from(document.querySelectorAll(s)).find(visible);
- function clearStamp(){clearTimeout(timer);placement?.disconnect();shiftWatch?.disconnect();stamp?.remove();stamp=null}
+ function clearStamp(){
+   clearTimeout(timer);
+   placement?.disconnect();shiftWatch?.disconnect();
+   // Their callbacks close over the last composer and its conversation.
+   placement=shiftWatch=null;
+   stamp?.remove();stamp=null;
+ }
  signal.addEventListener('abort',clearStamp,{once:true});
  let began=0;
  function greet(){
@@ -2181,7 +2316,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    if(kind==='done'&&long&&performance.now()-began>=90000&&item?.name===long.from&&!Object.hasOwn(bindings,item.name)){
      item=allStickers.find(x=>x.name===long.to)||item;
    }
-   const clip=bindings[item?.name]??item?.name.match(/^\d+-(\w+)\.png$/)?.[1]??(manual?'':kind);
+   const clip=clipFor(item?.name,manual?'':kind);
    if(clip&&!silent)sound.voice(clip,manual);
    const viewer=document.querySelector('.codex-dialog:has([data-image-preview-composer])');
    const logo=[...(viewer||document).querySelectorAll('[data-jn-logo]')].find(e=>e.getBoundingClientRect().width);
@@ -2236,10 +2371,16 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  function logos(){
    for(const b of document.querySelectorAll('[data-jn-logo]'))if(!b.previousElementSibling?.hasAttribute('data-jn-mark'))b.remove();
    for(const m of document.querySelectorAll('[data-jn-mark]')){
-     if(m.nextElementSibling?.hasAttribute('data-jn-logo'))continue;
-     const b=document.createElement('button');b.type='button';b.dataset.jnLogo='';
-     b.title='点击切换表情，右键调整声音和动效';b.setAttribute('aria-label',b.title);
-     m.after(b);
+     const label=stickers.length?'点击切换表情，右键打开菜单':'右键打开菜单';
+     let b=m.nextElementSibling;
+     if(!b?.hasAttribute('data-jn-logo')){
+       b=document.createElement('button');b.type='button';b.dataset.jnLogo='';
+       const art=document.createElement('span');art.className='jn-emblem';art.setAttribute('aria-hidden','true');
+       art.append(document.createElement('i'));b.append(art);
+       b.addEventListener('animationend',e=>{if(e.animationName==='jn-hop')b.classList.remove('jn-jump')});
+       m.after(b);
+     }
+     if(b.title!==label){b.title=label;b.setAttribute('aria-label',label)}
    }
  }
  // Only acknowledge a real value change or a visible composer state transition.
@@ -2293,9 +2434,10 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    if(armed&&performance.now()<armed){
      if(queue&&!wasQueued){steerPane=null;beat(queuedRow.closest('[data-composer-rail-item]'));show('wait')}
      else if(busy&&!started){beat(busyButton);started=true;began=performance.now();armed=performance.now()+3600000;show('start')}
-     if(started&&!busy&&last&&last!==seenFinal){show('done');armed=0;started=false}
+     if(started&&!busy&&last&&last!==seenFinal?.deref()){show('done');armed=0;started=false}
    }
-   if(!started)seenFinal=last;
+   // Remember identity without keeping a removed message tree alive.
+   if(!started)seenFinal=last?new WeakRef(last):null;
    wasQueued=queue;
  }
  let steerPane=null,steerUntil=0;
@@ -2323,7 +2465,11 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    if(b.matches('[data-jn-logo],[data-jn-album]')){
      const item=nextSticker();if(item)show(item.name.replace(/^\d+-|\.[^.]+$/g,''),item,true);
      if(b.hasAttribute('data-jn-album'))return;
-     b.classList.remove('jn-jump');void b.offsetWidth;b.classList.add('jn-jump');return;
+     // Restart a quick repeat without forcing a layout read on the whole page.
+     if(b.classList.contains('jn-jump')){
+       for(const a of b.getAnimations({subtree:true}))if(a.animationName==='jn-hop'||a.animationName==='jn-flash')a.currentTime=0;
+     }else if(!reduced.matches&&html.dataset.reducedMotion!=='true')b.classList.add('jn-jump');
+     return;
    }
    const label=b.getAttribute('aria-label')||'';
    if(b.closest('[class*="ComposerLayoutRoot-"]')&&/^(停止生成|停止响应|停止|Stop(?: generating| response)?)$/i.test(label)){armed=0;started=false;steerPane=null;clearStamp();return}
@@ -2352,7 +2498,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
    'class','role','aria-current','data-scrub-target','aria-invalid','data-jn-field-ring','data-jn-field','type','contenteditable','placeholder','data-composer-rail-item','data-jn-progress','data-model-picker-view',
    'data-composer-dropdown-foreground','data-model-picker-power-slider'
  ]);
- const navKeys=new Set(['data-state','stroke-dashoffset','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']);
+ const navKeys=new Set(['data-state','stroke-dashoffset','data-thread-scroll-footer','data-composer-placement','data-home-feed-composer','aria-label','data-sidebar-destination','title','aria-expanded','aria-controls','aria-labelledby','id','role','data-app-action-sidebar-project-collapsed']);
  const eventKeys=new Set(['data-bookmarked','aria-label','data-local-conversation-final-assistant','data-composer-rail-item']);
  // One native walk for a mounted or detached branch. The attribute index
  // only rejects impossible matches; the original selectors decide the rest.
@@ -2432,6 +2578,8 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
        }
      }
      if(k&&navKeys.has(k)){
+       // The first reply can reuse the existing footer without mounting a new node.
+       if(k==='data-thread-scroll-footer'){pages=true;continue}
        // React can link a portal after either side has mounted, or reuse it.
        if(t===usageRoot||t.matches(usageTrigger)||
           (['id','role','aria-labelledby','data-state'].includes(k)&&t.matches('[role=menu],[data-radix-menu-content]')))syncUsage();
@@ -2499,7 +2647,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  // Decode once when the pointer first enters a control, outside the click path.
  function warmTap(e){
    if(!effects.tap||document.hidden||!e.target.closest?.('button,[role="button"],'+chatTapScope)||
-      matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches)return;
+      reduced.matches)return;
    document.removeEventListener('pointerover',warmTap,true);
    prepareTap();
  }
@@ -2515,7 +2663,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  function tap(event){
   if(!effects.tap)return;
   if(event.type==='pointerdown'&&(!event.isPrimary||event.button!==0))return;
-  if(document.hidden||document.documentElement.dataset.reducedMotion==='true'||matchMedia('(prefers-reduced-motion:reduce), (forced-colors:active)').matches)return;
+  if(document.hidden||document.documentElement.dataset.reducedMotion==='true'||reduced.matches)return;
   const target=event.target;
   if(!target.closest||target.closest('[data-composer-model-picker],[data-model-picker-view],[data-selected-reasoning-effort],[role=slider],input[type=range],[data-composer-attachments-row]'))return;
   const b=target.closest('button,[role="button"]');
@@ -2547,19 +2695,34 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
   animation.onfinish=()=>{if(playing?.animation===animation)clear()};
  }
  for(const type of ['pointerdown','click'])document.addEventListener(type,tap,{capture:true,passive:true,signal});
+ // Chromium defers ResizeObserver in an occluded window. Seed the first
+ // background once during a hot reload, just before the existing size read.
+ if(document.hidden&&currentBand.id==='n25')fitGutters();
  const root=main?.querySelector('[class*="ComposerLayoutRoot-"]');
  return {ready:true,icons:count,rules:sheet.cssRules.length,composer:!!root,band:root?.nextElementSibling?getComputedStyle(root.nextElementSibling).height:null};
 }
 export async function sendStyle(wsURL,source,localOnly=false){
  const sock=new WebSocket(wsURL);
+ const guard=localOnly?'["app://-","app://codex"].includes(location.protocol+"//"+location.host)':'true';
+ const send=(id,method,params)=>sock.send(JSON.stringify({id,method,params}));
+ let timer;
  try{return await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(Error('样式应用超时')),12000);
+   timer=setTimeout(()=>reject(Error('样式应用超时')),12000);
    timer.unref();
-   sock.onopen=()=>sock.send(JSON.stringify({id:1,method:'Runtime.evaluate',params:{expression:(localOnly?'["app://-","app://codex"].includes(location.protocol+"//"+location.host)&&':'')+'('+apply.toString()+')('+JSON.stringify(source)+')',returnByValue:true}}));
+   sock.onopen=()=>send(1,'Runtime.evaluate',{expression:guard+'&&({})'});
    sock.onerror=()=>reject(Error('无法连接本机窗口'));
-   sock.onmessage=e=>{const m=JSON.parse(e.data);if(m.id!==1)return;clearTimeout(timer);
-    if(m.error||m.result.exceptionDetails)return reject(Error('客户端拒绝样式或脚本执行'));
-    resolve(m.result.result.value)};
+   sock.onmessage=e=>{
+     const m=JSON.parse(e.data);
+     if(m.id!==1&&m.id!==2)return;
+     if(m.error||m.result?.exceptionDetails)return reject(Error('客户端拒绝样式或脚本执行'));
+     const result=m.result?.result;
+     if(m.id===1&&result?.objectId){
+       send(2,'Runtime.callFunctionOn',styleCall(result.objectId,source,guard));
+       return;
+     }
+     resolve(result?.value);
+   };
    sock.onclose=()=>reject(Error('窗口已断开'));
- })}finally{sock.close()}
+ // Closing this one-shot connection also releases its document handle.
+ })}finally{clearTimeout(timer);sock.close()}
 }

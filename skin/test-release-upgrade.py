@@ -29,6 +29,13 @@ def verify(version, archive, tmp):
                 dest.write_bytes(bundle.read(name))
     baselines = json.loads((ROOT / 'skin/legacy.json').read_bytes())
     baseline = baselines.get(version) or baselines['.'.join(version.split('.')[:2])]
+    if 'sameAs' in baseline:
+        baseline = baselines[baseline['sameAs']]
+    if version.startswith('0.3.'):
+        files = {p.relative_to(old / 'art').as_posix()
+                 for folder in ('albums', 'stickers', 'audio') for p in (old / 'art' / folder).iterdir()
+                 if p.suffix.lower() in ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.avif', '.mp3')}
+        assert files == set(baseline['files']), (version, files ^ set(baseline['files']))
     cfg_path = old / 'art/media.json'
     cfg = json.loads(cfg_path.read_bytes().decode('utf-8-sig'))
     assert cfg == baseline['media'], f'{version}: default config mismatch'
@@ -36,7 +43,8 @@ def verify(version, archive, tmp):
         data = (old / 'art' / name).read_bytes()
         assert sha1(f'blob {len(data)}\0'.encode() + data).hexdigest() == digest, name
 
-    for rel in ('skin/library.mjs', 'skin/legacy.json', 'skin/upgrade.mjs', 'themes/mmj/theme.json'):
+    for rel in ('skin/library.mjs', 'skin/legacy.json', 'skin/upgrade.mjs',
+                'themes/mmj/theme.json', 'themes/n25/theme.json'):
         (new / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, new / rel)
     shutil.copytree(ROOT / 'art', new / 'art')
@@ -60,6 +68,9 @@ def verify(version, archive, tmp):
     assert version in upgrade()
     out = new / 'art/media.json'
     result = json.loads(out.read_bytes())
+    assert not result.get('themes', {}).get('n25'), 'MMJ preferences leaked into N25'
+    for field in ('albums', 'stickers'):
+        assert result.get(field) == cfg.get(field), (version, field)
     stamp, replaced = result['pool']
     added, album = result['art']
     assert (new / 'art/albums' / added).read_bytes() == b'added album'

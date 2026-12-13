@@ -1,0 +1,74 @@
+{
+  "name": "25点，Nightcord见。",
+  "order": 25,
+  "logo": "n25/logo.png",
+  "cover": "n25-quartet.png",
+  "accent": "#c5bdff",
+  "albumFiles": [
+    "n25-quartet.png",
+    "n25-anniversary.webp"
+  ],
+  "defaultPool": [
+    "21-kanade_welcome.png",
+    "22-mafuyu_together.png",
+    "23-ena_impressed.png",
+    "24-mizuki_home.png",
+    "25-kanade_wait.png",
+    "26-mafuyu_glad.png",
+    "27-ena_hello.png",
+    "28-mizuki_effort.png",
+    "29-kanade_cheer.png",
+    "30-mafuyu_clear.png",
+    "31-ena_sleep.png",
+    "32-mizuki_cute.png",
+    "33-kanade_thanks.png",
+    "34-mafuyu_unsure.png",
+    "35-ena_happy.png",
+    "36-mizuki_laugh.png",
+    "37-kanade_hmm.png",
+    "38-mafuyu_sorry.png",
+    "39-ena_bye.png",
+    "40-mizuki_happy.png"
+  ],
+  "defaultEvents": {
+    "start": "22-mafuyu_together.png",
+    "wait": "25-kanade_wait.png",
+    "steer": "28-mizuki_effort.png",
+    "done": "26-mafuyu_glad.png",
+    "retry": "29-kanade_cheer.png",
+    "thanks": "33-kanade_thanks.png",
+    "empty": "37-kanade_hmm.png",
+    "cheer": "21-kanade_welcome.png",
+    "save": "23-ena_impressed.png"
+  },
+  "longTask": {
+    "from": "26-mafuyu_glad.png",
+    "to": "30-mafuyu_clear.png"
+  },
+  "voiceLabels": {
+    "kanade_welcome": "奏 · 欢迎回来",
+    "mafuyu_together": "真冬 · 一起加油吧！",
+    "ena_impressed": "绘名 · 还挺行的嘛",
+    "mizuki_home": "瑞希 · 我回来了！",
+    "kanade_wait": "奏 · 再等我一下",
+    "mafuyu_glad": "真冬 · 太好了！",
+    "ena_hello": "绘名 · 请多关照♪",
+    "mizuki_effort": "瑞希 · 我会继续加油的",
+    "kanade_cheer": "奏 · 加油啊",
+    "mafuyu_clear": "真冬 · 游戏通关了呢",
+    "ena_sleep": "绘名 · 再睡5分钟……",
+    "mizuki_cute": "瑞希 · 很可爱吧？",
+    "kanade_thanks": "奏 · 谢谢",
+    "mafuyu_unsure": "真冬 · 我不太明白",
+    "ena_happy": "绘名 · ……好开心",
+    "mizuki_laugh": "瑞希 · 呵呵呵",
+    "kanade_hmm": "奏 · 唔……",
+    "mafuyu_sorry": "真冬 · 对不起",
+    "ena_bye": "绘名 · 下次见～",
+    "mizuki_happy": "瑞希 · 我真的很开心哦"
+  },
+  "ticket": {
+    "number": "25",
+    "label": "NIGHTCORD"
+  }
+}

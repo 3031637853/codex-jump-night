@@ -8,7 +8,7 @@ with socket.socket() as s:
 src=(p/'watch.mjs').read_text(encoding='utf-8-sig')
 src=src.replace(r'app:\/\/(?:-|codex)\/',r'file:\/\/\/').replace(r'app:\\/\\/(?:-|codex)\\/',r'file:\\/\\/\\/')
 # Count full payload builds, including ones a second in-page guard would discard.
-src=src.replace('JSON.stringify(css(true))', "JSON.stringify((console.log('bundle'),css(true)))")
+src=src.replace('css(true)', "(console.log('bundle'),css(true))")
 with tempfile.NamedTemporaryFile(dir=p,suffix='.mjs',delete=False) as f:
  f.write(src.encode());test=Path(f.name)
 proc=None

@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as w:
@@ -12,7 +13,9 @@ with sync_playwright() as w:
   p.evaluate("""()=>{let b=document.createElement('button');b.ariaLabel='新聊天';document.body.append(b);b.click()}""")
   p.locator('[data-jn-sticker=cheer]').wait_for()
   cast=[]
-  expected=[x.stem.split('-',1)[1] for x in sorted((root/'art/stickers').glob('[0-9][0-9]-*.png'))]
+  other={n for path in (root/'themes').glob('*/theme.json') for n in json.loads(path.read_text(encoding='utf8')).get('defaultPool',[])}
+  expected=[x.stem.split('-',1)[1] for x in sorted((root/'art/stickers').glob('[0-9][0-9]-*.png')) if x.name not in other]
+  assert len(expected)==20
   for i in range(len(expected)+1):
    p.locator('[data-jn-logo]' if i%2 else '[data-jn-album]').first.click()
    cast.append(p.locator('[data-jn-sticker]').get_attribute('data-jn-sticker'))

@@ -1,0 +1,377 @@
+html[data-jn-band="n25"] {
+  --jn-sky: linear-gradient(124deg,#28263b,#181926 55%,#242337);
+  --jn-art-leaf:url(@n25/gem.svg);
+  --jn-art-spark:url(@n25/slash.svg);
+  --jn-art-opening:var(--jn-art-spark);
+  --jn-art-quote:var(--jn-art-leaf);
+  --jn-art-divider:url(@n25/divider.svg);
+  --jn-meter-art:var(--jn-art-leaf);
+  --jn-send-button-art:url(@n25/send.svg);
+  --jn-voice-art:url(@n25/voice.svg);
+  --jn-dictate-art:url(@n25/dictate.svg);
+  --jn-send-base:transparent;
+  --jn-queue-art:url(@n25/queue.svg);
+  --jn-pause-art:url(@n25/pause.svg);
+  --jn-resume-art:url(@n25/resume.svg);
+  --jn-end-dictation-art:url(@n25/end-dictation.svg);
+  --jn-stop-art:url(@n25/stop.svg);
+  --jn-highlight:#c5bdff;--jn-peach:#e6baca;--jn-pink:#f1b9d6;--jn-blue:#acd4eb;
+  --jn-surface:#25263a;--jn-raised:#302f47;--jn-text:#e7e6f0;
+  --jn-orbit-fill:linear-gradient(112deg,#8178df,#b7a6eb 45%,#89c8ec);
+  --jn-orbit-ink:#524884;
+}
+@media screen and (forced-colors:none) {
+ html[data-jn-band="n25"]:is(.dark,[data-theme="dark"]) {
+   --jn-pane:linear-gradient(110deg,#2c2c43fa,#242537fa);
+   --jn-glass:linear-gradient(145deg,#302e46fa,#212338fc);
+   --jn-frost:linear-gradient(128deg,#35334cfb,#262639fc 66%,#29273bfc);
+   --jn-edge:inset 0 0 0 1px #d3c8ff38,inset 0 1px #ffffff0c;
+   --jn-float:var(--jn-edge),0 8px 22px #0a081e47;
+   --jn-dialog:var(--jn-frost);
+   --jn-popup-outline:#d6cdff3b;
+   --jn-popup-hover:#504966;
+   --jn-popup-ink:#f1ecff;
+   --jn-popup-muted:#c5c1de;
+   --jn-hover-wash:#cfc0ff1f;
+   /* Computer and project selectors sit on the same shoulder as the queue,
+      but Codex moves them inside the composer in a narrow window. */
+   & [data-codex-composer-root][data-composer-placement=home] > [data-composer-rail][data-jn-has~="utility"] {
+     --jn-rail-panel:linear-gradient(115deg,#3b3855fa,#2d2c44fc);
+     --jn-rail-outline:#cdc4f777;
+     --jn-rail-shadow:inset 0 1px #faf5ff26;
+     & [data-composer-utility-rail] {
+       color:#ece9ff;scrollbar-color:#bcb1ee88 transparent;
+       & :is(button,[role=button]):not(:disabled,[aria-disabled=true]) {
+         &:hover {background-color:var(--jn-hover-wash)!important;color:#fcfaff!important}
+         &:is([aria-expanded=true],[data-state=open]) {background-color:#b9a8ff38!important;color:#f6f1ff!important}
+         &:focus-visible {outline:2px solid #d3c6ff!important;outline-offset:-2px}
+       }
+     }
+   }
+   & [data-jn-album-host] > .heading-xl[data-feature="game-source"] {text-wrap:balance}
+   /* The client can reuse the nested welcome editor for the first reply. */
+   & [data-jn-input-host] > [class*="ComposerLayoutRoot-"] > [class*="ComposerSurface-"] {
+     background:transparent!important;backdrop-filter:none!important;box-shadow:none!important;
+     &::after {content:none!important}
+   }
+   & [data-jn-input-host] textarea::placeholder {color:#bcb8d3}
+   & :is([data-jn-album],[data-jn-logo]):focus-visible {outline-color:var(--jn-highlight)!important}
+   /* A queued turn docks at the composer's left shoulder. Keep the
+      native list, handle, and all positions, including when a goal shares it. */
+   & [data-codex-composer-root]:not([data-composer-placement=home])
+   [data-composer-rail][data-composer-rail-placement=above] {
+     --jn-rail-panel:
+       linear-gradient(126deg,transparent 45%,#c4c1ff0e 45% 55%,transparent 55% 60%,#ddcaff13 60% 63%,transparent 63%) right top/106px 76px no-repeat,
+       radial-gradient(ellipse 52% 120% at 106% 0,#bd95d529,transparent),
+       linear-gradient(112deg,#353451,#292a44 52%,#303049);
+     --jn-rail-seal:#2b2a41;
+     --jn-rail-rim:linear-gradient(92deg,#b1accb,#827fa2 50%,#a19abb);
+     --jn-rail-shadow:inset 0 0 0 1px #d6ceff46,inset 0 2px #eeeaff0a;
+     --jn-rail-filter:none;
+     --jn-rail-outline:#cdc6ff47;
+     --jn-rail-rule:#cabfff27;
+     --jn-rail-hover:#c6bcff15;
+     --jn-rail-accent:#d3ccff;
+     --jn-rail-scroll:#bcb1ee88;
+     & .vertical-scroll-fade-mask {
+       & .cursor-grab > svg[aria-hidden=true].icon-2xs {
+         background:url(@n25/rail-grip.svg) center/contain no-repeat;
+         & > :is(path,g,use,circle) {opacity:0}
+       }
+       & button[data-markdown-copy=exclude]:enabled {
+         background-color:#bfb1ff14;border-radius:8px;
+         &:is(:hover,:focus-visible) {background-color:#bba9ff33;color:#f6f3ff}
+       }
+       & [contenteditable=true]:focus {
+         border-radius:6px;outline:1px solid #cdc5ff8c;outline-offset:2px;caret-color:#e6ddff;
+         background-color:#1d1d339c;
+       }
+     }
+   }
+   & [data-model-picker-view] {
+     background:var(--jn-dialog)!important;box-shadow:var(--jn-float)!important;
+     & [data-model-selected="true"] {background-color:#484365!important;color:#efeaff!important}
+     & :is([role=menuitem],[role=menuitemradio],[role=option]):not([data-model-picker-view-toggle],[aria-disabled=true],[data-jn-has~="slider"],[data-model-picker-power-slider],[data-reasoning-slider]):is(:hover,[data-highlighted]) {background-color:#41405c!important}
+   }
+   & :is([data-jn-audio],[data-jn-design]) {
+     border-color:var(--jn-popup-outline);
+     & .jn-design {--tint:var(--jn-highlight)}
+   }
+   & dialog[data-jn-design][open] {
+     & .jn-segment button[aria-pressed=true] {background:#494663;color:#efeaff;box-shadow:var(--jn-edge)}
+     & .jn-tile:has([aria-pressed=true]) {border-color:#b9aff980;background:linear-gradient(145deg,#363852,#403653)}
+     & .jn-option[aria-pressed=true] {background:var(--jn-hover-wash);color:#eeeaff}
+     & .jn-pick[aria-pressed=true] i,& .jn-check {background:#cec4ff;color:#252239!important}
+     & .jn-status,& a:not([data-update]) {color:#cec4ff}
+   }
+   &, & body {
+     --color-background-tooltip:#302e45;
+     --color-background-tooltip-classic:#302e45;
+     --color-text-tooltip-classic:#f4f0ff;
+     --color-background-tooltip-shortcut:#4a4663;
+   }
+   /* A history preview is a Radix portal outside the rail. Paint only the inner surface. */
+   & [data-radix-popper-content-wrapper] > [data-slot="popover-content"]:has(> [data-thread-user-message-navigation-tooltip-preview]) {
+     background:none!important;border-color:transparent!important;box-shadow:none!important;
+   }
+   & [data-slot="popover-content"] > [data-thread-user-message-navigation-tooltip-preview] {
+     background:var(--jn-frost)!important;box-shadow:var(--jn-float)!important;
+     --color-text-secondary:#c7c4db;--color-text-tertiary:#b4adc9;
+     border:0!important;border-radius:14px!important;padding:12px 14px!important;
+     color:#f6f3ff!important;backdrop-filter:none!important;
+     & > :first-child {gap:10px}
+     & > :first-child button {color:#c7beec;border-radius:7px}
+     & > :first-child button:hover {background:var(--jn-hover-wash);color:white}
+     & > :first-child button[aria-pressed=true] {color:#ffda95}
+     & > :first-child ~ div {margin-top:6px;color:#cfcbdf;line-height:1.55}
+   }
+   & [data-jn-icon="compose"] {--jn-icon:url(@n25/compose.svg)!important}
+   & [data-jn-icon="search"] {--jn-icon:url(@n25/search.svg)!important}
+   & [data-jn-icon="filter"] {--jn-icon:url(@n25/filter.svg)!important}
+   & [data-jn-icon="folder"] {--jn-icon:url(@n25/folder.svg)!important}
+   & [data-jn-icon="folder-open"] {--jn-icon:url(@n25/folder-open.svg)!important}
+   & [data-jn-icon="pages"] {--jn-icon:url(@n25/pages.svg)!important}
+   & [data-jn-icon="plugins"] {--jn-icon:url(@n25/plugins.svg)!important}
+   & [data-jn-icon="agent"] {--jn-icon:url(@n25/agent.svg)!important}
+   & [data-jn-icon="more-grid"] {--jn-icon:url(@n25/more-grid.svg)!important}
+   & [data-jn-icon="home"] {--jn-icon:url(@n25/home.svg)!important}
+   & [data-jn-icon="calendar"] {--jn-icon:url(@n25/calendar.svg)!important}
+   & [data-jn-icon="clock"] {--jn-icon:url(@n25/clock.svg)!important}
+   & [data-jn-icon="branch"] {--jn-icon:url(@n25/branch.svg)!important}
+   & [data-jn-icon="cube"] {--jn-icon:url(@n25/cube.svg)!important}
+   & [data-jn-icon="map"] {--jn-icon:url(@n25/map.svg)!important}
+   & [data-jn-icon="images"] {--jn-icon:url(@n25/images.svg)!important}
+   & [data-jn-icon="explore"] {--jn-icon:url(@n25/explore.svg)!important}
+   & [data-jn-icon="film"] {--jn-icon:url(@n25/film.svg)!important}
+   & [data-jn-icon="sites"] {--jn-icon:url(@n25/sites.svg)!important}
+   & [data-jn-icon="more"] {--jn-icon:url(@n25/more.svg)!important}
+   & [data-jn-icon="project-add"] {--jn-icon:url(@n25/project-add.svg)!important}
+   & [data-jn-icon="pin"] {--jn-icon:url(@n25/pin.svg)!important}
+   & [data-jn-icon="archive"] {--jn-icon:url(@n25/archive.svg)!important}
+   & [data-jn-icon="add"] {--jn-icon:url(@n25/add.svg)!important}
+   & [data-jn-light] {display:none!important}
+   & [data-sidebar-navigation-root] {
+     background:linear-gradient(155deg,#2c293e,#1f202e 64%,#30263e)!important;
+     box-shadow:inset -1px 0 #e4daff18;
+     &.sidebar-navigation::after {background:url(@n25/wave.svg) left bottom/100% auto no-repeat;bottom:37px}
+     & :is([aria-current=page],[data-active=true],[aria-selected=true]):not([data-interactive-row-button],[data-thread-title-trigger] *) {background-color:#bfb1ff26!important;color:#eeeaff!important}
+   }
+   & main[data-app-shell-main-surface][data-jn-composer-page] > [data-jn-stage] {
+     /* Both welcome screens and the first reply share one continuous sky. */
+     transform:translateZ(0);container-type:size;
+     --n25-west:min(37vw,calc(var(--jn-gutter-l) * 1.36 + 1px));
+     --n25-east:min(40vw,calc(var(--jn-gutter-r) * 1.29 + 1px));
+     --n25-wing:max(0px,min(50vh - 18px,600px));
+     --n25-lift:0px;
+     /* Bound stale measurements while the shell resizes. Keep asymmetric
+        margins when the summary panel moves the transcript off centre. */
+     --n25-room:max(0px,100cqw - 776px);
+     --n25-left:min(var(--jn-gutter-l),max(var(--n25-room) / 2,var(--n25-room) - var(--jn-gutter-r)));
+     --n25-right:min(var(--jn-gutter-r),max(var(--n25-room) / 2,var(--n25-room) - var(--jn-gutter-l)));
+     /* In a thread, crop the illustration at the text edge. Let the artwork
+        scale down more slowly than the crop, so the door stays recognisable. */
+     --n25-cloud:min(var(--n25-wing),max(var(--n25-left),min(235px,var(--n25-left) * 1.35)));
+     --n25-shore:min(var(--n25-wing),max(var(--n25-right),min(235px,var(--n25-right) * 1.35)));
+     background:radial-gradient(ellipse var(--n25-west) 78% at -3% 11%,#535b9d83,transparent 93%),
+       radial-gradient(ellipse var(--n25-east) 51% at 102% calc(100% - min(var(--jn-gutter-r),var(--n25-wing)) * .53),#81589268,transparent 90%),
+       radial-gradient(ellipse 54% 73% at 70% -16%,#44428a42,transparent),
+       radial-gradient(ellipse 72% 57% at 21% 115%,#54458242,transparent),
+       linear-gradient(151deg,#1b2038,#13162c 31%,#101429 45%,#1b1b33 59%,#211d37 71%,#12142b 94%);
+     &::before,&::after {
+       content:"";position:absolute;top:0;height:100%;pointer-events:none;
+       width:min(100%,var(--space),var(--n25-wing));
+       background-size:var(--art-width) auto;background-repeat:no-repeat;
+       --fade:linear-gradient(var(--dir),black 24%,#000e 49%,#0008 71%,transparent 98%);
+       mask-image:var(--fade);
+     }
+     &::before {
+       left:0;--dir:to right;--space:var(--n25-left);
+       --art-width:min(var(--n25-wing),max(var(--space),min(335px,var(--space) * 2.7)));
+       opacity:clamp(0,(var(--space) - 48px) / 92px,.87);
+       background-image:url(@n25/thread-sky.svg),url(@n25/thread-bank.svg);
+       background-position:left top,left bottom;
+     }
+     &::after {
+       right:0;--dir:to left;--space:var(--n25-right);--art-width:var(--n25-shore);
+       opacity:clamp(0,(var(--space) - 42px) / 106px,.55);
+       background-image:url(@n25/thread-shore.svg);background-position:right bottom;
+     }
+     & > [data-jn-ambience] {
+       position:absolute;inset:0;pointer-events:none;
+       background:url(@n25/thread-depth.svg) center repeat;
+       &::before,&::after {
+         content:"";position:absolute;pointer-events:none;
+         background:center/contain no-repeat;
+       }
+       &::before {
+         left:calc(var(--n25-cloud) * .145);top:calc(var(--n25-cloud) * .44);
+         width:clamp(0px,calc((var(--n25-cloud) - 67px) * 1.2),calc(var(--n25-cloud) * .5));aspect-ratio:3/2;
+         background-image:url(@n25/thread-float.svg);opacity:.67;
+       }
+       &::after {
+         /* The threshold of the door is at (321,712) in the 480 × 960 shore. */
+         right:calc(var(--n25-shore) * .03125);bottom:calc(var(--n25-lift) + var(--n25-shore) * .421);
+         width:clamp(0px,calc((var(--n25-shore) - 67px) * 1.6),calc(var(--n25-shore) * .666667));aspect-ratio:20/7;
+         background-image:url(@n25/thread-echo.svg);opacity:.29;transform-origin:55% 59%;
+       }
+     }
+   }
+   /* On the welcome screen the ticket is narrower than the editor. Use the
+      space beside it, independently of the draft and its attachment height. */
+   & main[data-app-shell-main-surface][data-jn-composer-page][data-jn-welcome]:not([data-jn-thread-page]) > [data-jn-stage] {
+     --n25-west:min(37vw,max(min(32vw,320px),calc(var(--jn-gutter-l) * 1.36 + 1px)));
+     --n25-east:min(40vw,max(min(34vw,334px),calc(var(--jn-gutter-r) * 1.29 + 1px)));
+     --n25-cloud:min(var(--n25-wing),max(var(--jn-gutter-l),min(34cqw,310px)));
+     --n25-shore:min(var(--n25-wing),max(var(--jn-gutter-r),min(32cqw,290px)));
+     --n25-lift:clamp(0px,340px - var(--jn-gutter-r) * 1.15,30cqh);
+     &::before {--art-width:var(--n25-cloud)}
+     &::before,&::after {
+       --space:var(--art-width);
+       opacity:clamp(.67,(var(--space) - 50px) / 260px,.87);
+     }
+     &::after {
+       opacity:clamp(.46,(var(--space) - 50px) / 300px,.63);
+       height:calc(100% - var(--n25-lift));
+       mask-image:var(--fade),
+         linear-gradient(to top,transparent,black min(var(--n25-lift),var(--n25-shore) * .36));
+       mask-composite:intersect;
+     }
+   }
+   & [data-jn-mark]::before {background:linear-gradient(135deg,#333349fa,#222337fa 68%,#302e43fc)!important;backdrop-filter:none}
+   & [data-jn-mark]::after {background:linear-gradient(138deg,#ede8ffed,#9e9cd05e 30%,#cbccf98c 70%,#f9d6f1de)!important}
+   & [data-jn-logo] {filter:brightness(0) invert(1);opacity:.94}
+   & [data-user-message-bubble] {background:linear-gradient(112deg,#31334b,#443550)!important;box-shadow:inset 0 0 0 1px #dbcaf542!important}
+   & [data-summary-panel-variant="summary"],& [data-jn-design],& [data-jn-audio] {
+     background:var(--jn-glass)!important;box-shadow:inset 0 0 0 1px #cdc4ff33,0 8px 25px #09081c48!important;
+   }
+   & [data-summary-panel-variant="summary"] [data-slot] {--color-surface-elevated-secondary:transparent}
+   & main[data-app-shell-main-surface] {
+     & [data-markdown-table],& [data-code-block] {background:var(--jn-pane)!important;border-color:#b9adeb45!important;box-shadow:inset 0 0 0 1px #b9adeb31!important}
+     & [data-markdown-table] thead,& [data-code-block] :is([class*="ActionBar-"],[data-markdown-copy="exclude"][data-jn-has~="actions"]:first-child) {
+       background:linear-gradient(120deg,transparent 85%,#d7c5ff14 85% 87%,transparent 87% 88%,#d7c5ff12 88% 89%,transparent 89%),linear-gradient(115deg,#393751,#303149)!important;
+     }
+     & [data-markdown-table] th {background:transparent!important;color:#f3eeff!important}
+     & [data-markdown-table] :is(th,td) {border-color:#c9c4ea28!important}
+     & .markdown,& .prose,& [class*="MarkdownContent-"],& [class*="MarkdownRoot-"],& [data-message-author-role] {
+       & h1:not(.sr-only) {color:#ddf1ff!important;background:var(--jn-art-leaf) left center/1.25em auto no-repeat!important}
+       & h2:not(.sr-only) {color:#cdc6ff!important}
+       & h3:not(.sr-only) {color:#f0bfd9!important;background:var(--jn-art-spark) left calc((1lh - 1.06em)/2)/1.06em auto no-repeat!important}
+     }
+   }
+   & [data-app-shell-header-toolbar] > :is(:first-child,:last-child) > .w-fit::before,
+   & [data-app-shell-header-slot=end] button[aria-label] {background:linear-gradient(122deg,#353249ec,#25263def)!important;box-shadow:inset 0 0 0 1px #cbc6ef35!important}
+   & .jn-ticket {
+     background:#dcd6f1;
+     & .jn-stub {background:repeating-linear-gradient(118deg,transparent 0 1.2cqw,#bfb5ef0c 1.2cqw 2.3cqw),linear-gradient(145deg,#423d64,#232439)!important;color:#e1dcff!important}
+     & .jn-stub b {translate:-.75cqw 0;font-size:10.5cqw}
+     & .jn-stub small {font-size:1.64cqw;letter-spacing:.03cqw}
+   }
+ }
+}
+@media screen and (forced-colors:none) {
+ html[data-jn-band="n25"]:is(.dark,[data-theme="dark"]) {
+   --jn-button-radius:0;
+   & [data-sidebar-navigation-root] [data-app-action-sidebar-thread-row] {
+     border-radius:10px!important;
+     &:is([aria-current=page],[data-app-action-sidebar-thread-selected=true]){
+       background:linear-gradient(116deg,#afa6ff30,#c7bcff1c)!important;
+       box-shadow:inset 0 0 0 1px #d6cfff1c;
+     }
+     & [data-thread-title-trigger],& [data-interactive-row-button] {
+       background:transparent!important;box-shadow:none!important;
+     }
+   }
+   & [data-sidebar-navigation-root] [data-jn-field-ring="rename"] {
+     background:#201f33!important;box-shadow:inset 0 0 0 1.5px #cbbefe!important;
+     color:#f4efff!important;caret-color:#e4dbff;
+   }
+   & [data-thread-user-message-navigation-rail-list] {
+     & button[data-thread-user-message-navigation-item-id]{
+       --note:#bbb7ed;
+       &:nth-child(4n+2){--note:#a5c7ef}
+       &:nth-child(4n+3){--note:#d6adc5}
+       &:nth-child(4n){--note:#c8b6e5}
+       /* Keep Codex's scaleX(progress) intact. The tick and bookmark shrink together,
+          reserving the rightmost 16px for air and the crystal. Hit areas stay native. */
+       & > [class*="Marker-"] {scale:.66 1;transform-origin:left center}
+       & > [class*="Marker-"]::before {border-radius:2px}
+     }
+     & button[data-jn-current-turn] {
+       --note:#d7cbff!important;
+       &::after {width:11px;height:11px;right:0;background:var(--jn-art-leaf) center/contain no-repeat!important;filter:drop-shadow(0 1px 2px #181832)}
+       &:is(:hover,:focus-visible,[data-scrub-target])::after {width:11px}
+       & > [class*="Marker-"]::before {background:linear-gradient(90deg,#97b9ef,#f1e6ff 62%,#daafe1)!important;box-shadow:0 0 4px #bdb0f87a!important}
+     }
+   }
+   & [data-jn-input-host] button:is([aria-label="添加文件等内容"],[aria-label="Add files and more"]) svg,
+   & [data-sidebar-navigation-root] button:is([aria-label="置顶聊天"],[aria-label="Pin chat"]) svg,
+   & [data-sidebar-navigation-root] button:is([aria-label="归档聊天"],[aria-label="Archive chat"]) svg,
+   & [data-sidebar-navigation-root] button:is([aria-label$="的项目操作"],[aria-label="更多操作"]) svg,
+   & [data-sidebar-navigation-root] button[aria-label*="中开始新聊天"] svg {
+     background:var(--jn-small-icon) center/contain no-repeat!important;
+     & > * {visibility:hidden}
+   }
+   & [data-jn-input-host] button {--jn-small-icon:url(@n25/add.svg)}
+   & [data-sidebar-navigation-root] button {
+     --jn-small-icon:url(@n25/more.svg);
+     &:is([aria-label="置顶聊天"],[aria-label="Pin chat"]) {--jn-small-icon:url(@n25/pin.svg)}
+     &:is([aria-label="归档聊天"],[aria-label="Archive chat"]) {--jn-small-icon:url(@n25/archive.svg)}
+     &[aria-label*="中开始新聊天"] {--jn-small-icon:url(@n25/compose.svg)}
+   }
+   & [data-jn-input-host] button.size-token-button-composer > span.text-composer-primary.select-none {
+     background:#42304c!important;color:#ffdcf1!important;border-color:#ebb1de;
+   }
+   & :is([data-composer-model-picker] button,button[data-composer-model-picker],button[data-composer-navigation-target=reasoning],button[data-composer-navigation-target][data-selected-reasoning-effort]) {
+     background:linear-gradient(105deg,#383852,#333149)!important;
+     border-color:transparent!important;
+     box-shadow:inset 0 0 0 1px #d6c7ff66!important;
+     &:is(:hover,[aria-expanded=true],[data-state=open]) {box-shadow:inset 0 0 0 1px #cfc4ffbf!important}
+     &:focus-visible {outline:2px solid #d3c6ff!important;outline-offset:1px}
+   }
+   /* Share and summary share a capsule. The workspace switch lives in
+      a sibling slot, even when Codex moves it to the split divider. */
+   & .shell-header-controls[data-jn-has~="toolbar"] {
+     & [data-app-shell-header-toolbar] > .ms-auto:not(:empty)::before {
+       background:linear-gradient(120deg,#393650f5,#282942f5);
+       box-shadow:var(--jn-edge);
+     }
+     & :is([data-app-shell-header-toolbar] > .ms-auto,[data-app-shell-header-slot=end]) {
+       & [data-control-group]::before {background:transparent!important;box-shadow:none!important}
+       & button[aria-label] {
+         color:#e3e0f6;
+         &:not(:disabled,[aria-disabled=true]):hover {background:#494561!important;color:#fcfaff}
+         &:is([aria-pressed=true],[aria-expanded=true],[data-state=open]) {
+           color:#f4efff!important;
+           background:linear-gradient(125deg,#655a89,#48466e)!important;
+           box-shadow:inset 0 0 0 1px #d6c8ff70!important;
+           &:not(:disabled,[aria-disabled=true]):hover {background:#685f91!important}
+         }
+         &:focus-visible {outline:2px solid #d3c6ff!important;outline-offset:1px}
+       }
+     }
+   }
+ }
+}
+
+/* Two small composited sprites. No scroll listeners, timers or live filters. */
+@keyframes jn-n25-drift {
+  0%,100% {transform:translate(-1%,4%) rotate(-4deg);opacity:.46}
+  43% {transform:translate(1.8%,-5%) rotate(3deg);opacity:.94}
+  70% {transform:translate(2.3%,-1.5%) rotate(1deg);opacity:.69}
+}
+@keyframes jn-n25-ripple {
+  0%,100% {transform:scale(.71,.81);opacity:.11}
+  47% {transform:scale(1.04,1.06);opacity:.4}
+  73% {transform:scale(.97,.89);opacity:.24}
+}
+@media screen and (forced-colors:none) and (prefers-reduced-motion:no-preference) {
+  html[data-jn-band="n25"]:is(.dark,[data-theme="dark"]):not([data-reduced-motion="true"]) {
+    & main[data-jn-composer-page] > [data-jn-stage] > [data-jn-ambience] {
+      &::before {animation:jn-n25-drift 13s ease-in-out -2.2s infinite}
+      &::after {animation:jn-n25-ripple 9s ease-in-out -6.1s infinite}
+    }
+    &[data-jn-light-paused] [data-jn-ambience] {
+      &::before,&::after {animation-play-state:paused!important}
+    }
+  }
+}

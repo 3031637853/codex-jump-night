@@ -9,5 +9,27 @@
     "319": ["AIRI", "save", "#ffc1da"],
     "1206": ["SHIZUKU", "smile", "#a2f3df"]
   },
-  "longTask": {"from": "01-done.png", "to": "08-pass.png"}
+  "longTask": {"from": "01-done.png", "to": "08-pass.png"},
+  "voiceLabels": {
+    "done": "实乃理 · 嘿嘿",
+    "welcome": "遥 · 交给我吧",
+    "thanks": "遥 · 谢谢",
+    "empty": "雫 · 哎呀……",
+    "start": "爱莉 · 交给我吧！",
+    "wait": "雫 · 一起加油吧",
+    "retry": "实乃理 · 再来一次！",
+    "pass": "雫 · 太好了呢",
+    "cheer": "实乃理 · 一起加油吧！",
+    "stage": "遥 · 能做到哦！",
+    "save": "爱莉 · 不错嘛！",
+    "smile": "雫 · 呵呵呵",
+    "surprise": "实乃理 · 锵锵～！",
+    "cute": "遥 · 好可爱……！",
+    "hello": "爱莉 · 请多关照！",
+    "sorry": "雫 · 对不起",
+    "grateful": "实乃理 · 谢谢！",
+    "relief": "遥 · 太好了……！",
+    "offer": "爱莉 · 给，拿好！",
+    "encourage": "爱莉 · 加油啊"
+  }
 }

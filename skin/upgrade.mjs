@@ -108,5 +108,8 @@ try{
  const version=process.argv[3]||identify(dir),key=version.match(/^(\d+\.\d+)\.\d+(?:[-+].*)?$/)?.[1];
  if(!Object.hasOwn(adapters,key))throw Error('暂不支持从 '+version+' 迁移，未修改旧目录。');
  console.log('检测到 Jump Night '+version);
- adapters[key](dir,baseline[version]??baseline[key],version);
+ const record=baseline[version]??baseline[key];
+ const defaults=record?.sameAs?baseline[record.sameAs]:record;
+ if(!defaults?.files||!defaults.media)throw Error('缺少 '+version+' 的原始素材记录，请检查 skin/legacy.json。');
+ adapters[key](dir,defaults,version);
 }catch(e){console.error(e.message);process.exitCode=1}

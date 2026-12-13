@@ -14,7 +14,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'jn-version-'));
 // Add a second band only in the disposable preview, never to the shipped queue.
 const fixture=path.join(dir,'preview.html');
 const source=fs.readFileSync(new URL('../交互预览.html',import.meta.url),'utf8');
-const testBands=[bands[0],{id:'fixture',name:'Test',cover:'02-five.webp',accent:'#ffbb99'}];
+const testBands=[bands[0],{id:'fixture',name:'Test',albumFiles:bands.flatMap(b=>b.albumFiles||[]),defaultPool:bands.flatMap(b=>b.defaultPool||[]),cover:'02-five.webp',accent:'#ffbb99'}];
 const fixtureCSS=sheetFor('mmj').replaceAll('"mmj"','"fixture"').replace('#99eedd','#ffbb99');
 fs.writeFileSync(fixture,source.replace(JSON.stringify(bands),JSON.stringify(testBands)).replace('"sheets":{',()=>'"sheets":{"fixture":'+JSON.stringify(fixtureCSS)+','));
 const browser=spawn(process.env.CHROME||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -121,7 +121,8 @@ try{
  await ev("document.querySelectorAll('.jn-sections button')[1].click();document.querySelector('.jn-pick').click()");
  assert.equal(await ev("document.querySelectorAll('.jn-pick[aria-pressed=true]').length"),2);
  await ev("document.querySelector('[data-reset]').click();document.querySelectorAll('.jn-sections button')[2].click()");
- assert.equal(await ev("document.querySelectorAll('.jn-items img').length"),20);
+ assert.equal(await ev("document.querySelectorAll('.jn-items img').length"),40);
+ assert.equal(await ev("document.querySelectorAll('.jn-pick[aria-pressed=true]').length"),20);
  await ev("document.querySelector('.jn-voice').click();document.querySelectorAll('.jn-option')[1].click();document.querySelector('[data-view=events]').click();document.querySelector('.jn-event').click();document.querySelectorAll('.jn-option')[0].click()");
  assert.equal(await ev("window.__jnPreviewMedia.events.start"),'');
  assert.equal(await ev("window.__jnPreviewMedia.voices['01-done.png']"),'');

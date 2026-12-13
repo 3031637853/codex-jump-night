@@ -29,40 +29,40 @@ art/
 
 ## 字段
 
-当前乐队是 MMJ，沿用早期版本的顶层字段。
+MMJ 沿用早期版本的顶层字段。25 时的个人选择写在 themes.n25 下，例如 `{"themes":{"n25":{"art":["n25-anniversary.webp","n25-quartet.png"]}}}`。修改时只合并需要的字段，保留同文件中的其他配置。恢复默认选择会清除对应名单，重新采用乐队默认值。
 
 | 字段 | 类型 | 含义 |
 | --- | --- | --- |
 | albums | 字符串 | 插画播放方式。cycle 顺序播放，random 每轮打乱一次。省略时按顺序。 |
 | stickers | 字符串 | 表情轮播方式，取值同上。与自动触发场景相互独立。 |
-| art | 字符串数组，可省略 | 指定插画名单和顺序。省略时跟随 albums 文件夹。空数组隐藏新聊天纪念票。 |
-| pool | 字符串数组，可省略 | 指定点击队徽或切换纪念票时轮播的表情。省略时跟随 stickers 文件夹。空数组停用这组轮播。 |
-| events | 对象 | 场景键对应表情文件名。空字符串或缺少对应键时该场景不显示。见下方场景表。 |
+| art | 字符串数组，可省略 | 指定插画名单和顺序。省略时 MMJ 跟随 albums 文件夹，跳过其他主题自带的图。25 时默认读取 [albumFiles](../themes/n25/theme.json)。空数组隐藏新聊天纪念票。 |
+| pool | 字符串数组，可省略 | 点击队徽和切换纪念票共用这份名单。MMJ 默认读取 stickers 目录并跳过其他乐队的内置表情。25 时默认使用 [defaultPool](../themes/n25/theme.json) 中的 20 张。显式名单可以跨组混选，空数组会停止轮播。 |
+| events | 对象 | 把场景键映射到表情文件名。值为 `""` 时关闭该场景。25 时会用乐队默认值补齐省略的键。 |
 | voices | 对象 | 表情文件名对应语音 ID，跨乐队共享。空字符串表示静音，删除键恢复自动匹配。 |
 | audio | 对象，可省略 | 全局音频重定向，例如 {"done":"成功"}。旧版迁移遇到同名文件时可能用到。只给某张表情换语音时改 voices。 |
-| themes | 对象，可省略 | 预留给其他内置乐队，按乐队 ID 存 art、pool、albums、stickers、events。MMJ 直接使用顶层，不要另写 themes.mmj。 |
+| themes | 对象，可省略 | 用于其他内置乐队，按乐队 ID 存 art、pool、albums、stickers、events。MMJ 直接使用顶层，不要另写 themes.mmj。 |
 
-名单省略时按文件名自然排序，数字 2 在 10 前。显式名单会去重并跳过缺失项，非空名单全部失效时回退到整个文件夹。界面点选或排序后会写入完整名单，此后新文件仍出现在列表里，但要勾选才会播放。想重新跟随目录，删除对应名单键，或点页面右上角的还原按钮。
+文件夹按名称自然排序，数字 2 在 10 前。指定名单会去重并跳过找不到的文件，如果非空名单全部失效，就退回该乐队的默认选择。手动勾选或排序后，新增文件仍会出现在列表里，需要勾选才会加入轮播。删除名单键或点右上角的还原按钮即可恢复默认选择。
 
 ## 触发场景
 
 `events` 决定什么时候自动弹出哪张表情，和队徽轮播名单 `pool` 分开。下面是随包配置。
 
-| 键 | 触发场景 | 默认图片 |
-| --- | --- | --- |
-| start | 开始任务 | 05-start.png |
-| wait | 消息进入队列 | 06-wait.png |
-| steer | 回复过程中发送的引导消息出现在对话里 | 02-welcome.png |
-| done | 回复完成 | 01-done.png |
-| retry | 重试 | 07-retry.png |
-| thanks | 点赞 | 03-thanks.png |
-| empty | 搜索没有结果 | 04-empty.png |
-| cheer | 新建聊天 | 09-cheer.png |
-| stage | 遥生日当天新建聊天 | 10-stage.png |
-| save | 添加书签或爱莉生日当天新建聊天 | 11-save.png |
-| smile | 雫生日当天新建聊天 | 12-smile.png |
+| 键 | 触发场景 | MORE MORE JUMP！ | 25点，Nightcord见。 |
+| --- | --- | --- | --- |
+| start | 开始任务 | 05-start.png | 22-mafuyu_together.png |
+| wait | 消息进入队列 | 06-wait.png | 25-kanade_wait.png |
+| steer | 回复过程中发送的引导消息出现在对话里 | 02-welcome.png | 28-mizuki_effort.png |
+| done | 回复完成 | 01-done.png | 26-mafuyu_glad.png |
+| retry | 重试 | 07-retry.png | 29-kanade_cheer.png |
+| thanks | 点赞 | 03-thanks.png | 33-kanade_thanks.png |
+| empty | 搜索没有结果 | 04-empty.png | 37-kanade_hmm.png |
+| cheer | 新建聊天 | 09-cheer.png | 21-kanade_welcome.png |
+| stage | 遥生日当天新建聊天 | 10-stage.png | — |
+| save | 添加书签，MMJ 也用于爱莉生日 | 11-save.png | 23-ena_impressed.png |
+| smile | 雫生日当天新建聊天 | 12-smile.png | — |
 
-关闭单个场景时，把对应值改成空字符串或删掉这个键。把 `events` 设为 `{}` 可以关闭全部自动表情。若只想关闭点击队徽和翻票时的轮播，把 `pool` 设为 `[]`。
+例如把 `themes.n25.events.wait` 改成 `""`，消息排队时就不会弹表情。删除这个键，或在「触发场景 → 加入队列」里选「恢复默认」，会重新显示奏的「再等我一下」。MMJ 的事件仍由顶层 `events` 指定，删除其中的键会关闭对应场景。单独把 `pool` 设为 `[]` 不会关闭自动表情。
 
 ## 语音绑定
 
@@ -70,7 +70,7 @@ art/
 
 例如，`"好耶.png": "成功"` 会播放 `audio/成功.mp3`。值为 `""` 时静音，删除该键后恢复自动匹配。内置编号表情通常按文件名中的英文标识匹配，自定义图片建议明确绑定。
 
-默认完成表情没有指定语音时，耗时至少 90 秒的任务完成后可能会改用 `08-pass.png` 和 `pass.mp3`。要固定声音，可以给完成表情明确绑定一段语音。
+任务耗时达到 90 秒时，如果仍使用默认完成表情且没有手动指定语音，MMJ 会换成雫的「太好了呢」（08-pass.png），25 时会换成真冬的「游戏通关了呢」（30-mafuyu_clear.png）。给默认完成表情指定语音或静音，长任务就会保留原表情和你的选择。
 
 `tap`、`menu`、`send`、`notice` 和 `back` 是操作音效。若试听没有声音，可以先检查队徽右键菜单里的音量和静音开关。
 
@@ -125,6 +125,8 @@ art/
 
 表情来自国服，日语台词按同一张表情的日服原文选取。剧情定位参考 [Moesekai 剧情搜索](https://pjsk.moe/ja-jp/story-search/)，音频取自 [Sekai Viewer 日服资源镜像](https://storage.sekai.best/sekai-jp-assets/)。点语音名可听原始录音，最后一列标明皮肤用到的部分。素材编号后面的英文名对应同名 MP3。
 
+### MORE MORE JUMP！
+
 | 文件 | 表情 | 日语台词 | 语音 | 片段（秒） |
 | --- | --- | --- | --- | --- |
 | 01-done.png | 实乃理：嘿嘿 | えへへ | [done](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_17_01/voice_ev_idol_03_01_56_05.mp3) | 完整 |
@@ -147,6 +149,33 @@ art/
 | 18-relief.png | 遥：太好了……！ | よかった…！ | [relief](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_142_02/voice_ev_shuffle_48_02_24_06.mp3) | 完整 |
 | 19-offer.png | 爱莉：给，拿好！ | はいどうぞ！ | [offer](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_45_06/voice_ev_shuffle_15_05_44_07.mp3) | 0–1.32 |
 | 20-encourage.png | 爱莉：加油啊 | 頑張りなさい | [encourage](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_151_06/voice_ev_idol_19_06_52_07.mp3) | 1.18–2.27 |
+
+### 25点，Nightcord见。
+
+每人 5 张，点击表情名可以查看对应的国服原图。日语台词按[日服表情表](https://github.com/Sekai-World/sekai-master-db-diff/blob/main/stamps.json)核对同编号表情。
+
+| 文件 | 表情 | 日语台词 | 语音 | 片段（秒） |
+| --- | --- | --- | --- | --- |
+| 21-kanade_welcome.png | [奏：欢迎回来](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0915/stamp0915.png) | おかえり | [kanade_welcome](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_123_07/voice_ev_shuffle_43_07_59_17.mp3) | 1.79–末尾 |
+| 22-mafuyu_together.png | [真冬：一起加油吧！](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0202/stamp0202.png) | いっしょにがんばろうね！ | [mafuyu_together](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_141_02/voice_ev_shuffle_47_02_25_18.mp3) | 完整 |
+| 23-ena_impressed.png | [绘名：还挺行的嘛](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0454/stamp0454.png) | やるじゃん | [ena_impressed](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_29_07/voice_sc_ev_shuffle_09_07_74_19.mp3) | 0–1.08 |
+| 24-mizuki_home.png | [瑞希：我回来了！](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0918/stamp0918.png) | ただいま！ | [mizuki_home](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_19_01/voice_ev_night_03_01_52_20.mp3) | 完整 |
+| 25-kanade_wait.png | [奏：再等我一下](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0884/stamp0884.png) | 待ってて | [kanade_wait](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_189_01/voice_ev_shuffle_59_01_20_17.mp3) | 1.323979–末尾 |
+| 26-mafuyu_glad.png | [真冬：太好了！](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0206/stamp0206.png) | よかったね！ | [mafuyu_glad](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_189_03/voice_ev_shuffle_59_03_58_18.mp3) | 0.89–末尾 |
+| 27-ena_hello.png | [绘名：请多关照♪](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0210/stamp0210.png) | よろしく♪ | [ena_hello](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_150_06/voice_ev_night_19_06_71_19.mp3) | 完整 |
+| 28-mizuki_effort.png | [瑞希：我会继续加油的](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0829/stamp0829.png) | 頑張ってみるよ | [mizuki_effort](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_117_08/voice_ev_shuffle_41_08_92_20.mp3) | 1.09–末尾 |
+| 29-kanade_cheer.png | [奏：加油啊](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0191/stamp0191.png) | がんばって | [kanade_cheer](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_139_07/voice_ev_shuffle_46_07_04_17.mp3) | 完整 |
+| 30-mafuyu_clear.png | [真冬：游戏通关了呢](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0929/stamp0929.png) | ゲームクリアだね | [mafuyu_clear](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_189_07/voice_ev_shuffle_59_07_100_18.mp3) | 1.8–末尾 |
+| 31-ena_sleep.png | [绘名：再睡5分钟……](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0736/stamp0736.png) | あと５分… | [ena_sleep](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_127_04/voice_ev_night_16_04_01_19.mp3) | 1.153146–2.535 |
+| 32-mizuki_cute.png | [瑞希：很可爱吧？](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0230/stamp0230.png) | かわいいでしょ？ | [mizuki_cute](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_29_06/voice_sc_ev_shuffle_09_06_35_20.mp3) | 2.765–末尾 |
+| 33-kanade_thanks.png | [奏：谢谢](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0196/stamp0196.png) | ありがとう | [kanade_thanks](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_02_05/voice_ev_night_01_5_55_17.mp3) | 完整 |
+| 34-mafuyu_unsure.png | [真冬：我不太明白](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0422/stamp0422.png) | よくわからない | [mafuyu_unsure](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_39_02/voice_ev_night_06_02_26_18.mp3) | 完整 |
+| 35-ena_happy.png | [绘名：……好开心](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0925/stamp0925.png) | …楽しい | [ena_happy](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_184_07/voice_ev_night_23_07_42_19.mp3) | 0–1.15 |
+| 36-mizuki_laugh.png | [瑞希：呵呵呵](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0224/stamp0224.png) | ふふっ | [mizuki_laugh](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_206_04/voice_ev_shuffle_63_04_60_20.mp3) | 完整 |
+| 37-kanade_hmm.png | [奏：唔……](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0769/stamp0769.png) | うーん… | [kanade_hmm](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_night_02_09/voice_ev_wl_night_02_09_26_17.mp3) | 完整 |
+| 38-mafuyu_sorry.png | [真冬：对不起](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0208/stamp0208.png) | ごめんなさい | [mafuyu_sorry](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/wl_night_01_02/voice_ev_wl_night_01_02_03_18.mp3) | 完整 |
+| 39-ena_bye.png | [绘名：下次见～](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0218/stamp0218.png) | またね～ | [ena_bye](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_63_08/voice_ev_shuffle_21_08_48_19.mp3) | 完整 |
+| 40-mizuki_happy.png | [瑞希：我真的很开心哦](https://storage.sekai.best/sekai-cn-assets/stamp/stamp0552/stamp0552.png) | 楽しいよ　すごく | [mizuki_happy](https://storage.sekai.best/sekai-jp-assets/sound/scenario/voice/event_68_08/voice_ev_night_10_08_121_20.mp3) | 2.08–末尾 |
 
 ### 操作音效
 

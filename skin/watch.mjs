@@ -2,7 +2,7 @@ import {job} from './library.mjs';
 // One observer per verified desktop session. No HTTP server, polling or profile edits.
 import net from 'node:net';
 import {latestRelease} from './release.mjs';
-import {apply,css,albumURL,themeBundle} from './style.mjs';
+import {styleCall,css,albumURL,themeBundle} from './style.mjs';
 const port=Number(process.argv[2]);
 if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid port');
 const base='127.0.0.1:'+port;
@@ -41,11 +41,13 @@ function start(){
  const eligible='/^app:\\/\\/(?:-|codex)\\//.test(location.href)&&!!document.body&&!globalThis.__jumpNightLocalSheet';
  // A pending promise costs no timer or extra port. Recheck the top-level origin
  // on both sides of every transfer, including navigation during a file read.
- const reads=new Map(),generation=new Map();
+ const reads=new Map(),current=new Map();
  const local='/^app:\\/\\/(?:-|codex)\\//.test(location.href)';
- function waitArt(sessionId,epoch,delivery=''){
-   if(generation.get(sessionId)!==epoch||![...pages.values()].includes(sessionId))return;
-   const expression=local+'&&(()=>{'+delivery+`
+ // Reuse one opaque receiver while this document is alive. When the page
+ // reloads its old calls cannot address a different execution context.
+ function waitArt(sessionId,doc,delivery='',args=[]){
+   if(current.get(sessionId)!==doc||![...pages.values()].includes(sessionId))return;
+   const functionDeclaration='function(key,value){if(!('+local+'))return;'+delivery+`
      globalThis.__jnWakeArt?.(null);
      return new Promise(resolve=>{
        globalThis.__jnWakeArt=resolve;
@@ -60,13 +62,16 @@ function start(){
        if(name&&globalThis.__jnWantedArt===name)globalThis.__jnWantedArt=null;
        return name;
      });
-   })()`;
-   reads.set(send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true},sessionId),{sessionId,epoch});
+   }`;
+   const id=send('Runtime.callFunctionOn',{objectId:doc.objectId,functionDeclaration,
+     arguments:args.map(value=>({value})),awaitPromise:true,returnByValue:true},sessionId);
+   reads.set(id,{sessionId,doc});
  }
  function paint(sessionId){
-   const epoch=(generation.get(sessionId)||0)+1;generation.set(sessionId,epoch);
-   waitArt(sessionId,epoch);
-   probes.set(send('Runtime.evaluate',{expression:eligible,returnByValue:true},sessionId),sessionId);
+   const prev=current.get(sessionId);
+   if(prev?.objectId)send('Runtime.releaseObject',{objectId:prev.objectId},sessionId);
+   const doc={};current.set(sessionId,doc);
+   probes.set(send('Runtime.evaluate',{expression:local+'&&({})'},sessionId),{sessionId,doc});
  }
  let connected=false,ended=false,stable;
  ws.onopen=()=>{
@@ -82,40 +87,49 @@ function start(){
  ws.onmessage=({data})=>{
    const {id,method,params:p,result,sessionId}=JSON.parse(data);
    if(reads.has(id)){
-     const {sessionId:s,epoch}=reads.get(id);reads.delete(id);
+     const {sessionId:s,doc}=reads.get(id);reads.delete(id);
      const name=result?.result?.value;
-     if(typeof name!=='string'||generation.get(s)!==epoch)return;
+     if(typeof name!=='string'||current.get(s)!==doc)return;
      if(name.startsWith('/job/')){
        let key,value=null;
        try{
          const [id,op,arg]=JSON.parse(name.slice(5));key=id;
          value=op==='theme'?themeBundle(arg):job(op,arg);
        }catch{}
-       waitArt(s,epoch,'globalThis.__jnReply?.('+JSON.stringify(key)+','+JSON.stringify(value)+');');
+       waitArt(s,doc,'globalThis.__jnReply?.(key,value);',[key??null,value??null]);
        return;
      }
      if(name==='/release'){
        // Re-arm before the network round trip so artwork never waits for GitHub.
-       waitArt(s,epoch);
+       waitArt(s,doc);
        latestRelease().then(tag=>{
-         if(ws.readyState===1&&generation.get(s)===epoch)
+         if(ws.readyState===1&&current.get(s)===doc)
            send('Runtime.evaluate',{expression:local+'&&globalThis.__jnReleaseResult?.('+JSON.stringify(tag)+')'},s);
        });
        return;
      }
      if(name.startsWith('/cover/')){
        const file=name.slice(7),url=albumURL(file);
-       waitArt(s,epoch,'globalThis.__jnReceiveCover?.('+JSON.stringify(file)+','+JSON.stringify(url)+');');
+       waitArt(s,doc,'globalThis.__jnReceiveCover?.(key,value);',[file,url??null]);
        return;
      }
      const url=albumURL(name);
-     waitArt(s,epoch,'globalThis.__jnReceiveArt?.('+JSON.stringify(name)+','+JSON.stringify(url)+');');
+     waitArt(s,doc,'globalThis.__jnReceiveArt?.(key,value);',[name,url??null]);
    }else if(probes.has(id)){
-     const target=probes.get(id);probes.delete(id);
-     if(result?.result?.value!==true||![...pages.values()].includes(target))return;
-     // Navigation can race the probe. Check the actual origin again in-page.
-     const expression='('+eligible+')&&('+apply.toString()+')('+JSON.stringify(css(true))+')';
-     send('Runtime.evaluate',{expression,returnByValue:true},target);
+     const {sessionId:s,doc}=probes.get(id);probes.delete(id);
+     const reply=result?.result;
+     if(current.get(s)!==doc||![...pages.values()].includes(s)){
+       if(reply?.objectId)send('Runtime.releaseObject',{objectId:reply.objectId},s);
+       return;
+     }
+     if(!doc.objectId){
+       if(!reply?.objectId||result.exceptionDetails)return;
+       doc.objectId=reply.objectId;
+       waitArt(s,doc);
+       probes.set(send('Runtime.evaluate',{expression:eligible,returnByValue:true},s),{sessionId:s,doc});
+     }else if(reply?.value===true){
+       send('Runtime.callFunctionOn',styleCall(doc.objectId,css(true),eligible),s);
+     }
    }else if(pending.has(id)){
      const target=pending.get(id);pending.delete(id);
      if(!result?.sessionId){pages.delete(target);return}
@@ -131,7 +145,7 @@ function start(){
        pages.delete(k);
      }
    }else if(method==='Target.targetDestroyed')pages.delete(p.targetId);
-   else if(method==='Target.detachedFromTarget'){generation.delete(p.sessionId);for(const [id,r] of reads)if(r.sessionId===p.sessionId)reads.delete(id);for(const [k,s] of pages)if(s===p.sessionId)pages.delete(k)}
+   else if(method==='Target.detachedFromTarget'){current.delete(p.sessionId);for(const [id,r] of probes)if(r.sessionId===p.sessionId)probes.delete(id);for(const [id,r] of reads)if(r.sessionId===p.sessionId)reads.delete(id);for(const [k,s] of pages)if(s===p.sessionId)pages.delete(k)}
    else if(method==='Page.domContentEventFired'&&[...pages.values()].includes(sessionId))paint(sessionId);
  };
 }
