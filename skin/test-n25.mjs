@@ -158,6 +158,8 @@ try {
    return {fill:style.backgroundImage,line:style.borderTopColor,gap:el.getBoundingClientRect().bottom-edge,hits};
  });
  const p=await open(initial,'#home');
+ // The stage mounts before ResizeObserver chooses the wide or inset controls.
+ await p.waitForSelector('[data-codex-composer-root][data-composer-placement=home][data-jn-side-rail]');
  await checkStageIsolation(p,'mmj',false);
  const mint=await utility(p);
  assert.match(mint.fill,/48, 71, 75/);

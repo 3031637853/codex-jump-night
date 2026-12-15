@@ -72,17 +72,34 @@ function importLibrary(dir,base,version){
  merged.voices=pairs({...config.voices,...(split?old.voices:{}),...personal.voices},([k,n])=>[remap('stickers',k),remap('audio',n)]);
  merged.audio=pairs({...config.audio,...(split?old.audio:{})},([k,n])=>[k,remap('audio',n)]);
  for(const [from,to] of maps.audio)if(from!==to&&!from.startsWith('user/'))merged.audio[from]??=to;
- function lists(data){
-   for(const [k,folder] of [['art','albums'],['pool','stickers']]){
+ // An implicit MMJ list excludes files owned by the other bands. When a
+ // replacement gets a new name, preserve membership using the old names.
+ const themes=base.themes??{};
+ function lists(data,defaults){
+   for(const [k,folder,key] of [['art','albums','albumFiles'],['pool','stickers','defaultPool']]){
      const map=maps[folder];
-     if(Array.isArray(data[k]))data[k]=data[k].map(n=>remap(folder,n));
-     else if([...map].some(([a,b])=>a!==b&&!a.startsWith('user/')))
-       data[k]=[...map].filter(([a])=>!a.startsWith('user/')).map(([,b])=>b);
+     if(Array.isArray(data[k])){data[k]=data[k].map(n=>remap(folder,n));continue}
+     if(defaults?.[key]){
+       const ids=defaults[key];
+       if(ids.some(n=>remap(folder,n)!==n))data[k]=ids.map(n=>remap(folder,n));
+     }else if(!defaults&&[...map].some(([a,b])=>a!==b&&!a.startsWith('user/'))){
+       const owned=new Set(Object.values(themes).flatMap(t=>t[key]??[]));
+       data[k]=[...map.keys()].filter(n=>!n.startsWith('user/')&&!owned.has(n))
+         .sort((a,b)=>a.localeCompare(b,'zh-CN',{numeric:true})).map(n=>map.get(n));
+     }
    }
  }
  lists(merged);
- for(const x of Object.values(merged.themes??{})){
-   lists(x);if(x.events)x.events=pairs(x.events,([k,n])=>[k,remap('stickers',n)]);
+ for(const id of new Set([...Object.keys(themes),...Object.keys(merged.themes??{})])){
+   const defaults=themes[id],data=merged.themes?.[id]??{};
+   lists(data,defaults??{});
+   if(data.events)data.events=pairs(data.events,([k,n])=>[k,remap('stickers',n)]);
+   if(data.audio)data.audio=pairs(data.audio,([k,n])=>[k,remap('audio',n)]);
+   for(const [event,file] of Object.entries(defaults?.defaultEvents??{})){
+     const dest=remap('stickers',file);
+     if(dest!==file&&!Object.hasOwn(data.events??{},event))(data.events??={})[event]=dest;
+   }
+   if(Object.keys(data).length)(merged.themes??={})[id]=data;
  }
  for(const [from,to] of maps.stickers){
    const clip=from.match(/^\d+-(\w+)\.png$/)?.[1];
@@ -97,7 +114,7 @@ function importLibrary(dir,base,version){
  writeJSON(mark,{version,imported:true});
  console.log('素材已合并到 '+art+'，配置为 '+mediaFile);
 }
-const adapters={'0.1':importLibrary,'0.2':importLibrary,'0.3':importLibrary};
+const adapters={'0.1':importLibrary,'0.2':importLibrary,'0.3':importLibrary,'0.4':importLibrary};
 try{
  let input=process.argv[2];
  if(!input){

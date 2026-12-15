@@ -39,7 +39,7 @@
 | 入口 | 代码定位 | 需要检查的外观与状态 |
 | --- | --- | --- |
 | 左侧导航 | data-sidebar-navigation-root、data-jn-icon、--jn-icon、--jn-art-score-soft | Codex 切换器、置顶、项目、最近、搜索、筛选、更多、资料空间、插件、智能体、展开后菜单、独立侧栏和悬浮侧栏。逐一看常态、选中和悬停 |
-| 项目与会话 | data-app-action-sidebar-thread-row、data-interactive-row-button、data-thread-title-trigger、data-jn-field-ring="rename" | 仅外层行画选中底。展开和收起文件夹有区别，改名时首字及选区留白，长标题可滚动。检查新建项目弹窗、源文件夹、添加、取消、创建 |
+| 项目与会话 | data-app-action-sidebar-project-row、data-app-action-sidebar-thread-row、data-interactive-row-button、data-thread-title-trigger、data-jn-field-ring="rename"、`--jn-rename-*`、test-fields.py | 仅外层行画选中底，展开和收起的文件夹有区别。分别编辑项目名和会话名，切换乐队后检查底色、描边、文字、光标和选区，确认首字有留白、长标题可滚动。检查新建项目弹窗、源文件夹、添加、取消、创建 |
 | 导航图标文件 | [art/n25](../art/n25) 对照 theme.css 的 data-jn-icon 和 --jn-small-icon | compose、search、filter、folder、folder-open、pages、plugins、agent、more-grid、home、calendar、clock、branch、cube、map、images、explore、film、sites、more、project-add、pin、archive、add。后几个小动作还要看悬停时的原生按钮 |
 | 额度与未读 | --jn-meter-art、--jn-orbit-fill、--jn-orbit-ink、data-jn-usage、syncUsage、localizeUsage | 头像旁的单环、额度图标、余量颜色、重置时间和点数说明。检查首次打开、刷新、低额度、未读点、Dot 计数与完成提示 |
 | 输入框 | data-jn-input-host、data-jn-mark、data-jn-logo、--jn-unit | 抬高的队徽边缘、焦点、背景、光晕、底部遮罩、附件、拖入和多行输入。从侧栏项目打开新对话，检查 data-composer-utility-rail 的主机和项目选择器，核对悬停、展开、键盘焦点、模型按钮描边和窄窗内嵌态。切换主题后再切回，首条消息发送后按原生行为收起选择器 |

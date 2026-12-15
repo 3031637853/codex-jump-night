@@ -340,9 +340,11 @@ html[data-jn-band="n25"] {
        background:transparent!important;box-shadow:none!important;
      }
    }
-   & [data-sidebar-navigation-root] [data-jn-field-ring="rename"] {
-     background:#201f33!important;box-shadow:inset 0 0 0 1.5px #cbbefe!important;
-     color:#f4efff!important;caret-color:#e4dbff;
+   /* Inline project and thread titles share the native focus outline. */
+   & [data-jn-field-ring="rename"] {
+     --jn-rename-fill:#201f33;--jn-rename-edge:#cbbefe;
+     --jn-rename-text:#f4efff;--jn-rename-caret:#e4dbff;
+     --jn-rename-selection:var(--jn-edit-selection);
    }
    & [data-thread-user-message-navigation-rail-list] {
      & button[data-thread-user-message-navigation-item-id]{

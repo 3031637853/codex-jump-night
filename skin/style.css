@@ -1836,10 +1836,10 @@ html [data-jn-audio]:popover-open {
        box-sizing:border-box!important;min-inline-size:0;max-inline-size:100%;
        padding-inline-start:9px!important;
        &:not(.pe-10\!) {padding-inline-end:9px!important}
-       border-radius:7px!important;outline:1px solid #96ddca!important;outline-offset:-1px!important;
-       background:#1d3039!important;color:#f0faf9!important;caret-color:#acffe4;
-       box-shadow:none!important;
-       &::selection {background:#426960;color:white}
+       border-radius:7px!important;outline:1px solid var(--jn-rename-edge,#96ddca)!important;outline-offset:-1px!important;
+       background:var(--jn-rename-fill,#1d3039)!important;color:var(--jn-rename-text,#f0faf9)!important;
+       caret-color:var(--jn-rename-caret,#acffe4);box-shadow:none!important;
+       &::selection {background:var(--jn-rename-selection,#426960);color:white}
      }
      &[data-jn-field-ring=address] {
        border-radius:999px!important;

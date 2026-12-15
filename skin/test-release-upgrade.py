@@ -20,6 +20,8 @@ def verify(version, archive, tmp):
     with ZipFile(archive) as bundle:
         code, = [p for p in bundle.namelist() if p.endswith('skin/style.mjs')]
         prefix = code[:-len('skin/style.mjs')]
+        if version == '0.4.0':
+            night = json.loads(bundle.read(prefix + 'themes/n25/theme.json'))
         for name in bundle.namelist():
             rel = name.removeprefix(prefix)
             if name.startswith(prefix) and (rel.startswith('art/') or rel == 'skin/style.mjs') and not name.endswith('/'):
@@ -31,7 +33,9 @@ def verify(version, archive, tmp):
     baseline = baselines.get(version) or baselines['.'.join(version.split('.')[:2])]
     if 'sameAs' in baseline:
         baseline = baselines[baseline['sameAs']]
-    if version.startswith('0.3.'):
+    if version == '0.4.0':
+        assert baseline['themes']['n25'] == {k: night[k] for k in ('albumFiles', 'defaultPool', 'defaultEvents')}
+    if version.startswith(('0.3.', '0.4.')):
         files = {p.relative_to(old / 'art').as_posix()
                  for folder in ('albums', 'stickers', 'audio') for p in (old / 'art' / folder).iterdir()
                  if p.suffix.lower() in ('.webp', '.png', '.jpg', '.jpeg', '.gif', '.avif', '.mp3')}
@@ -90,7 +94,64 @@ def verify(version, archive, tmp):
     before = snapshot()
     upgrade()
     assert snapshot() == before
+    if version == '0.4.0':
+        verify_nightcord(tmp, new, old, night, baseline['media'], env)
     print(f'{version}: {Path(archive).name} passed')
+
+
+def verify_nightcord(tmp, new, old, defaults, media, env):
+    # 25:00 shipped in 0.4.0. Its implicit pool and bindings live in theme.json.
+    # A user can replace the original files without ever opening Settings.
+    for explicit in (False, True):
+        source = tmp / ('custom' if explicit else 'implicit')
+        shutil.copytree(old, source)
+        cfg = dict(media)
+        album, sticker = 'n25-anniversary.webp', '21-kanade_welcome.png'
+        personal = {'albums/' + album: b'night album', 'stickers/' + sticker: b'night sticker',
+                    'audio/kanade_welcome.mp3': b'night voice'}
+        for rel, content in personal.items():
+            (source / 'art' / rel).write_bytes(content)
+        if explicit:
+            cfg.update(themes={'n25': dict(art=[album, 'extra.webp'], pool=['custom.png', sticker],
+                        stickers='random', albums='cycle', events={'cheer': 'custom.png', 'wait': ''},
+                        audio={'tap': 'custom'})}, voices={'custom.png': 'custom'})
+        else:
+            # No accidental participation by MMJ's custom files from the first test.
+            for rel in ['albums/extra.webp', 'stickers/custom.png', 'audio/custom.mp3']:
+                (source / 'art' / rel).unlink()
+        config = source / 'art/media.json'
+        config.write_text(json.dumps(cfg), encoding='utf8')
+        def run():
+            subprocess.run(['node', str(new / 'skin/upgrade.mjs'), str(source)], check=True, env=env,
+                           stdout=subprocess.PIPE)
+        def state(folder):
+            return {p.relative_to(folder): sha1(p.read_bytes()).hexdigest()
+                    for p in folder.rglob('*') if p.is_file()}
+        original = state(source)
+        run()
+        result = json.loads((new / 'art/media.json').read_bytes())
+        band = result['themes']['n25']
+        renamed = band['pool'][1 if explicit else 0]
+        artwork = band['art'][0 if explicit else 1]
+        assert (new / 'art/albums' / artwork).read_bytes() == b'night album'
+        assert (new / 'art/stickers' / renamed).read_bytes() == b'night sticker'
+        assert (new / 'art/audio' / (result['voices'][renamed] + '.mp3')).read_bytes() == b'night voice'
+        assert not set(result['pool']).intersection(defaults['defaultPool'] + [renamed])
+        assert not set(result['art']).intersection(defaults['albumFiles'] + [artwork])
+        if explicit:
+            custom = band['pool'][0]
+            assert band['art'][1] == 'extra.webp' and len(band['art']) == len(band['pool']) == 2
+            assert band['events']['wait'] == '' and band['events']['cheer'] == custom
+            assert band['stickers'] == 'random' and band['albums'] == 'cycle'
+            assert (new / 'art/stickers' / custom).read_bytes() == b'user sticker'
+            assert band['audio']['tap'] == result['voices'][custom]
+        else:
+            assert band['pool'] == [renamed, *defaults['defaultPool'][1:]]
+            assert band['art'] == [defaults['albumFiles'][0], artwork]
+            assert band['events']['cheer'] == renamed
+        before = state(new / 'art')
+        run()
+        assert state(source) == original and state(new / 'art') == before
 
 
 if __name__ == '__main__':
