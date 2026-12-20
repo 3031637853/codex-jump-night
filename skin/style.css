@@ -51,7 +51,11 @@
 
  [data-app-navigation-rail] [aria-current="page"] {box-shadow:inset 0 0 0 1px #ffddae45;background-color:#fff1cf15!important}
  [data-jn-icon] {background:var(--jn-icon) center/contain no-repeat!important;mask:none!important;filter:none!important}
- svg[data-jn-icon] > * {visibility:hidden!important}
+ /* Leave the native glyph visible unless the active band supplies artwork. */
+ @container style(--jn-icon) {
+   svg[data-jn-icon] > * {visibility:hidden!important}
+ }
+ svg[data-jn-icon="project-add"] {color:var(--jn-highlight)}
  img[data-jn-icon] {content:var(--jn-icon)!important}
  [data-jn-icon="folder"] {--jn-icon:url(@icon-folder.svg)}
  [data-jn-icon="home"] {--jn-icon:url(@icon-home.svg)}
@@ -234,7 +238,8 @@
    border-radius:var(--jn-radius)!important;box-shadow:var(--jn-shadow)!important;
    &:is([aria-label="发送" i],[aria-label="发送消息" i],[aria-label="Send" i],[aria-label="Send message" i],[aria-label="引导" i],[aria-label="Steer" i],[aria-label="立即发送" i],[aria-label="Send now" i],[aria-label="发送后续消息" i],[aria-label="Send follow-up" i],button.bg-composer-primary[type="submit"]:not([aria-label*="停止"]):not([aria-label*="stop" i]):not([aria-label*="队"]):not([aria-label*="queue" i])):not([data-composer-voice-start="true"]) {background-size:100% 100%!important}
    & svg,[data-loading-indicator] {opacity:0!important}
-   &[aria-busy="true"] {filter:brightness(.88);box-shadow:0 0 0 2px var(--jn-action-busy,#99eedd66)!important}
+   /* A busy Stop keeps the SVG silhouette, even during a web handoff. */
+   &[aria-busy="true"] {filter:brightness(.88)}
 
    &:enabled:not([aria-disabled="true"]):is(:hover,:focus-visible) {
      filter:brightness(1.09) drop-shadow(0 0 3px var(--jn-action-hover,#9ae8de59))
@@ -414,6 +419,10 @@
      border-radius:12px;
    }
    & main[data-app-shell-main-surface] [class*="ComposerSurface-"]:not(:focus-within) {outline:none!important}
+   /* The responsive ChatGPT footer paints its own strip over the glass. */
+   & [data-jn-input-host] [data-composer-rows="responsive"] > [data-composer-trailing-controls] {
+     background-color:transparent!important;
+   }
    & [data-composer-trailing-controls] button.bg-composer-primary:not([data-composer-voice-start="true"]) {
      transition-property:scale,filter,opacity!important;
    }
@@ -515,6 +524,52 @@
 @media (prefers-reduced-transparency:reduce) {
  html:is(.dark,[data-theme="dark"]) [data-summary-panel-variant="summary"] {
    background:#283542!important;backdrop-filter:none!important;
+ }
+}
+
+/* Desktop 26.1215 mounts the summary title in the toolbar, outside the
+   scroll area. Let the native right pane carry one glass
+   layer, from the title to the bottom, even with just one source. */
+@media screen and (forced-colors:none) {
+ html:is(.dark,[data-theme="dark"]) {
+   & aside[data-app-shell-focus-area="right-panel"]:not([hidden],[aria-hidden=true],[inert]):has(
+     [data-summary-panel-variant="summary"]:not([hidden],[aria-hidden=true])
+   ):not(:has([data-app-shell-tab-panel-controller]:not([hidden],[aria-hidden=true]))) {
+     --app-shell-panel-background:transparent;
+     --color-text-secondary:var(--jn-summary-muted);
+     scrollbar-color:var(--jn-summary-edge) transparent;
+     &::before {
+       content:"";position:absolute;z-index:-1;pointer-events:none;box-sizing:border-box;
+       inset:calc(-1 * var(--app-shell-header-height,var(--height-toolbar,0px))) 0 0;
+       border-inline-start:1px solid var(--jn-summary-edge);
+       background:var(--jn-surface);
+       @supports (backdrop-filter:blur(1px)) {
+         @media not (prefers-reduced-transparency:reduce) {
+           background:var(--jn-summary-glass);
+           backdrop-filter:blur(30px) saturate(125%);
+         }
+       }
+     }
+     /* Keep the border's width and the native resize hit target. */
+     & .border-l:has([data-summary-panel-variant="summary"]) {border-left-color:transparent!important}
+     & [data-summary-panel-variant="summary"] {
+       background:transparent!important;backdrop-filter:none!important;
+       box-shadow:none!important;border-radius:0!important;
+       color:var(--jn-text)!important;
+       & header {color:var(--jn-summary-label)!important}
+       @container scroll-state(stuck:top) {
+         & header::before {background:var(--jn-surface)!important}
+       }
+       & [data-slot="thread-summary-panel-icon-button"] {color:var(--jn-summary-label)!important}
+       & [data-slot="thread-summary-panel-item-button"]:hover {background-color:var(--jn-hover-wash,#90eace16)!important}
+     }
+   }
+   /* Only a docked summary has a header inset. The other views keep the capsule. */
+   & .shell-header-controls[data-jn-has~="toolbar"] [data-app-shell-header-toolbar] > .ms-auto:has(
+     [class*="dockInset-"] [data-thread-summary-panel-toggle][aria-pressed=true]
+   ) {
+     &::before,& > [data-control-group]::before {content:none!important}
+   }
  }
 }
 

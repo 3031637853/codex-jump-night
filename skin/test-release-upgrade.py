@@ -20,8 +20,8 @@ def verify(version, archive, tmp):
     with ZipFile(archive) as bundle:
         code, = [p for p in bundle.namelist() if p.endswith('skin/style.mjs')]
         prefix = code[:-len('skin/style.mjs')]
-        if version == '0.4.0':
-            night = json.loads(bundle.read(prefix + 'themes/n25/theme.json'))
+        night_path = prefix + 'themes/n25/theme.json'
+        night = json.loads(bundle.read(night_path)) if night_path in bundle.namelist() else None
         for name in bundle.namelist():
             rel = name.removeprefix(prefix)
             if name.startswith(prefix) and (rel.startswith('art/') or rel == 'skin/style.mjs') and not name.endswith('/'):
@@ -33,7 +33,7 @@ def verify(version, archive, tmp):
     baseline = baselines.get(version) or baselines['.'.join(version.split('.')[:2])]
     if 'sameAs' in baseline:
         baseline = baselines[baseline['sameAs']]
-    if version == '0.4.0':
+    if night is not None:
         assert baseline['themes']['n25'] == {k: night[k] for k in ('albumFiles', 'defaultPool', 'defaultEvents')}
     if version.startswith(('0.3.', '0.4.')):
         files = {p.relative_to(old / 'art').as_posix()
@@ -62,6 +62,10 @@ def verify(version, archive, tmp):
     (old / 'art/albums/extra.webp').write_bytes(b'added album')
     (old / 'art/stickers/01-done.png').write_bytes(b'replaced sticker')
     (old / 'art/audio/done.mp3').write_bytes(b'personal clip')
+    switches = {clip: ('personal ' + clip).encode() for clip in ('switch_mmj', 'switch_n25')
+                if 'audio/' + clip + '.mp3' in baseline['files']}
+    for clip, data in switches.items():
+        (old / 'art/audio' / (clip + '.mp3')).write_bytes(data)
     cfg.update(art=['extra.webp', '01-four.webp'], pool=['custom.png', '01-done.png'],
                voices={'custom.png': 'custom', '01-done.png': 'done'})
     cfg['events']['done'] = 'custom.png'
@@ -83,6 +87,11 @@ def verify(version, archive, tmp):
     for rel in ('stickers/01-done.png', 'audio/done.mp3'):
         assert (new / 'art' / rel).read_bytes() == (ROOT / 'art' / rel).read_bytes()
     assert result['events']['done'] == stamp
+    for clip, data in switches.items():
+        mapped = result['audio'][clip]
+        assert (new / 'art/audio' / (mapped + '.mp3')).read_bytes() == data
+        shipped = Path('art/audio') / (clip + '.mp3')
+        assert (new / shipped).read_bytes() == (ROOT / shipped).read_bytes()
     for path, want in [(f'albums/{album}', b'user album'), (f'stickers/{stamp}', b'user sticker'),
                        ('stickers/custom.png', b'shipped sticker'), ('audio/custom.mp3', b'shipped voice'),
                        ('audio/'+result['voices'][stamp]+'.mp3', b'user voice')]:
@@ -94,7 +103,7 @@ def verify(version, archive, tmp):
     before = snapshot()
     upgrade()
     assert snapshot() == before
-    if version == '0.4.0':
+    if night is not None:
         verify_nightcord(tmp, new, old, night, baseline['media'], env)
     print(f'{version}: {Path(archive).name} passed')
 

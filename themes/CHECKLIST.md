@@ -20,13 +20,14 @@
 | --- | --- | --- |
 | 整个窗口 | --jn-sky、--jn-highlight、--jn-peach、--jn-pink、--jn-blue、--jn-surface、--jn-raised、--jn-text、--jn-spectrum | 标题栏、左右分栏、最大化和独立窗口要连贯。暗色正文、次要文字、链接、焦点、禁用、警告和危险操作都要能分辨 |
 | 背景 | data-jn-stage、data-jn-ambience、data-jn-light、--jn-art-glass、--jn-art-shafts、--jn-art-haze、--jn-art-breath、--jn-art-stage-left、--jn-art-stage-right | 按乐队选用。MMJ 保留左右舞台光和呼吸点阵，N25 只有悬浮碎片和门槛下的倒影缓动。检查右键菜单的背景动画、系统减少动态效果、切到后台和切换主题。检查首屏、长会话中段和末尾，确保背景层不挡点击、不跟正文滚动 |
-| 正文安全区 | fitGutters、syncGutters、--jn-gutter-l、--jn-gutter-r、data-jn-welcome、data-jn-thread-page | 公共舞台只提供尺寸与位置。N25 新对话可以在纪念票两侧展示碎晶与远岸，进入对话后门和反光都要留在正文外。将主栏缩至约 960 像素，检查附件增删、首条消息发出、桌面窗口还原、右栏展开和 150% 缩放。正文下方应保留安静的雾带与星屑，按[背景与阅读层次](READABILITY.md)检查蓝色链接和行尾。切回 MMJ 后，确认底层透明、25 时的碎晶和倒影都已消失，四叶草和应援灯随留白收窄。 |
+| 正文安全区 | fitGutters、syncGutters、data-app-shell-main-pane、--jn-gutter-l、--jn-gutter-r、data-jn-welcome、data-jn-thread-page | 发出首条消息后，旧输入框可能仍在同一页。背景应跟随可见输入框，右侧装饰止于聊天区和摘要栏的分界。N25 新对话可以在纪念票两侧展示碎晶与远岸，进入对话后门和反光都要留在正文外。将主栏缩至约 960 像素，检查附件增删、首条消息发出、桌面窗口还原、右栏展开和 150% 缩放。正文下方应保留安静的雾带与星屑，按[背景与阅读层次](READABILITY.md)检查蓝色链接和行尾。切回 MMJ 后，确认底层透明、25 时的碎晶和倒影都已消失，四叶草和应援灯随留白收窄。 |
 | 助手正文图片 | `data-markdown-text-style="assistant-message"`、`data-wide-markdown-block-kind="image"`、[test-message-images.mjs](https://github.com/3031637853/codex-jump-night/blob/main/skin/test-message-images.mjs) | Codex 26.1209 的单图段落会比正文宽。上限取段落所在容器的可用宽度，图片按比例缩小。用宽条截图、窄引用、竖图、小图、图集测左右边界，并核对点击放大、附件、表格、图表仍走各自的布局 |
 | 聊天顶栏 | data-app-shell-header-toolbar、data-app-shell-header-slot、data-thread-summary-panel-toggle | 标题、项目切换、更多、分享、输出和侧栏按钮。检查按下态、分割线、拖动窗口热区以及滚动后的遮罩 |
 | 消息 | data-user-message-bubble、data-message-author-role、`--jn-edit-*`、test-edit-message.py | 短句、长文本、附件、多图、编辑已发送消息、保存和取消。检查正文、工具运行、思考、失败和复制反馈。编辑时核对焦点描边、选区、光标、取消、发送和忙碌状态，保持编辑框打开切换乐队，检查草稿是否保留 |
 | 标题与段落 | --jn-art-leaf、--jn-art-spark、--jn-art-opening、--jn-art-quote、--jn-art-divider | H1 至 H3 的图案和颜色、换行、引用、列表、分隔线。检查装饰是否撞字或被裁剪，复制内容不带装饰 |
 | 表格与代码 | data-markdown-table、data-code-block、ActionBar- | 表头背景、边距、分隔线、圆角、首行、滚动条、语言标签、换行和复制按钮。保留代码高亮和差异配色 |
-| 右侧浮卡与面板 | data-summary-panel-variant、data-slot、data-app-shell-trailing-sidebar、data-app-shell-tab-panel-controller、data-app-shell-tab-row、data-viewer-header-item | 折叠时检查输出、来源、子智能体和查看全部。展开文件夹后看独立标签栏的选中底色、路径、工具按钮、地址与筛选框、文件树的 `--trees-*-override`、滚动条和分栏边缘。缩窄时表情避开面板，图片、代码和网页内容保留原色 |
+| 右侧摘要 | `aside[data-app-shell-focus-area="right-panel"]`、`data-summary-panel-variant="summary"`、`--jn-summary-*`、test-summary.mjs | 打开摘要后从标题到底部共用一层毛玻璃。检查顶栏、分隔线、短列表下方留白、滚动中的标题和拖宽后的边缘。收起或切到文件和网页时玻璃消失，独立浮卡保留圆角，降低透明度时使用实色。 |
+| 浮卡与文件面板 | data-summary-panel-variant、data-slot、data-app-shell-trailing-sidebar、data-app-shell-tab-panel-controller、data-app-shell-tab-row、data-viewer-header-item | 检查输出、来源、子智能体和查看全部。展开文件夹后看独立标签栏的选中底色、路径、工具按钮、地址与筛选框、文件树的 `--trees-*-override`、滚动条和分栏边缘。缩窄时表情避开面板，图片、代码和网页内容保留原色 |
 
 ### 消息历史条要分三处改
 
@@ -38,12 +39,13 @@
 
 | 入口 | 代码定位 | 需要检查的外观与状态 |
 | --- | --- | --- |
-| 左侧导航 | data-sidebar-navigation-root、data-jn-icon、--jn-icon、--jn-art-score-soft | Codex 切换器、置顶、项目、最近、搜索、筛选、更多、资料空间、插件、智能体、展开后菜单、独立侧栏和悬浮侧栏。逐一看常态、选中和悬停 |
+| 左侧导航 | data-sidebar-navigation-root、data-app-action-sidebar-project-create、data-jn-icon、--jn-icon、--jn-art-score-soft | Codex 切换器、置顶、项目、最近、搜索、筛选、更多、资料空间、插件、智能体、展开后菜单、独立侧栏和悬浮侧栏。逐一看常态、选中和悬停。项目栏筛选按钮右边应能看到并点击新建项目。只有主题提供替换图标时才隐藏原图，MMJ 沿用加号，25 时显示带加号的文件夹 |
 | 项目与会话 | data-app-action-sidebar-project-row、data-app-action-sidebar-thread-row、data-interactive-row-button、data-thread-title-trigger、data-jn-field-ring="rename"、`--jn-rename-*`、test-fields.py | 仅外层行画选中底，展开和收起的文件夹有区别。分别编辑项目名和会话名，切换乐队后检查底色、描边、文字、光标和选区，确认首字有留白、长标题可滚动。检查新建项目弹窗、源文件夹、添加、取消、创建 |
 | 导航图标文件 | [art/n25](../art/n25) 对照 theme.css 的 data-jn-icon 和 --jn-small-icon | compose、search、filter、folder、folder-open、pages、plugins、agent、more-grid、home、calendar、clock、branch、cube、map、images、explore、film、sites、more、project-add、pin、archive、add。后几个小动作还要看悬停时的原生按钮 |
 | 额度与未读 | --jn-meter-art、--jn-orbit-fill、--jn-orbit-ink、data-jn-usage、syncUsage、localizeUsage | 头像旁的单环、额度图标、余量颜色、重置时间和点数说明。检查首次打开、刷新、低额度、未读点、Dot 计数与完成提示 |
 | 输入框 | data-jn-input-host、data-jn-mark、data-jn-logo、--jn-unit | 抬高的队徽边缘、焦点、背景、光晕、底部遮罩、附件、拖入和多行输入。从侧栏项目打开新对话，检查 data-composer-utility-rail 的主机和项目选择器，核对悬停、展开、键盘焦点、模型按钮描边和窄窗内嵌态。切换主题后再切回，首条消息发送后按原生行为收起选择器 |
 | 输入按钮 | --jn-dictate-art、--jn-voice-art、--jn-send-button-art、--jn-queue-art、--jn-pause-art、--jn-resume-art、--jn-end-dictation-art、--jn-stop-art | 听写、语音、发送、排队、暂停、继续、结束听写、停止。空输入到有文字、快速发送、切换到忙碌以及 Esc 二次确认时都要看，图标和按钮外框要有间距。MMJ 和 25 时的发送键都用完整圆环和一个居中图案，右上角不加点缀 |
+| 网页对话转入 Codex | `data-composer-rows="responsive"`、`data-composer-trailing-controls`、`aria-busy`、test-theme-surfaces.mjs | 展开从网页同步的聊天，检查单行输入和窄窗换行。模型、听写、停止键之间应透出输入框底色。转入时和可以中断后，停止图标都只保留自身轮廓。 |
 | 权限、模型和强度 | data-composer-navigation-target、data-model-picker-view、data-model-picker-power-slider、data-reasoning-slider | 完全访问警示、模型选中与悬停的留白、滚动条、锁定点、快速拖动、Ultra 和持续模式。保留控件原有手势 |
 | 持续模式计时 | data-above-composer-portal、data-composer-timer-only、[role=timer]、data-codex-composer-reference-drop-target、`--jn-headroom` | 新版将独立计时条放在输入框上方的插槽里，旧版将它直接放在输入框前。宽度 ≥ 400 px 时左缩进 16 px，距输入框上沿 8 px。窄窗和提问保留独立行。队列或目标与计时同时出现时只有一行占用队徽旁的留白。不要移动带其他任务操作的组合控件 |
 | 任务和队列 | data-composer-rail、data-jn-side-rail、.vertical-scroll-fade-mask、--jn-rail-* | 排队按钮和入队后的列表各看一次。宽屏看与输入框相接的 2 px 边线，窄屏看独立卡片。检查抓手、引导、编辑、删除、暂停、出错与多条滚动。让目标或提问同时出现，切换乐队后核对队徽间距和已有内容 |
@@ -65,6 +67,6 @@
 
 1. 先用同一条消息、同一尺寸留底。记录客户端版本、页面入口、触发动作、对应选择器和截图位置。本次依据是 Windows Codex 26.1209.2770.0 的长对话左侧刻度和悬停预览，场景参考是国服无人「世界」湖边实机图。
 2. N25 两侧场景的湖景源文件在 [build-n25-stage.py](https://github.com/3031637853/codex-jump-night/blob/main/skin/build-n25-stage.py)。调整门、石阶或倒影后执行 `python skin/build-n25-stage.py`，再执行 `node skin/build-n25-thread.cjs`。仅修改晶面和远岸时只需后一步。新对话和已有对话共用同一组边缘图。stage.svg 仅在制作时使用。检查 `art/n25/thread-{sky,bank,shore}.svg` 与 `stage.svg`。旧雾图只用于设计稿对照。
-3. 执行 `node skin/preview.mjs`，再依次跑 `node skin/test-message-images.mjs`、`node skin/test-n25.mjs`、`node skin/test-theme-surfaces.mjs`、`node skin/test-version.mjs`、`node skin/test-offline-media.mjs`。依次覆盖图片宽度与查看器、主题和队列切换、文件分栏与编辑消息及持续计时、历史跳转与设置、离线素材。Node 测试需要 Playwright 和 Edge。
+3. 执行 `node skin/preview.mjs`，再依次跑 `node skin/test-first-turn.mjs`、`node skin/test-message-images.mjs`、`node skin/test-n25.mjs`、`node skin/test-theme-surfaces.mjs`、`node skin/test-version.mjs`、`node skin/test-offline-media.mjs`。依次覆盖项目入口与首条消息的背景、图片宽度与查看器、主题和队列切换、文件分栏与编辑消息及持续计时、历史跳转与设置、离线素材。Node 测试需要 Playwright 和 Edge。
 4. 按改动补跑 skin 下的 test-*.py。消息跳转看 test-version.mjs，test-rail.py 负责输入框上面的队列。最后核对桌面端的静止、悬停、选中、拖动、键盘、窄屏与重启。若涉及懒加载，分别测冷启动和来回切换。切回 MMJ 再确认共用样式没有被污染。
 5. 把已验证的入口和未验证的项目分开记。下次遇到客户端结构变化，把新属性和失效原因补在对应行，同时补一个能复现旧故障的测试。发布前另走前三版升级验证。

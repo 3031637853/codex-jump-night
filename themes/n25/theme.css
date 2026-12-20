@@ -17,6 +17,10 @@ html[data-jn-band="n25"] {
   --jn-stop-art:url(@n25/stop.svg);
   --jn-highlight:#c5bdff;--jn-peach:#e6baca;--jn-pink:#f1b9d6;--jn-blue:#acd4eb;
   --jn-surface:#25263a;--jn-raised:#302f47;--jn-text:#e7e6f0;
+  --jn-summary-glass:linear-gradient(155deg,#403c606e,#29294484 50%,#322c4c5c);
+  --jn-summary-edge:#d5ccff3d;
+  --jn-summary-label:#ece8ff;
+  --jn-summary-muted:#d1cde7;
   --jn-orbit-fill:linear-gradient(112deg,#8178df,#b7a6eb 45%,#89c8ec);
   --jn-orbit-ink:#524884;
 }
@@ -328,7 +332,7 @@ html[data-jn-band="n25"] {
 @media screen and (forced-colors:none) {
  html[data-jn-band="n25"]:is(.dark,[data-theme="dark"]) {
    --jn-button-radius:0;--jn-send-radius:50%;
-   --jn-action-busy:#c2b3ff66;--jn-action-hover:#cab9ff59;
+   --jn-action-hover:#cab9ff59;
    --jn-action-focus:drop-shadow(0 0 1px #ede5ff) drop-shadow(0 0 3px #c3b8ff) drop-shadow(0 0 5px #b5acff99);
    & [data-sidebar-navigation-root] [data-app-action-sidebar-thread-row] {
      border-radius:10px!important;

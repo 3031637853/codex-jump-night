@@ -29,7 +29,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.4.1';
+export const version='0.4.2';
 
 // Keep the active band's encoded files in this window. Decoding stays on demand.
 // Match configure() when a list is empty, missing, or points only at deleted files.
@@ -205,7 +205,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  document.querySelectorAll("[data-jn-album]").forEach(el=>el.remove());
  const scope='[data-app-navigation-rail],[data-sidebar-navigation-root],aside.app-shell-left-panel,[data-app-shell-floating-left-panel]';
  const ids={home:'home',space:'pages',library:'pages',sites:'sites',customize:'plugins',gpts:'cube',maps:'map',images:'images',projects:'folder',activity:'clock',automations:'calendar','pull-requests':'branch',plugins:'plugins',skills:'plugins',agents:'agent','new-chat':'compose',search:'search',more:'more'};
- const labels={'项目侧边栏选项':'filter','添加新项目':'project-add','新建项目':'project-add','add project':'project-add','project sidebar options':'filter','探索':'explore',explore:'explore',
+ const labels={'项目侧边栏选项':'filter','添加新项目':'project-add','新建项目':'project-add','add project':'project-add','add new project':'project-add','project sidebar options':'filter','探索':'explore',explore:'explore',
   home:'home',chats:'home','主页':'home','首页':'home','聊天':'home',
   pages:'pages',spaces:'pages','页面':'pages','空间':'pages','资料库':'pages',
   tasks:'calendar',calendar:'calendar','任务':'calendar','日历':'calendar','计划':'calendar','自动化':'calendar',automations:'calendar',
@@ -525,13 +525,27 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  globalThis.__jnGutterCleanup?.();
  const gutters=new Map();
  function fitGutters(){
-   for(const [page,{mark,layer}] of gutters){
-     const p=page.getBoundingClientRect(),m=mark.getBoundingClientRect();
-     if(!p.width||!p.height||!m.width)continue;
+   for(const [page,{marks,layer}] of gutters){
+     const p=page.getBoundingClientRect();
+     if(!p.width||!p.height)continue;
+     // Prefer the most recently mounted visible editor. ResizeObserver
+     // also fires when Codex swaps cached branches without a DOM change.
+     let m,end=p.right;
+     for(let i=marks.length-1;i>=0;i--){
+       const mark=marks[i],box=mark.getBoundingClientRect();
+       if(!box.width||!box.height||box.right<=p.left||box.left>=p.right||
+          box.bottom<=p.top||box.top>=p.bottom||getComputedStyle(mark).visibility!=='visible')continue;
+       // The summary dock is inside main but outside the reading pane.
+       // End the artwork at the divider, not underneath the frosted glass.
+       const pane=mark.closest('[data-app-shell-main-pane]')?.getBoundingClientRect();
+       if(pane?.width&&pane.right>=box.right)end=Math.min(end,pane.right);
+       m=box;break;
+     }
+     if(!m)continue;
      const margin=Math.max(20,(736-m.width)/2+20);
      const left=Math.max(0,Math.floor(m.left-p.left-margin));
-     const right=Math.max(0,Math.floor(p.right-m.right-margin));
-     for(const [prop,value] of [['--jn-gutter-l',left],['--jn-gutter-r',right]]){
+     const right=Math.max(0,Math.floor(end-m.right-margin));
+     for(const [prop,value] of [['right',p.right-end],['--jn-gutter-l',left],['--jn-gutter-r',right]]){
        if(layer.style.getPropertyValue(prop)!==value+'px')layer.style.setProperty(prop,value+'px');
      }
    }
@@ -542,33 +556,56 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  }
  const gutterResize=new ResizeObserver(fitGutters);
  function syncGutters(){
-   for(const [page,g] of gutters)if(!page.isConnected||!g.mark.isConnected||!g.layer.isConnected){
+   // Codex can retain a hidden copy of the previous footer after sending.
+   // Keep one stage per main, with the size and offset sources of both branches.
+   const groups=new Map();
+   for(const mark of tracked){
+     if(!mark.isConnected||mark.closest('[data-image-preview-composer]'))continue;
+     const page=mark.closest('main[data-app-shell-main-surface]');
+     if(!page)continue;
+     if(!groups.has(page))groups.set(page,{marks:[],watch:new Set([page]),offsets:new Map()});
+     const {marks,watch,offsets}=groups.get(page);
+     marks.push(mark);watch.add(mark);
+     for(const selector of ['[data-app-shell-main-pane]','[data-app-action-timeline-scroll]','[data-vscode-context]']){
+       const host=mark.closest(selector);
+       if(host)watch.add(host);
+     }
+     const layout=mark.closest('[class*="thread-scroll-layout"]');
+     if(layout)offsets.set(layout,layout.style.getPropertyValue('--thread-content-x'));
+   }
+   for(const [page,g] of gutters){
+     const group=groups.get(page);
+     if(group&&g.layer.isConnected){
+       // A footer can also be moved intact to another scroll layout.
+       if(g.watch.size===group.watch.size&&g.offsets.size===group.offsets.size&&
+          [...g.watch].every(el=>group.watch.has(el))&&[...g.offsets.keys()].every(el=>group.offsets.has(el))){
+         groups.delete(page);continue;
+       }
+       group.layer=g.layer;
+     }else g.layer.remove();
      g.shift?.disconnect();
      for(const e of g.watch)gutterResize.unobserve(e);
-     g.layer.remove();gutters.delete(page);
+     gutters.delete(page);
    }
-   for(const mark of tracked){
-     const page=mark.closest('main[data-app-shell-main-surface]');
-     if(!page||gutters.has(page)||mark.closest('[data-image-preview-composer]'))continue;
-     const layer=document.createElement('div');
-     layer.dataset.jnStage='';layer.inert=true;layer.setAttribute('aria-hidden','true');
-     // One inert surface for optional depth and two small, CSS-only accents.
-     // It shares the stage lifetime and the existing measured gutters.
-     const ambience=document.createElement('div');
-     ambience.dataset.jnAmbience='';layer.append(ambience);
-     const watch=[page,mark,mark.closest('[data-app-action-timeline-scroll]'),mark.closest('[data-vscode-context]')].filter(Boolean);
-     const layout=mark.closest('[class*="thread-scroll-layout"]');
-     let shift;
-     if(layout){
-       let offset=layout.style.getPropertyValue('--thread-content-x');
-       shift=new MutationObserver(()=>{
-         const x=layout.style.getPropertyValue('--thread-content-x');
-         if(x!==offset){offset=x;scheduleGutters()}
-       });
-       shift.observe(layout,{attributes:true,attributeFilter:['style']});
+   for(const [page,g] of groups){
+     if(!g.layer){
+       const layer=g.layer=document.createElement('div');
+       layer.dataset.jnStage='';layer.inert=true;layer.setAttribute('aria-hidden','true');
+       const ambience=document.createElement('div');
+       ambience.dataset.jnAmbience='';layer.append(ambience);
+       page.append(layer);
      }
-     gutters.set(page,{mark,layer,watch,shift});page.append(layer);
-     for(const e of watch)gutterResize.observe(e);
+     if(g.offsets.size){
+       g.shift=new MutationObserver(records=>{
+         for(const {target} of records){
+           const x=target.style.getPropertyValue('--thread-content-x');
+           if(x!==g.offsets.get(target)){g.offsets.set(target,x);scheduleGutters()}
+         }
+       });
+       for(const layout of g.offsets.keys())g.shift.observe(layout,{attributes:true,attributeFilter:['style']});
+     }
+     gutters.set(page,g);
+     for(const e of g.watch)gutterResize.observe(e);
    }
  }
  function afterShift(e){
@@ -784,6 +821,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
     const id=(item.getAttribute('data-sidebar-destination')||'').replace(/^builtin:/,'');
     const label=(item.getAttribute('aria-label')||item.title||'').trim().toLowerCase().split(/\s*[（(]/)[0];
     let kind=Object.hasOwn(ids,id)?ids[id]:Object.hasOwn(labels,label)?labels[label]:null;
+    if(item.hasAttribute('data-app-action-sidebar-project-create'))kind='project-add';
     if(id.startsWith('orbit:'))kind='agent';
     if(label==='活动视图'||label==='activity view')kind='filter';
     if(id.startsWith('mcp:')&&id.includes('"ai-playlet"'))kind='film';
@@ -2313,7 +2351,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  syncLight();
  document.addEventListener('visibilitychange',()=>{
    syncLight();
-   if(!document.hidden&&currentBand.id==='n25')scheduleGutters();
+   if(!document.hidden)scheduleGutters();
  },{signal});
 
  delete html.dataset.jnPalette;
@@ -2722,7 +2760,7 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  for(const type of ['pointerdown','click'])document.addEventListener(type,tap,{capture:true,passive:true,signal});
  // Chromium defers ResizeObserver in an occluded window. Seed the first
  // background once during a hot reload, just before the existing size read.
- if(document.hidden&&currentBand.id==='n25')fitGutters();
+ if(document.hidden)fitGutters();
  const root=main?.querySelector('[class*="ComposerLayoutRoot-"]');
  return {ready:true,icons:count,rules:sheet.cssRules.length,composer:!!root,band:root?.nextElementSibling?getComputedStyle(root.nextElementSibling).height:null};
 }

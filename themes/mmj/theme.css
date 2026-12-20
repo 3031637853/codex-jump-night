@@ -23,6 +23,10 @@ html[data-jn-band="mmj"] {
   --jn-surface: #253442;
   --jn-raised: #293946;
   --jn-text: #e0e6ed;
+  --jn-summary-glass:linear-gradient(155deg,#3f596f72,#2236478a 48%,#20444a63);
+  --jn-summary-edge:#b4e9e73b;
+  --jn-summary-label:#d7ebe9;
+  --jn-summary-muted:#c0d1db;
 }
 
 @media screen and (forced-colors:none) {

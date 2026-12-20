@@ -133,6 +133,28 @@ try {
      assert.ok(send.offset<1,JSON.stringify(send));
      assert.equal(send.radius,'50%');
    }
+   // A chat continued from the web groups the actions on a painted strip.
+   // While handing off, Codex marks Stop busy and may disable it.
+   const web=await p.locator('footer [class*="ComposerLayoutRoot-"]').evaluate(root=>{
+     const row=document.createElement('div');
+     row.dataset.composerRows='responsive';
+     row.dataset.composerFooterResponsive='';
+     row.innerHTML='<div data-composer-trailing-controls style="background-color:rgb(54,54,54)"><button class="size-token-button-composer bg-composer-primary" aria-label="Stop" aria-busy="true" disabled></button></div>';
+     root.append(row);
+     try {
+       const button=row.querySelector('button'),s=getComputedStyle(button);
+       const busy={strip:getComputedStyle(button.parentElement).backgroundColor,
+         shadow:s.boxShadow,icon:s.backgroundImage,disabled:button.disabled};
+       button.disabled=false;
+       button.removeAttribute('aria-busy');
+       return {...busy,icon:busy.icon.includes('svg')&&busy.icon===s.backgroundImage,
+         normal:s.boxShadow};
+     } finally {row.remove()}
+   });
+   assert.equal(web.strip,'rgba(0, 0, 0, 0)');
+   assert.ok(web.icon&&web.disabled);
+   assert.equal(web.shadow,'none');
+   assert.equal(web.normal,'none');
    await p.locator('#file-tree-search').focus();
    await p.waitForSelector('#filter[data-jn-field-ring], #file-tree-search[data-jn-field-ring]');
    data.ring=await p.locator('#workspace [data-jn-field-ring]').first().evaluate(e=>getComputedStyle(e).outlineColor);
