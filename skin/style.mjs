@@ -29,7 +29,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.4.2';
+export const version='0.4.3';
 
 // Keep the active band's encoded files in this window. Decoding stays on demand.
 // Match configure() when a list is empty, missing, or points only at deleted files.

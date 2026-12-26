@@ -20,6 +20,7 @@
 | --- | --- | --- |
 | 整个窗口 | --jn-sky、--jn-highlight、--jn-peach、--jn-pink、--jn-blue、--jn-surface、--jn-raised、--jn-text、--jn-spectrum | 标题栏、左右分栏、最大化和独立窗口要连贯。暗色正文、次要文字、链接、焦点、禁用、警告和危险操作都要能分辨 |
 | 背景 | data-jn-stage、data-jn-ambience、data-jn-light、--jn-art-glass、--jn-art-shafts、--jn-art-haze、--jn-art-breath、--jn-art-stage-left、--jn-art-stage-right | 按乐队选用。MMJ 保留左右舞台光和呼吸点阵，N25 只有悬浮碎片和门槛下的倒影缓动。检查右键菜单的背景动画、系统减少动态效果、切到后台和切换主题。检查首屏、长会话中段和末尾，确保背景层不挡点击、不跟正文滚动 |
+| 聊天区底板 | `[data-app-shell-surface-backing]`、`::before`、`::after`、test-first-turn.mjs | Windows Codex 26.1218.6710.0 将实色背景移到了 `::before`。新聊天、首条消息和缓存会话里都要检查底板及其前置伪元素是否透明，并保留 `::after` 的分栏描边。只看到角落四叶草时，先看底板，再查装饰层宽度。 |
 | 正文安全区 | fitGutters、syncGutters、data-app-shell-main-pane、--jn-gutter-l、--jn-gutter-r、data-jn-welcome、data-jn-thread-page | 发出首条消息后，旧输入框可能仍在同一页。背景应跟随可见输入框，右侧装饰止于聊天区和摘要栏的分界。N25 新对话可以在纪念票两侧展示碎晶与远岸，进入对话后门和反光都要留在正文外。将主栏缩至约 960 像素，检查附件增删、首条消息发出、桌面窗口还原、右栏展开和 150% 缩放。正文下方应保留安静的雾带与星屑，按[背景与阅读层次](READABILITY.md)检查蓝色链接和行尾。切回 MMJ 后，确认底层透明、25 时的碎晶和倒影都已消失，四叶草和应援灯随留白收窄。 |
 | 助手正文图片 | `data-markdown-text-style="assistant-message"`、`data-wide-markdown-block-kind="image"`、[test-message-images.mjs](https://github.com/3031637853/codex-jump-night/blob/main/skin/test-message-images.mjs) | Codex 26.1209 的单图段落会比正文宽。上限取段落所在容器的可用宽度，图片按比例缩小。用宽条截图、窄引用、竖图、小图、图集测左右边界，并核对点击放大、附件、表格、图表仍走各自的布局 |
 | 聊天顶栏 | data-app-shell-header-toolbar、data-app-shell-header-slot、data-thread-summary-panel-toggle | 标题、项目切换、更多、分享、输出和侧栏按钮。检查按下态、分割线、拖动窗口热区以及滚动后的遮罩 |
@@ -41,6 +42,7 @@
 | --- | --- | --- |
 | 左侧导航 | data-sidebar-navigation-root、data-app-action-sidebar-project-create、data-jn-icon、--jn-icon、--jn-art-score-soft | Codex 切换器、置顶、项目、最近、搜索、筛选、更多、资料空间、插件、智能体、展开后菜单、独立侧栏和悬浮侧栏。逐一看常态、选中和悬停。项目栏筛选按钮右边应能看到并点击新建项目。只有主题提供替换图标时才隐藏原图，MMJ 沿用加号，25 时显示带加号的文件夹 |
 | 项目与会话 | data-app-action-sidebar-project-row、data-app-action-sidebar-thread-row、data-interactive-row-button、data-thread-title-trigger、data-jn-field-ring="rename"、`--jn-rename-*`、test-fields.py | 仅外层行画选中底，展开和收起的文件夹有区别。分别编辑项目名和会话名，切换乐队后检查底色、描边、文字、光标和选区，确认首字有留白、长标题可滚动。检查新建项目弹窗、源文件夹、添加、取消、创建 |
+| 侧栏「项目」右侧加号 → 创建项目 | `.codex-dialog`、`input[name="project-name"]`、`#chatgpt-project-name`、`node skin/test-project-dialog.mjs` | 26.1218 的占位文字是示例项目名。按字段标识识别新版，旧版保留标题、名称、文件夹和提交按钮的组合判断。检查名称框聚焦、失焦和校验，源文件夹未加载、为空和已有内容三种状态，以及添加和创建按钮。切换主题后标题图案与按钮应同组。 |
 | 导航图标文件 | [art/n25](../art/n25) 对照 theme.css 的 data-jn-icon 和 --jn-small-icon | compose、search、filter、folder、folder-open、pages、plugins、agent、more-grid、home、calendar、clock、branch、cube、map、images、explore、film、sites、more、project-add、pin、archive、add。后几个小动作还要看悬停时的原生按钮 |
 | 额度与未读 | --jn-meter-art、--jn-orbit-fill、--jn-orbit-ink、data-jn-usage、syncUsage、localizeUsage | 头像旁的单环、额度图标、余量颜色、重置时间和点数说明。检查首次打开、刷新、低额度、未读点、Dot 计数与完成提示 |
 | 输入框 | data-jn-input-host、data-jn-mark、data-jn-logo、--jn-unit | 抬高的队徽边缘、焦点、背景、光晕、底部遮罩、附件、拖入和多行输入。从侧栏项目打开新对话，检查 data-composer-utility-rail 的主机和项目选择器，核对悬停、展开、键盘焦点、模型按钮描边和窄窗内嵌态。切换主题后再切回，首条消息发送后按原生行为收起选择器 |

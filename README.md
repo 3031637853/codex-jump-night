@@ -4,11 +4,11 @@
 
 平时挺喜欢玩PJSK，比较喜欢 MORE MORE JUMP！正好写代码又经常用 Codex，所以就想着干脆给自己做套 MMJ 的皮肤，想着应该也有别的烤批在用 Codex，就把代码也整理了一下发GitHub。
 
-不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1215.5372.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。macOS 和 Linux 也加了启动脚本，目前还没在这两个系统上实机测试。
+不过这套皮肤目前还是个半成品，而且我只在 Windows 11 上测过商店版 Codex `26.1218.6710.0`，所以如果你用的版本跟我不一样，可能会有些地方对不上。macOS 和 Linux 也加了启动脚本，目前还没在这两个系统上实机测试。
 
 **[下载正式版](https://github.com/3031637853/codex-jump-night/releases/latest)** · [安装说明](#怎么装) · [界面展示](#界面展示) · [任务通知](#windows-notifications) · [声音和动效](#声音和动效) · [版本更新](#设置和版本更新) · [项目结构](#项目结构) · [换插画和表情包](#换插画和表情包) · [素材配置说明](art/README.md) · [更新和卸载](#更新和卸载) · [常见问题](#遇到问题怎么办)
 
-**v0.4.2** 修好了新聊天发出第一条消息后背景消失的问题，MMJ 项目栏右边的加号也回来了。从网页版接着聊时，停止按钮外面多出来的方框已经去掉了。两套主题都更新了[右侧的摘要栏](docs/mmj-summary.png)。
+**v0.4.3** 修复了 Codex 更新后聊天背景被遮住的问题。「创建项目」弹窗也重新适配了 [MMJ](docs/mmj-project.png) 和 [25 时](docs/n25-project.png) 两套主题。
 
 第一次启动时默认用 MMJ 主题。右键点输入框右上角的队徽，打开「设置 → 乐队主题」，点一下票根或按住往下撕，就能换到 25 时主题。切换时会播放对应乐队的音效，下次启动会沿用上次选的主题。
 
@@ -212,11 +212,11 @@ MMJ 的项目收起来时是浅橙色的线框文件夹，展开后前盖会打�
 
 先选一种方式拿到皮肤文件。平时不用 Git 的话，直接下载正式版就行。已经下载或克隆好的，可以直接看自己系统的启动步骤。
 
-| 系统 | 下载 v0.4.2 | 解压后的启动方式 |
+| 系统 | 下载 v0.4.3 | 解压后的启动方式 |
 | --- | --- | --- |
-| [Windows](#windows) | [Windows ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.2/Jump-Night-v0.4.2-Windows.zip) | 双击 `启动 Jump Night.cmd` |
-| [macOS](#macos) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.2/Jump-Night-v0.4.2-macOS-Linux.zip) | 双击 `mac-start.command` |
-| [Linux](#linux) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.2/Jump-Night-v0.4.2-macOS-Linux.zip) | 在皮肤目录运行 `sh linux-start.sh` |
+| [Windows](#windows) | [Windows ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.3/Jump-Night-v0.4.3-Windows.zip) | 双击 `启动 Jump Night.cmd` |
+| [macOS](#macos) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.3/Jump-Night-v0.4.3-macOS-Linux.zip) | 双击 `mac-start.command` |
+| [Linux](#linux) | [macOS / Linux ZIP](https://github.com/3031637853/codex-jump-night/releases/download/v0.4.3/Jump-Night-v0.4.3-macOS-Linux.zip) | 在皮肤目录运行 `sh linux-start.sh` |
 
 三个系统都需要先装好 Codex 桌面端。启动皮肤时会打开本机调试端口，同一台电脑上的其他程序也可能通过它操作页面。完全退出 Codex 后，端口就会关闭。
 
@@ -400,7 +400,7 @@ codex-jump-night/
 
 ## 更新和卸载
 
-从 v0.1.0 到 v0.4.1 的所有正式版都可以直接升级到 v0.4.2。如果在旧版里加过素材或改过播放设置，先保留旧目录，按下面的步骤导入。第一次安装可以直接看[启动步骤](#怎么装)。
+从 v0.1.0 到 v0.4.2 的所有正式版都可以直接升级到 v0.4.3。如果在旧版里加过素材或改过播放设置，先保留旧目录，按下面的步骤导入。第一次安装可以直接看[启动步骤](#怎么装)。
 
 **用压缩包安装的**
 

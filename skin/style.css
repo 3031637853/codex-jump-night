@@ -1007,7 +1007,10 @@ html [data-composer-navigation-target="reasoning"]{background:#263e41!important;
      mask-image:linear-gradient(to left,black 61.29%,transparent);
    }
    & [data-app-shell-titlebar-divider] {translate:var(--jn-split,0px) 0;background-color:#aedddd38!important}
-   & [data-app-shell-surface-backing] {background:transparent!important}
+   /* 26.1218 moved the solid surface to ::before. The adjacent ::after
+      still owns the native pane outline, including the rounded corners. */
+   & [data-app-shell-surface-backing],
+   & [data-app-shell-frame] [data-app-shell-surface-backing]::before {background:transparent!important}
    & main[data-app-shell-main-surface] {
      isolation:isolate;background:var(--jn-sky) center/100vw 100vh fixed no-repeat!important;
    }
@@ -1930,37 +1933,60 @@ html [data-jn-audio]:popover-open {
    }
  }
 }
-/* Projects > Add new project, Codex desktop 26.1201.5006 (December 2026).
-   Match the folder picker as well as the name field, including populated lists. */
+/* Projects > Add new project. 26.1218 uses a sample project title as the
+   placeholder and may collapse or omit the local folder picker entirely.
+   Prefer the form field's identity. Keep the 26.1201 dialog as a fallback. */
 @media screen and (forced-colors:none) {
- html:is(.dark,[data-theme=dark]) .codex-dialog[data-jn-has~="folders"][data-jn-has~="project-name"][data-jn-has~="heading"][data-jn-has~="submit"] {
-   background:linear-gradient(120deg,#303448,#223343 52%,#203c41)!important;
-   border-radius:21px!important;
-   box-shadow:inset 0 0 0 1px #beece744,0 14px 38px #080e1966!important;
-   & .heading-dialog {padding-inline-start:1.55em;background:var(--jn-art-leaf,none) left center/1.18em auto no-repeat}
-   & :is([data-jn-field-ring],.border[data-jn-has~="field"]), & .divide-y.overflow-y-auto {
-     background:#162631d9!important;border-color:#a8d9dd47!important;border-radius:13px!important;
+ html:is(.dark,[data-theme=dark]) .codex-dialog[data-jn-has~="submit"]:is(
+   :has(form input:is([name="project-name"],[id="chatgpt-project-name"])),
+   [data-jn-has~="folders"][data-jn-has~="project-name"][data-jn-has~="heading"]
+ ) {
+   --jn-project-line:color-mix(in srgb,var(--jn-highlight) 29%,transparent);
+   --jn-project-fill:color-mix(in srgb,var(--jn-surface) 68%,#070c18);
+   background:var(--jn-dialog,linear-gradient(120deg,#303448,#223343 52%,#203c41))!important;
+   border-radius:21px!important;box-shadow:var(--jn-float)!important;
+   & :is(.heading-dialog,form > header :is(h1,h2,[role=heading],.text-heading-sm)) {
+     padding-inline-start:1.55em;background:var(--jn-art-leaf,none) left center/1.18em auto no-repeat;
+     color:var(--jn-popup-ink,#effaf9);font-weight:600;
    }
-   & :is([data-jn-field-ring],.border[data-jn-has~="field"]):focus-within {
-     border-color:#94dfcc!important;box-shadow:0 0 0 2px #94dfcc24!important;
+   & .border[data-jn-has~="field"], & .divide-y.overflow-y-auto {
+     background:var(--jn-project-fill)!important;border-radius:13px!important;
+     &:not([aria-invalid=true],[data-jn-has~="invalid"],.border-ring) {border-color:var(--jn-project-line)!important}
    }
-   & :is([data-jn-field-ring],.border[data-jn-has~="field"]) button {color:#a5e7d3!important}
+   & .border[data-jn-has~="field"] {
+     & button {color:var(--jn-highlight)!important;border-inline-end-color:var(--jn-project-line)}
+     & > input {background:transparent!important;caret-color:var(--jn-highlight)}
+     & > input::placeholder {color:var(--jn-popup-muted,#aec3cd)}
+     &:focus-within:not([aria-invalid=true],[data-jn-has~="invalid"]) {
+       border-color:var(--jn-highlight)!important;outline:none!important;
+       box-shadow:0 0 0 3px color-mix(in srgb,var(--jn-highlight) 12%,transparent)!important;
+     }
+   }
    & .divide-y.overflow-y-auto[data-jn-has~="empty-folder"] {
-     background:radial-gradient(ellipse at 100% 0%,#77dccc12,transparent 66%),#192d38!important;
+     background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--jn-highlight) 8%,transparent),transparent 70%),var(--jn-project-fill)!important;
      border-style:dashed!important;
    }
-   & .border > input {background:transparent!important}
-   & .select-none.p-6 > button[data-jn-has~="symbol"]:not([data-state]) {
-     background:#304e54!important;color:#b6f4df!important;border-radius:10px!important;
-     padding-inline:13px!important;min-height:30px;
-     &:enabled:hover {background:#396461!important}
-   }
-   & button[type=submit] {
-     background:#9be5cf!important;color:#133630!important;border-radius:12px!important;
-     &:enabled:hover {background:#baf4de!important}
+   & .divide-y.overflow-y-auto.border-ring {border-color:var(--jn-highlight)!important}
+   /* The 26.1218 form uses plain buttons. Variant buttons, when present,
+      use the same colours on their native ::before instead. */
+   & button[type=submit],
+   & .divide-y.overflow-y-auto .select-none.p-6 > button:last-child:not([aria-haspopup],[aria-expanded],[data-state]) {
+     --button-background-color:var(--jn-highlight);
+     --button-text-color:var(--jn-edit-ink,#133630);
+     &:not([type=submit]) {
+       --button-background-color:color-mix(in srgb,var(--jn-highlight) 16%,var(--jn-project-fill));
+       --button-text-color:var(--jn-highlight);
+       padding-inline:13px!important;min-height:30px;
+     }
+     --button-background-color-hover:color-mix(in srgb,var(--button-background-color) 88%,white);
+     --button-background-color-active:color-mix(in srgb,var(--button-background-color) 86%,black);
+     color:var(--button-text-color)!important;border-radius:12px!important;
+     &:not([data-variant]) {background:var(--button-background-color)!important}
+     &:not([data-variant]):enabled:hover {background:var(--button-background-color-hover)!important}
+     &:not([data-variant]):enabled:active {background:var(--button-background-color-active)!important}
      &:disabled {opacity:.58!important}
    }
-   & .justify-end > button[type=button]:enabled:hover {background:#b6eae518!important;color:#eafafa!important}
+   & .justify-end > button[type=button]:enabled:hover {background:var(--jn-hover-wash,#b6eae518)!important;color:var(--jn-text)!important}
  }
 }
 

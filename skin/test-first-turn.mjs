@@ -1,4 +1,5 @@
-// Codex 26.1215 keeps a hidden footer in the same main after the first send.
+// Codex 26.1215 keeps a hidden footer after the first send. In 26.1218
+// the full window also has an opaque ::before behind the active page.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {join} from 'node:path';
@@ -14,6 +15,10 @@ try{
    await p.goto(new URL('fixture.html#goal',import.meta.url).href);
    await p.addStyleTag({content:`
      body>[data-app-shell-frame]{grid-template-columns:52px 285px minmax(0,1fr)}
+     [data-app-shell-surface-backing]{position:absolute;inset:36px 0 0 337px;pointer-events:none;background:#1e2936}
+     [data-app-shell-surface-backing]::before,[data-app-shell-surface-backing]::after{content:"";position:absolute;inset:0}
+     [data-app-shell-surface-backing]::before{z-index:-1;background:#1e2936}
+     [data-app-shell-surface-backing]::after{z-index:45;outline:1px solid #ffffff24}
      main{border-width:0 0 0 1px;--app-shell-header-height:0px}
      .thread-scroll-layout{transform:translateX(var(--thread-content-x,0px))}
      #dock{position:absolute;z-index:41;inset:0 0 0 auto;width:var(--inspector,0px);overflow:clip}
@@ -26,6 +31,7 @@ try{
      #project-bar svg{height:16px;width:16px;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;fill:none}
    `});
    await p.evaluate(()=>{
+     document.querySelector('main').insertAdjacentHTML('beforebegin','<div aria-hidden="true" data-app-shell-surface-backing="true"></div>');
      const bar=document.querySelector('.label');
      bar.id='project-bar';
      bar.insertAdjacentHTML('beforeend',`<span class="spacer"></span>
@@ -55,11 +61,21 @@ try{
        const shown=[...document.querySelectorAll('footer [data-jn-mark]')].filter(m=>m.offsetWidth&&m.offsetHeight);
        const mark=shown[0].getBoundingClientRect(),margin=Math.max(20,(736-mark.width)/2+20);
        const s=getComputedStyle(stage),clamp=n=>Math.max(0,Math.floor(n-margin));
-       return {count:layers.length,visible:shown.length,overlap:stage.getBoundingClientRect().right-end,
+       const backing=document.querySelector('[data-app-shell-surface-backing]');
+       const surface=[null,'::before'].map(part=>{
+         const fill=getComputedStyle(backing,part);
+         return [fill.backgroundColor,fill.backgroundImage];
+       });
+       const sky=getComputedStyle(backing.closest('[data-app-shell-frame]')).backgroundImage!=='none';
+       const divider=getComputedStyle(backing,'::after').outlineWidth;
+       return {sky,surface,divider,count:layers.length,visible:shown.length,overlap:stage.getBoundingClientRect().right-end,
          got:['l','r'].map(k=>parseFloat(s.getPropertyValue('--jn-gutter-'+k))),
          want:[clamp(mark.left-box.left),clamp(end-mark.right)]};
      });
      assert.equal(state.count,1);assert.equal(state.visible,1);
+     assert.ok(state.sky,band+' '+name+' missing sky');
+     assert.deepEqual(state.surface,Array(2).fill(['rgba(0, 0, 0, 0)','none']),band+' '+name+' sky occluded');
+     assert.equal(state.divider,'1px');
      assert.ok(Math.abs(state.overlap)<1,band+' '+name+' stage overlaps the dock by '+state.overlap);
      assert.deepEqual(state.got,state.want,band+' '+name+' '+JSON.stringify(state));
    };

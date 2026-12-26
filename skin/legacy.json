@@ -137,6 +137,7 @@
       }
     }
   },
+  "0.4.2": { "sameAs": "0.4.1" },
   "0.4.1": {
     "files": {
       "albums/01-four.webp": "feffd4b79cb4dbab1af2800d89414faeb5bcff70",
