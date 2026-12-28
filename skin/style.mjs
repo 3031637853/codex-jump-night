@@ -29,7 +29,7 @@ export function media(root=fileURLToPath(new URL('../art/',import.meta.url)),laz
 // Only files enumerated in the skin album are eligible. Never resolve a page-supplied path.
 export const albumURL=name=>asset('albums',name);
 // Bump for each distributed build. Drop the prerelease suffix when tagging a release.
-export const version='0.4.3';
+export const version='0.4.4';
 
 // Keep the active band's encoded files in this window. Decoding stays on demand.
 // Match configure() when a list is empty, missing, or points only at deleted files.
@@ -2764,6 +2764,9 @@ export function apply({source,tapAtlas,version,bands,settings,albums,stickers,au
  const root=main?.querySelector('[class*="ComposerLayoutRoot-"]');
  return {ready:true,icons:count,rules:sheet.cssRules.length,composer:!!root,band:root?.nextElementSibling?getComputedStyle(root.nextElementSibling).height:null};
 }
+// Only a lost window is retryable. A rejected script or invalid session
+// must still stop the launcher.
+export class WindowUnavailableError extends Error {}
 export async function sendStyle(wsURL,source,localOnly=false){
  const sock=new WebSocket(wsURL);
  const guard=localOnly?'["app://-","app://codex"].includes(location.protocol+"//"+location.host)':'true';
@@ -2773,7 +2776,7 @@ export async function sendStyle(wsURL,source,localOnly=false){
    timer=setTimeout(()=>reject(Error('样式应用超时')),12000);
    timer.unref();
    sock.onopen=()=>send(1,'Runtime.evaluate',{expression:guard+'&&({})'});
-   sock.onerror=()=>reject(Error('无法连接本机窗口'));
+   sock.onerror=()=>reject(new WindowUnavailableError('无法连接本机窗口'));
    sock.onmessage=e=>{
      const m=JSON.parse(e.data);
      if(m.id!==1&&m.id!==2)return;
@@ -2785,7 +2788,7 @@ export async function sendStyle(wsURL,source,localOnly=false){
      }
      resolve(result?.value);
    };
-   sock.onclose=()=>reject(Error('窗口已断开'));
+   sock.onclose=()=>reject(new WindowUnavailableError('窗口已断开'));
  // Closing this one-shot connection also releases its document handle.
  })}finally{clearTimeout(timer);sock.close()}
 }

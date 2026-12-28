@@ -10,15 +10,25 @@ async def desktop():
     assert '--remote-debugging-address=127.0.0.1' in sys.argv
     done = asyncio.Event()
     seen = []
+    opened = []
     target = dict(type='page', targetId='test', url='app://-/')
     async def version(req):
         return web.json_response(dict(webSocketDebuggerUrl=base+'/devtools/browser/session'))
     async def pages(req):
-        return web.json_response([dict(target,id='test',webSocketDebuggerUrl=base+'/devtools/page/test')])
+        # Cold start: only a navigating window on the first scan. On the
+        # second, a lost window and another navigation surround the real one.
+        ids = ['moved'] if not opened else ['gone', 'test', 'moved']
+        return web.json_response([dict(target, id=k, targetId=k,
+            webSocketDebuggerUrl=base+'/devtools/page/'+k) for k in ids])
     async def socket(req):
         ws=web.WebSocketResponse(max_msg_size=64*1024**2)
         await ws.prepare(req)
-        page=req.path.endswith('/test')
+        page=req.match_info['kind']=='page'
+        if page:
+            opened.append(req.match_info['id'])
+            if req.match_info['id']=='gone':
+                await ws.close()
+                return ws
         async for msg in ws:
             m=json.loads(msg.data)
             method=m['method']
@@ -33,11 +43,14 @@ async def desktop():
             elif method=='Runtime.evaluate':
                 expr=m['params']['expression']
                 assert 'app:' in expr and len(expr)<1000
-                if expr.endswith('&&({})'):
+                if page and req.match_info['id']=='moved':
+                    result=dict(result=dict(type='boolean',value=False))
+                elif expr.endswith('&&({})'):
                     result=dict(result=dict(type='object',objectId='fixture'))
                 else:
                     result=dict(result=dict(value=True))
             elif method=='Runtime.callFunctionOn':
+                assert not page or req.match_info['id']=='test'
                 params=m['params']
                 expr=params['functionDeclaration']
                 assert params['objectId']=='fixture' and 'app:' in expr
@@ -53,6 +66,7 @@ async def desktop():
             if reload:
                 await ws.send_json(dict(method='Page.domContentEventFired',sessionId='s',params={}))
             if len(seen)==3:
+                assert opened==['moved','gone','test','moved'],opened
                 Path(os.environ['JN_TEST_RESULT']).write_text(','.join(seen))
                 done.set()
                 break
@@ -88,4 +102,4 @@ await launch(process.argv[1],[process.argv[2]])"""
             subprocess.run(['node','--input-type=module','-e',code,sys.executable,str(Path(__file__).resolve())],
                 cwd=root,env=dict(os.environ,JN_TEST_RESULT=str(result)),timeout=30,check=True)
             assert result.read_text()=='attach,watch,watch'
-            print('Initial attach, new target, reload, external-page exclusion and shutdown passed.')
+            print('Cold start retry, stale windows, initial attach, reload, external-page exclusion and shutdown passed.')

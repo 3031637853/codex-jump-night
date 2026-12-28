@@ -43,6 +43,22 @@ try {
  `});
  await p.evaluate(()=>{
    const f=document.querySelector('footer'),m=f.closest('main');
+   // Both current renderers and the pre-26.1218 layout must follow a
+   // live theme switch without recolouring the shared Ultra background.
+   document.body.insertAdjacentHTML('beforeend',`<div hidden data-model-picker-power-slider id="orbit-test">
+     <div id="swatch" style="background-image:var(--jn-orbit-fill)"></div>
+     <div data-joined="true"><div data-persistent="true" style="background-size:50% 100%"></div></div>
+     <div data-model-picker-power-slider-orbit-field><div class="Track-demo"><div class="Range-demo">
+       <div class="Field-demo"><div class="Fill-demo"><div class="Mask-demo TintedMask-demo"></div></div></div>
+     </div></div></div>
+     <div data-orbit="true"><div class="Orbit-demo"><div class="Fill-demo"><div class="TintedMask-demo"></div></div></div></div>
+   </div>`);
+   document.head.insertAdjacentHTML('beforeend',`<style>
+     #orbit-test {--native-test-fill:linear-gradient(blue,purple)}
+     [data-persistent]::after {content:"";background-image:var(--native-test-fill);background-size:inherit}
+     .Mask-demo {background-image:var(--native-test-fill)}
+     .TintedMask-demo::before {content:"";background-image:var(--native-test-fill);opacity:var(--power-slider-fill-tint,1)}
+   </style>`);
    f.dataset.threadScrollFooter='';
    f.lastElementChild.dataset.codexComposerReferenceDropTarget='';
    document.querySelector('[data-composer-rail]').remove();
@@ -89,6 +105,32 @@ try {
  }
  async function inspect(id) {
    await edit.focus();
+   const slider=await p.locator('#orbit-test').evaluate(root=>{
+     const find=s=>root.querySelector(s);
+     const fill=(s,pseudo)=>getComputedStyle(find(s),pseudo).backgroundImage;
+     const layer=find('[data-persistent]'),mask=find('.Mask-demo');
+     const joined=getComputedStyle(layer,'::after');
+     const result={expected:fill('#swatch'),css:joined.backgroundImage,size:joined.backgroundSize,
+       canvas:fill('.Mask-demo','::before'),legacy:fill('.Orbit-demo .Fill-demo'),
+       oldTint:fill('.Orbit-demo .TintedMask-demo','::before')};
+     layer.dataset.persistent='false';
+     mask.style.setProperty('--power-slider-fill-tint',0);
+     result.ultra=fill('[data-persistent]','::after');
+     result.underlay=fill('.Mask-demo');
+     result.tint=getComputedStyle(mask,'::before').opacity;
+     layer.dataset.persistent='true';
+     mask.style.removeProperty('--power-slider-fill-tint');
+     return result;
+   });
+   assert.match(slider.expected,/linear-gradient/);
+   for(const key of ['css','canvas','legacy','oldTint'])assert.equal(slider[key],slider.expected,key);
+   const stops=slider.expected.match(/rgb\([^)]+\)/g);
+   assert.ok(new Set(stops).size>=3);
+   assert.equal(stops[0],stops.at(-1),'the two animated copies meet at the same colour');
+   assert.equal(slider.size,'50% 100%');
+   assert.equal(slider.tint,'0');
+   assert.equal(slider.ultra,slider.underlay);
+   assert.notEqual(slider.ultra,slider.expected);
    const data=await p.evaluate(()=>{
      const q=s=>document.querySelector(s),style=s=>getComputedStyle(q(s));
      return {
@@ -162,7 +204,7 @@ try {
    data.hover=await p.locator('#open').evaluate(e=>getComputedStyle(e).backgroundColor);
    await p.mouse.move(0,0);
    await edit.focus();
-   return data;
+   return {...data,gradient:slider.expected};
  }
  async function checkTimer(width,occupied=false) {
    await p.locator('footer').evaluate((f,w)=>{f.style.width=w+'px'},width);
@@ -238,11 +280,11 @@ try {
  await states('mmj');
  await switchTo('n25');
  const n25=await inspect('n25');
- for(const k of ['edit','send','cancel','caret','ring','panel','tab','tree','header','hover','artwork'])assert.notEqual(n25[k],mmj[k],k);
+ for(const k of ['edit','send','cancel','caret','ring','panel','tab','tree','header','hover','artwork','gradient'])assert.notEqual(n25[k],mmj[k],k);
  assert.equal(n25.value,mmj.value);
  await states('n25');
  await switchTo('mmj');
  assert.deepEqual(await inspect('mmj'),mmj);
  assert.deepEqual(errors,[]);
- console.log('PASS split file pane, edit controls, portal timer and live MMJ → N25 → MMJ switch');
+ console.log('PASS split file pane, edit controls, portal timer, persistent gradients and live MMJ → N25 → MMJ switch');
 } finally { await browser.close() }

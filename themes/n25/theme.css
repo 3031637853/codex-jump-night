@@ -21,7 +21,7 @@ html[data-jn-band="n25"] {
   --jn-summary-edge:#d5ccff3d;
   --jn-summary-label:#ece8ff;
   --jn-summary-muted:#d1cde7;
-  --jn-orbit-fill:linear-gradient(112deg,#8178df,#b7a6eb 45%,#89c8ec);
+  --jn-orbit-fill:linear-gradient(90deg in oklab,#5967ac,#8266b4,#c37fa5,#9273bb,#5967ac);
   --jn-orbit-ink:#524884;
 }
 @media screen and (forced-colors:none) {

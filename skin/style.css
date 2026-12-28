@@ -157,15 +157,18 @@
        &[data-reduced-motion=false] [class*="Track-"] > [class*="Range-"]::before {transition:transform 60ms ease-out}
      }
    }
-   /* Persistent mode swaps the moving range for a clipped fill and draws
-      its own lens behind the infinity icon while the two controls join. */
+   /* CSS scrolls two copies, so preserve background-size and match the end
+      colours. Canvas shares its base with Ultra: tint only the overlay. */
+   & [data-persistent=true]::after,
+   & [data-model-picker-power-slider-orbit-field] [class*="TintedMask-"]::before,
+   & [data-orbit=true] [class*="Orbit-"] > [class*="Fill-"] [class*="TintedMask-"]::before {
+     background-image:var(--jn-orbit-fill,var(--jn-effort-spectrum))
+   }
+   /* Older clients have a separate fill behind the lens. */
    & [data-orbit=true] [class*="Orbit-"] > [class*="Fill-"] {
      background:var(--jn-orbit-fill,var(--jn-effort-spectrum));
      /* Keep the native light movement without letting its dark phase mute the tint. */
      --power-slider-fill-opacity:calc(1 - .54 * var(--power-slider-fill-tint,1));
-     & [class*="TintedMask-"]::before {
-       background:var(--jn-orbit-fill,var(--jn-effort-spectrum))
-     }
    }
    & [data-variant="orbit"][data-single-tick] {
      --slider-tick-foreground:var(--jn-orbit-ink,#20635e);
